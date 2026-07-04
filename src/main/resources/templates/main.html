@@ -25,23 +25,23 @@
 
 <!DOCTYPE html>
 
-<html>
+<html th:fragment="common_content(title, moreStyles, moreScripts, pageHeader, pageHeaderSmall, pageContent)">
     <head>
-        <title>#{get 'title' /}</title>
+        <title th:text="${title}">ARCA-tool</title>
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
         <meta charset="${_response_encoding}">
-        <link rel="stylesheet" media="screen" href="@{'/public/stylesheets/bootstrap.min.css'}">
-        <link rel="stylesheet" media="screen" href="@{'/public/stylesheets/main.css'}">
-        <link rel="stylesheet" media="screen" href="@{'/public/stylesheets/jquery-ui-1.8.16.custom.css'}">
-        #{get 'moreStyles' /}
-        <link rel="shortcut icon" type="image/png" href="@{'/public/images/favicon.png'}">
-        <script src="@{'/public/javascripts/jquery-1.7.1.min.js'}" type="text/javascript" charset="${_response_encoding}"></script>
-        <script src="@{'/public/javascripts/jquery-ui-1.8.16.custom.min.js'}" type="text/javascript" charset="${_response_encoding}"></script>
+        <link rel="stylesheet" media="screen" th:attr="href=@{/stylesheets/bootstrap.min.css}">
+        <link rel="stylesheet" media="screen" th:attr="href=@{/stylesheets/main.css}">
+        <link rel="stylesheet" media="screen" th:attr="href=@{/stylesheets/jquery-ui-1.8.16.custom.css}">
+        <th:block th:replace="${moreStyles}"></th:block>
+        <link rel="shortcut icon" type="image/png" th:attr="href=@{/images/favicon.png}">
+        <script th:attr="src=@{/javascripts/jquery-1.7.1.min.js}" type="text/javascript" charset="${_response_encoding}"></script>
+        <script th:attr="src=@{/javascripts/jquery-ui-1.8.16.custom.min.js}" type="text/javascript" charset="${_response_encoding}"></script>
         <script src="https://apis.google.com/js/client:platform.js" async defer></script>
         <!--[if IE]>
-        <script src="${'/public/javascripts/jquery.complete-placeholder.min.js'}" type="text/javascript"></script>
+        <script th:attr="src=@{/javascripts/jquery.complete-placeholder.min.js}" type="text/javascript"></script>
         <![endif]-->
-        #{get 'moreScripts' /}
+        <th:block th:replace="${moreScripts}"></th:block>
         
         <script type="text/javascript">
         // Google Analytics
@@ -58,22 +58,21 @@
       </script>
     </head>
     <body>
-#{navigation /}
 
-      <a href="https://github.com/WiRCA/ARCA-tool"><img style="z-index: 100001; position: absolute; top: 0; left: 0; border: 0;" src="https://camo.githubusercontent.com/121cd7cbdc3e4855075ea8b558508b91ac463ac2/68747470733a2f2f73332e616d617a6f6e6177732e636f6d2f6769746875622f726962626f6e732f666f726b6d655f6c6566745f677265656e5f3030373230302e706e67" alt="Fork me on GitHub" data-canonical-src="https://s3.amazonaws.com/github/ribbons/forkme_left_green_007200.png"></a>     
+    <div th:replace="~{ navigation :: .topbar }"></div>
+
+      <a href="https://github.com/WiRCA/ARCA-tool"><img style="z-index: 100001; position: absolute; top: 0; left: 0; border: 0;" loading="lazy" decoding="async" width="149" height="149" src="https://github.blog/wp-content/uploads/2008/12/forkme_left_green_007200.png" class="attachment-full size-full" alt="Fork me on GitHub"></a>
       
       <div class="container">
             <div class="content">
               <div class="page-header">
-                <h1>#{get 'pageHeader' /} <small>#{get 'pageHeaderSmall' /}</small>   
-					#{if !session.username}
-						#{a @RegisterController.registerUser(), id:'register-link', class:'btn primary pull-right'}&{'register.title'}#{/a}
-					#{/if}
+                <h1><th:block th:text="${pageHeader}"></th:block> <small th:text="${pageHeaderSmall}"></small>
+                    <a th:if="${session['authenticated'] == null}" id="register-link" class="btn primary pull-right" th:href="@{/register}" th:text="#{'register.title'}"></a>
                 </h1>
               </div>
               <div class="row">
                 <div class="span16">
-                  #{doLayout /}
+                  <th:block th:replace="${pageContent}"></th:block>
                 </div>
               </div>
             </div>

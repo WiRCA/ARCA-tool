@@ -1,0 +1,50 @@
+<!--
+  ~ Copyright (C) 2012 by Eero Laukkanen, Risto Virtanen, Jussi Patana, Juha Viljanen,
+  ~ Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi, Mikko Valjus,
+  ~ Timo Lehtinen, Jaakko Harjuhahto
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+
+<form th:if="${session.SPRING_SECURITY_CONTEXT != null}" th:action="@{/logout}" method="post">
+    <input type="submit" id="logout-link" th:value="#{'logout'}"/>
+</form>
+
+<div th:if="${session.SPRING_SECURITY_CONTEXT == null}" id="login">
+    <div th:if="${param.error}">Invalid username or password.</div>
+    <div th:if="${param.logout}">You have been logged out.</div>
+    <form th:action="@{/login}" method="post">
+        <input class="input-small" type="text" name="username" id="username" th:attr="placeholder=#{'secure.username'}" />
+        <input class="input-small" type="password" name="password" id="password" value="" th:attr="placeholder=#{'secure.password'}" />
+        <button type="submit" id="signin" class="btn" th:text="#{'secure.signin'}"></button>
+    </form>
+<!--    #{if play.configuration['test.mode'] == 'false'}-->
+<!--    <span class="google-login">-->
+<!--        <span-->
+<!--                class="g-signin"-->
+<!--                data-height="short"-->
+<!--                data-width="iconOnly"-->
+<!--                data-callback="signinCallback"-->
+<!--                data-clientid="${play.configuration['google.client.id']}"-->
+<!--                data-cookiepolicy="single_host_origin"-->
+<!--                data-scope="https://www.googleapis.com/auth/plus.me https://www.googleapis.com/auth/userinfo.email">-->
+<!--        </span>-->
+<!--    </span>-->
+<!--    #{/if}-->
+</div>

@@ -23,30 +23,23 @@
   ~ THE SOFTWARE.
   -->
 
-#{extends 'main.html' /}
-#{set 'title'}&{'indexPage.title'}#{/set}
-#{set 'pageHeader'}&{'indexPage.title'}#{/set}
-#{set 'pageHeaderSmall'}&{'indexPage.info'}#{/set}
-
+<html th:replace="~{ main :: common_content(#{'indexPage.title'}, _, _, #{'indexPage.title'}, #{'indexPage.info'}, ~{::.hero-unit})}">
 <div class="hero-unit">
-    <h1>&{'applicationName'}</h1>
-    <p>&{'applicationDescription'}
-    <br>
-
-    </p>
+    <h1 th:text="#{'applicationName'}">ARCA-tool</h1>
+    <p th:text="#{'applicationDescription'}"></p>
 
 
     <!-- logos by Paul Irish http://paulirish.com/2010/high-res-browser-icons/ -->
 
     <div class="supportedBrowsers">
-    <h5>&{'indexPage.bestBrowsers'}</h5>
-    <div class="browser"><img src="@{'/public/images/32-chrome.png'}"/>Chrome 17</div>
-    <div class="browser"><img src="@{'/public/images/32-firefox.png'}"/>Firefox 10</div>
+        <h5 th:text="#{indexPage.bestBrowsers}"></h5>
+        <div class="browser"><img th:attr="src=@{'/images/32-chrome.png'}"/>Chrome</div>
+        <div class="browser"><img th:attr="src=@{'/images/32-firefox.png'}"/>Firefox</div>
     </div>
     <div class="supportedBrowsers">
-    <h5>&{'indexPage.partiallySupportedBrowsers'}</h5>
-    <div class="browser"><img src="@{'/public/images/32-ie.png'}"/>Internet Explorer 9</div>
-    <div class="browser"><img src="@{'/public/images/32-opera.png'}"/>Opera 11.61</div>
-    <div class="browser"><img src="@{'/public/images/32-safari.png'}"/>Safari 5.1.2</div>
+        <h5 th:text="#{indexPage.partiallySupportedBrowsers}"></h5>
+        <div class="browser"><img th:attr="src=@{'/images/32-ie.png'}"/>Edge</div>
+        <div class="browser"><img th:attr="src=@{'/images/32-safari.png'}"/>Safari</div>
     </div>
 </div>
+</html>

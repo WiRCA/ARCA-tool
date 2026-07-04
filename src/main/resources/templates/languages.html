@@ -1,8 +1,7 @@
 <!--
-  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
-  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
-  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
-  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~ Copyright (C) 2012 by Eero Laukkanen, Risto Virtanen, Jussi Patana, Juha Viljanen,
+  ~ Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi, Mikko Valjus,
+  ~ Timo Lehtinen, Jaakko Harjuhahto
   ~
   ~ Permission is hereby granted, free of charge, to any person obtaining a copy
   ~ of this software and associated documentation files (the "Software"), to deal
@@ -24,11 +23,11 @@
   -->
 
 <div id="languageSelection">
-<a href="${request.url}?language=fi" class="lang-select">
-<img src="@{'/public/images/flag-fi.png'}" alt="Suomi">
-</a>
+    <a th:href="@{${url}(language=fi)}" class="lang-select">
+        <img th:src="@{'/images/flag-fi.png'}" alt="Suomi">
+    </a>
 
-<a href="${request.url}?language=en" class="lang-select">
-<img src="@{'/public/images/flag-uk.png'}" alt="English">
-</a>
+    <a th:href="@{${url}(language=en)}" class="lang-select">
+        <img th:src="@{'/images/flag-uk.png'}" alt="English">
+    </a>
 </div>
