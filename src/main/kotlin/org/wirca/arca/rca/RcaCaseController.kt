@@ -134,7 +134,7 @@ class RcaCaseController(
             companyName = form.companyName ?: "",
             companyProducts = form.companyProducts ?: "",
             isCasePublic = form.isCasePublic,
-            ownerId = SecurityContextHolder.getContext().authentication?.name?.let { it.hashCode().toLong() } ?: 0L,
+            ownerId = currentUserId() ?: 0L,
             problem = null,
             causes = linkedSetOf(),
             created = now,
@@ -189,6 +189,11 @@ class RcaCaseController(
     private fun canManageCase(rcaCase: RcaCase): Boolean {
         val authenticatedUser = currentUser() ?: return false
         return authenticatedUser.id == rcaCase.ownerId || authenticatedUser.caseIds.contains(rcaCase.id)
+    }
+
+    private fun currentUserId(): Long? {
+        val authenticatedUserName = SecurityContextHolder.getContext().authentication?.name ?: return null
+        return userRepository.findByEmail(authenticatedUserName).map { it.id }.orElse(null)
     }
 
     private fun currentUser(): org.wirca.arca.user.User? {
