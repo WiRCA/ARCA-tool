@@ -27,14 +27,13 @@ package org.wirca.arca.rca
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.core.PreparedStatementCreator
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
-import java.sql.Types
-import javax.sql.DataSource
+import org.springframework.jdbc.support.GeneratedKeyHolder
+import org.springframework.stereotype.Repository
+import java.sql.ResultSet
 
+@Repository
 class ClassificationPairRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
-    @Qualifier("mainDbDataSource") private val dataSource: DataSource,
     private val classificationRepository: ClassificationRepository,
 ) {
 
@@ -45,34 +44,39 @@ class ClassificationPairRepository(
      * @return a ClassificationPair with the given parent and child IDs
      */
     fun createFromIds(parentId: Long, childId: Long): ClassificationPair {
-        val existing = jdbcTemplate.queryForObject(
-            "SELECT c FROM classificationpair AS c WHERE parent.id=? and child.id=?",
+        val existing = jdbcTemplate.query(
+            """
+                SELECT id, parent_id, child_id
+                FROM classificationpair
+                WHERE parent_id = ? AND child_id = ?
+            """.trimIndent(),
             arrayOf(parentId, childId),
-            intArrayOf(Types.BIGINT, Types.BIGINT),
-            ClassificationPair::class.java
-        )
+        ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()
 
         if (existing != null) {
             return existing
-        } else {
-            val parent = classificationRepository.findById(parentId)
-                ?: throw NoSuchElementException("Classification parent does not exist")
-            val child = classificationRepository.findById(childId)
-                ?: throw NoSuchElementException("Classification child does not exist")
-            val newPair = ClassificationPair(
-                parent = parent,
-                child = child
-            )
-
-            NamedParameterJdbcTemplate(jdbcTemplate).update(
-                "INSERT INTO classificationpair (parent_id, child_id) VALUES (:parentId, :childId)",
-                mapOf(
-                    "parentId" to parentId,
-                    "childId" to childId
-                )
-            )
-            return newPair
         }
+
+        val parent = classificationRepository.findById(parentId)
+            ?: throw NoSuchElementException("Classification parent does not exist")
+        val child = classificationRepository.findById(childId)
+            ?: throw NoSuchElementException("Classification child does not exist")
+        val keyHolder = GeneratedKeyHolder()
+        jdbcTemplate.update({ connection ->
+            connection.prepareStatement(
+                "INSERT INTO classificationpair (parent_id, child_id) VALUES (?, ?)",
+                arrayOf("id"),
+            ).apply {
+                setLong(1, parentId)
+                setLong(2, childId)
+            }
+        }, keyHolder)
+
+        return ClassificationPair(
+            id = keyHolder.key?.toLong(),
+            parent = parent,
+            child = child,
+        )
     }
 
     /**
@@ -82,6 +86,22 @@ class ClassificationPairRepository(
      * @return a ClassificationPair with the given parent and child classifications
      */
     fun createFromClassifications(parent: Classification, child: Classification): ClassificationPair {
-        return createFromIds(parent.id!!, child.id!!)
+        val parentId = parent.id ?: throw IllegalArgumentException("Parent classification must have an id")
+        val childId = child.id ?: throw IllegalArgumentException("Child classification must have an id")
+        return createFromIds(parentId, childId)
+    }
+
+    private fun mapRow(rs: ResultSet): ClassificationPair {
+        val parentId = rs.getLong("parent_id")
+        val childId = rs.getLong("child_id")
+        val parent = classificationRepository.findById(parentId)
+            ?: throw IllegalStateException("Classification parent $parentId does not exist")
+        val child = classificationRepository.findById(childId)
+            ?: throw IllegalStateException("Classification child $childId does not exist")
+        return ClassificationPair(
+            id = rs.getLong("id"),
+            parent = parent,
+            child = child,
+        )
     }
 }

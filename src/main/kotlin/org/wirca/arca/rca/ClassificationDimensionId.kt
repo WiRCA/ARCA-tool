@@ -28,4 +28,11 @@ package org.wirca.arca.rca
 enum class ClassificationDimensionId(val dimensionId: Int) {
     WHAT(1),
     WHERE(2),
+
+    ;
+
+    companion object {
+        fun valueOf(dimensionId: Int): ClassificationDimensionId? =
+            entries.firstOrNull { it.dimensionId == dimensionId }
+    }
 }

@@ -27,10 +27,37 @@ package org.wirca.arca.rca
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.stereotype.Repository
+import java.sql.ResultSet
 
+@Repository
 class ClassificationRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
 ) {
     fun findById(id: Long): Classification? =
-        jdbcTemplate.queryForObject("select * from classification", Classification::class.java, id)
+        jdbcTemplate.query(
+            """
+                SELECT id, name, explanation, abbreviation, rcaCaseId, creatorId,
+                       updated, classificationDimension, cause_id
+                FROM classification
+                WHERE id = ?
+            """.trimIndent(),
+            arrayOf(id),
+        ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()
+
+    private fun mapRow(rs: ResultSet): Classification =
+        Classification(
+            id = rs.getLong("id"),
+            name = rs.getString("name") ?: "",
+            explanation = rs.getString("explanation") ?: "",
+            abbreviation = rs.getString("abbreviation") ?: "",
+            rcaCase = RcaCase(
+                id = rs.getLong("rcaCaseId"),
+                caseName = "",
+            ),
+            creatorId = rs.getLong("creatorId"),
+            updated = rs.getTimestamp("updated")?.toLocalDateTime() ?: java.time.LocalDateTime.now(),
+            classificationDimension = rs.getInt("classificationDimension"),
+            cause = rs.getObject("cause_id")?.let { Cause(id = (it as Number).toLong()) },
+        )
 }

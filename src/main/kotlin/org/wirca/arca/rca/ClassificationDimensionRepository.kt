@@ -27,26 +27,35 @@ package org.wirca.arca.rca
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
-import java.sql.Types
+import org.springframework.stereotype.Repository
+import java.sql.ResultSet
 
+@Repository
 class ClassificationDimensionRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
 ) {
 
     fun getClassificationDimensions(): List<ClassificationDimension> =
-        jdbcTemplate.queryForList(
-            "SELECT c FROM dimension AS c",
-            ClassificationDimension::class.java
-        ).filterNotNull()
+        jdbcTemplate.query(
+            "SELECT id, dimensionId, name FROM dimension ORDER BY id",
+        ) { rs: ResultSet, _: Int -> mapRow(rs) }
 
     /**
      *  Returns the corresponding classification dimension for given id number
      */
     fun valueOf(classificationDimensionId: Int): ClassificationDimension? =
-        jdbcTemplate.queryForList(
-            "SELECT c FROM dimension AS c WHERE dimensionId=?",
+        jdbcTemplate.query(
+            "SELECT id, dimensionId, name FROM dimension WHERE dimensionId = ?",
             arrayOf(classificationDimensionId),
-            intArrayOf(Types.INTEGER),
-            ClassificationDimension::class.java
-        ).firstOrNull()
+        ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()
+
+    private fun mapRow(rs: ResultSet): ClassificationDimension {
+        val dimensionId = rs.getInt("dimensionId")
+        return ClassificationDimension(
+            id = rs.getLong("id"),
+            name = rs.getString("name") ?: "",
+            dimensionId = ClassificationDimensionId.valueOf(dimensionId)
+                ?: throw IllegalStateException("Unknown classification dimension id: $dimensionId"),
+        )
+    }
 }

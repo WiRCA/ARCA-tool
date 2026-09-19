@@ -1,0 +1,142 @@
+package org.wirca.arca.rca
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.datasource.DriverManagerDataSource
+import java.sql.Timestamp
+import java.time.LocalDateTime
+
+class ClassificationRepositoryTest {
+
+    @Test
+    fun `classification repository maps a classification and its references`() {
+        val jdbcTemplate = testJdbcTemplate()
+        val updated = LocalDateTime.of(2026, 1, 2, 3, 4, 5)
+        jdbcTemplate.update(
+            """
+                INSERT INTO classification
+                    (id, name, explanation, abbreviation, rcaCaseId, creatorId,
+                     updated, classificationDimension, cause_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """.trimIndent(),
+            10L,
+            "Human error",
+            "Operator action",
+            "HE",
+            20L,
+            30L,
+            Timestamp.valueOf(updated),
+            1,
+            40L,
+        )
+
+        val classification = ClassificationRepository(jdbcTemplate).findById(10L)
+
+        assertNotNull(classification)
+        assertEquals("Human error", classification?.name)
+        assertEquals(20L, classification?.rcaCase?.id)
+        assertEquals(30L, classification?.creatorId)
+        assertEquals(1, classification?.classificationDimension)
+        assertEquals(40L, classification?.cause?.id)
+        assertEquals(updated, classification?.updated)
+        assertNull(ClassificationRepository(jdbcTemplate).findById(999L))
+    }
+
+    @Test
+    fun `dimension repository reads integer dimension ids as enum values`() {
+        val jdbcTemplate = testJdbcTemplate()
+        jdbcTemplate.update("INSERT INTO dimension (id, dimensionId, name) VALUES (?, ?, ?)", 1L, 1, "What")
+        jdbcTemplate.update("INSERT INTO dimension (id, dimensionId, name) VALUES (?, ?, ?)", 2L, 2, "Where")
+
+        val repository = ClassificationDimensionRepository(jdbcTemplate)
+
+        assertEquals(
+            listOf(ClassificationDimensionId.WHAT, ClassificationDimensionId.WHERE),
+            repository.getClassificationDimensions().map { it.dimensionId },
+        )
+        assertEquals("Where", repository.valueOf(2)?.name)
+        assertNull(repository.valueOf(3))
+    }
+
+    @Test
+    fun `pair repository reuses existing pairs and creates missing pairs`() {
+        val jdbcTemplate = testJdbcTemplate()
+        insertClassification(jdbcTemplate, 1L, "Parent")
+        insertClassification(jdbcTemplate, 2L, "Child")
+        val classificationRepository = ClassificationRepository(jdbcTemplate)
+        val repository = ClassificationPairRepository(jdbcTemplate, classificationRepository)
+
+        val created = repository.createFromIds(1L, 2L)
+        val reused = repository.createFromIds(1L, 2L)
+
+        assertNotNull(created.id)
+        assertEquals(created.id, reused.id)
+        assertEquals(1L, reused.parent.id)
+        assertEquals(2L, reused.child.id)
+    }
+
+    private fun insertClassification(jdbcTemplate: JdbcTemplate, id: Long, name: String) {
+        jdbcTemplate.update(
+            """
+                INSERT INTO classification
+                    (id, name, explanation, abbreviation, rcaCaseId, creatorId,
+                     updated, classificationDimension)
+                VALUES (?, ?, '', ?, 1, 1, CURRENT_TIMESTAMP, 1)
+            """.trimIndent(),
+            id,
+            name,
+            name.take(2).uppercase(),
+        )
+    }
+
+    private fun testJdbcTemplate(): JdbcTemplate {
+        val dataSource = DriverManagerDataSource().apply {
+            setDriverClassName("org.h2.Driver")
+            url = "jdbc:h2:mem:classification-${counter++};MODE=MySQL;DB_CLOSE_DELAY=-1"
+            username = "sa"
+            password = ""
+        }
+        val jdbcTemplate = JdbcTemplate(dataSource)
+        jdbcTemplate.execute(
+            """
+                CREATE TABLE classification (
+                    id BIGINT PRIMARY KEY,
+                    name VARCHAR(255),
+                    explanation VARCHAR(255),
+                    abbreviation VARCHAR(255),
+                    rcaCaseId BIGINT,
+                    creatorId BIGINT,
+                    updated TIMESTAMP NOT NULL,
+                    classificationDimension INT NOT NULL,
+                    cause_id BIGINT
+                )
+            """.trimIndent(),
+        )
+        jdbcTemplate.execute(
+            """
+                CREATE TABLE dimension (
+                    id BIGINT PRIMARY KEY,
+                    dimensionId INT,
+                    name VARCHAR(255)
+                )
+            """.trimIndent(),
+        )
+        jdbcTemplate.execute(
+            """
+                CREATE TABLE classificationpair (
+                    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+                    child_id BIGINT,
+                    parent_id BIGINT
+                )
+            """.trimIndent(),
+        )
+        return jdbcTemplate
+    }
+
+    companion object {
+        private var counter = 0
+    }
+}

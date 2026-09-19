@@ -25,7 +25,12 @@
 
 package org.wirca.arca.rca
 
-import jakarta.persistence.*
+import jakarta.persistence.Column
+import jakarta.persistence.Convert
+import jakarta.persistence.Entity
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.Id
+import jakarta.persistence.Table
 
 @Entity
 @Table(name = "dimension")
@@ -36,6 +41,7 @@ class ClassificationDimension(
 
 	var name: String,
 
-	@Enumerated(EnumType.STRING)
+	@Convert(converter = ClassificationDimensionIdConverter::class)
+	@Column(name = "dimensionId")
 	var dimensionId: ClassificationDimensionId
-)
+) 
