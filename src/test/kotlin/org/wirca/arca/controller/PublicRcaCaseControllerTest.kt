@@ -16,8 +16,11 @@ import org.springframework.ui.ExtendedModelMap
 import org.springframework.ui.Model
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CompanySize
+import org.wirca.arca.rca.Cause
+import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseController
+import org.wirca.arca.rca.RcaCaseCreationService
 import org.wirca.arca.rca.RcaCaseForm
 import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.rca.RcaCaseType
@@ -139,10 +142,15 @@ class PublicRcaCaseControllerTest {
                 rcaCase.id = 55L
                 return rcaCase
             }
+
+            override fun update(rcaCase: RcaCase): RcaCase = rcaCase
         }
         val userRepository = mock(UserRepository::class.java)
         val invitationRepository = mock(InvitationRepository::class.java)
+        val causeRepository = mock(CauseRepository::class.java)
         val controller = RcaCaseController(repository, userRepository, invitationRepository)
+        val creationService = RcaCaseCreationService(repository, causeRepository, userRepository)
+        controller.configureCreationService(creationService)
 
         val owner = User(
             id = 42L,
@@ -153,6 +161,8 @@ class PublicRcaCaseControllerTest {
         )
 
         `when`(userRepository.findByEmail("owner@example.com")).thenReturn(Optional.of(owner))
+        `when`(causeRepository.createRoot(55L, "Owned case", 42L))
+            .thenReturn(Cause(id = 56L, name = "Owned case", creatorId = 42L))
         SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken(
             owner.email,
             null,

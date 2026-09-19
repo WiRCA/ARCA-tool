@@ -3,6 +3,7 @@ package org.wirca.arca.rca
 import jakarta.servlet.http.HttpServletRequest
 import java.time.LocalDateTime
 import java.util.UUID
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Controller
@@ -27,6 +28,12 @@ class RcaCaseController(
     private val userRepository: UserRepository,
     private val invitationRepository: InvitationRepository,
 ) {
+    private lateinit var creationService: RcaCaseCreationService
+
+    @Autowired
+    fun configureCreationService(creationService: RcaCaseCreationService) {
+        this.creationService = creationService
+    }
 
     @GetMapping
     fun index(request: HttpServletRequest, model: Model): String {
@@ -64,6 +71,7 @@ class RcaCaseController(
             "form",
             RcaCaseForm(
                 caseName = rcaCase.caseName,
+                problemName = rcaCase.problem?.name ?: "",
                 description = rcaCase.description,
                 companyName = rcaCase.companyName,
                 caseGoals = rcaCase.caseGoals ?: "",
@@ -127,29 +135,7 @@ class RcaCaseController(
         }
 
         val creator = requireCurrentUser()
-        val now = LocalDateTime.now()
-        val case = RcaCase(
-            caseName = trimmedName,
-            URLHash = UUID.randomUUID().toString(),
-            caseTypeValue = form.caseType ?: RcaCaseType.OTHER,
-            companySizeValue = form.companySize ?: CompanySize.MORE,
-            caseGoals = form.caseGoals ?: "",
-            description = form.description ?: "",
-            companyName = form.companyName ?: "",
-            companyProducts = form.companyProducts ?: "",
-            isCasePublic = form.isCasePublic,
-            ownerId = creator.id ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user has no id"),
-            problem = null,
-            causes = linkedSetOf(),
-            created = now,
-            updated = now,
-        )
-
-        repository.save(case)
-        if (case.id != null && !creator.caseIds.contains(case.id)) {
-            creator.caseIds.add(case.id!!)
-            userRepository.save(creator)
-        }
+        creationService.create(form.copy(caseName = trimmedName), creator)
         return "redirect:/rcacases"
     }
 

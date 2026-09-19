@@ -28,6 +28,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - User/auth and initial controller flows were implemented before every RCA feature was complete because those flows were required to exercise the migrated application. The original sequencing rule is historical guidance, not a current blocker.
 - Current relationship collections retain set semantics. Their current graph accessors are deterministically ID-ordered; exact legacy `SortedSet` behavior in the classification-table and dimension-diagram UI remains a follow-up validation item.
 - User case membership now has explicit sorted, idempotent add/remove/access helpers; creation of the RCA case and initial problem remains outside the user entity because it crosses the `userdb`/`maindb` boundary.
+- `RcaCaseCreationService` now coordinates case creation, initial root-problem creation, case linkage, and creator membership synchronization across the two repositories. The operation intentionally uses ordered explicit writes rather than pretending the two datasource transactions are atomic.
 
 ### Remaining first-batch work
 

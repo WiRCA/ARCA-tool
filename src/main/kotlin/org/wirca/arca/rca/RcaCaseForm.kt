@@ -2,6 +2,7 @@ package org.wirca.arca.rca
 
 data class RcaCaseForm(
     var caseName: String = "",
+    var problemName: String = "",
     var description: String = "",
     var companyName: String = "",
     var caseGoals: String = "",
