@@ -161,6 +161,12 @@ class RcaCaseController(
     ): String {
         val rcaCase = repository.findById(rcaCaseId) ?: return "redirect:/rcacases"
 
+        val currentUser = currentUser()
+            ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required to share an RCA case")
+        if (!canManageCase(rcaCase)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to share this RCA case")
+        }
+
         val normalizedEmail = invitedEmail.trim()
         if (normalizedEmail.isBlank() || !normalizedEmail.contains('@')) {
             redirectAttributes.addFlashAttribute("error", "A valid email address is required.")
