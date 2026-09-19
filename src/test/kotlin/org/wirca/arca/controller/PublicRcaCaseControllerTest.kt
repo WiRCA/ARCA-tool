@@ -1,0 +1,125 @@
+package org.wirca.arca.controller
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.ui.ExtendedModelMap
+import org.springframework.ui.Model
+import org.wirca.arca.rca.CompanySize
+import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rca.RcaCaseRepository
+import org.wirca.arca.rca.RcaCaseType
+import org.wirca.arca.user.User
+import org.wirca.arca.user.UserRepository
+import java.util.Optional
+
+class PublicRcaCaseControllerTest {
+
+    @Test
+    fun `public RCA case is visible without authentication`() {
+        SecurityContextHolder.clearContext()
+
+        val repository = mock(RcaCaseRepository::class.java)
+        val userRepository = mock(UserRepository::class.java)
+        val controller = PublicRcaCaseController(repository, userRepository)
+
+        val publicCase = RcaCase(
+            id = 10L,
+            caseName = "Public case",
+            URLHash = "public-hash",
+            caseTypeValue = RcaCaseType.OTHER,
+            companySizeValue = CompanySize.MORE,
+            description = "Public description",
+            caseGoals = "Goal",
+            companyName = "Example Co",
+            companyProducts = "Product",
+            isCasePublic = true,
+            ownerId = 1L,
+        )
+
+        `when`(repository.getRcaCase("public-hash")).thenReturn(publicCase)
+
+        val model: Model = ExtendedModelMap()
+        val view = controller.show("public-hash", model)
+
+        assertEquals("PublicRcaCaseController/show", view)
+        assertEquals(publicCase, model.getAttribute("rcaCase"))
+    }
+
+    @Test
+    fun `private RCA case redirects anonymous visitors`() {
+        SecurityContextHolder.clearContext()
+
+        val repository = mock(RcaCaseRepository::class.java)
+        val userRepository = mock(UserRepository::class.java)
+        val controller = PublicRcaCaseController(repository, userRepository)
+
+        val privateCase = RcaCase(
+            id = 11L,
+            caseName = "Private case",
+            URLHash = "private-hash",
+            caseTypeValue = RcaCaseType.SOFT,
+            companySizeValue = CompanySize.TEN,
+            description = "Private description",
+            caseGoals = "Goal",
+            companyName = "Hidden Co",
+            companyProducts = "Product",
+            isCasePublic = false,
+            ownerId = 2L,
+        )
+
+        `when`(repository.getRcaCase("private-hash")).thenReturn(privateCase)
+
+        val view = controller.show("private-hash", ExtendedModelMap())
+
+        assertEquals("redirect:/", view)
+    }
+
+    @Test
+    fun `private RCA case is accessible to the owner`() {
+        val repository = mock(RcaCaseRepository::class.java)
+        val userRepository = mock(UserRepository::class.java)
+        val controller = PublicRcaCaseController(repository, userRepository)
+
+        val owner = User(
+            id = 2L,
+            email = "owner@example.com",
+            name = "Owner",
+            password = "secret",
+            caseIds = sortedSetOf(),
+        )
+
+        val privateCase = RcaCase(
+            id = 12L,
+            caseName = "Owner case",
+            URLHash = "owner-hash",
+            caseTypeValue = RcaCaseType.HR,
+            companySizeValue = CompanySize.HUNDRED,
+            description = "Owner description",
+            caseGoals = "Goal",
+            companyName = "Owner Co",
+            companyProducts = "Product",
+            isCasePublic = false,
+            ownerId = 2L,
+        )
+
+        `when`(repository.getRcaCase("owner-hash")).thenReturn(privateCase)
+        `when`(userRepository.findByEmail("owner@example.com")).thenReturn(Optional.of(owner))
+
+        SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken(
+            owner.email,
+            null,
+            listOf(SimpleGrantedAuthority("ROLE_USER")),
+        )
+
+        val model: Model = ExtendedModelMap()
+        val view = controller.show("owner-hash", model)
+
+        assertEquals("PublicRcaCaseController/show", view)
+        assertEquals(privateCase, model.getAttribute("rcaCase"))
+    }
+}
