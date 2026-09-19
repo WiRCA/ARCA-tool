@@ -61,6 +61,7 @@ class SecurityConfiguration {
                 exchanges.requestMatchers(
                     "/",
                     "/register",
+                    "/register/**",
                     "/about",
                     "/contact",
                     "/help",
@@ -68,6 +69,8 @@ class SecurityConfiguration {
                     "/stylesheets/**",
                     "/javascripts/**",
                     "/images/**",
+                    "/{urlHash}",
+                    "/{urlHash}/**",
                 ).permitAll()
                 exchanges.anyRequest().authenticated()
             }
