@@ -202,6 +202,24 @@ class RcaCaseRepositoryTest {
                 )
             """.trimIndent(),
         )
+        jdbcTemplate.execute(
+            "CREATE TABLE cause (id BIGINT PRIMARY KEY, name VARCHAR(255), creatorId BIGINT, rcaCaseId BIGINT, updated TIMESTAMP, statusValue INT, xCoordinate INT, yCoordinate INT)",
+        )
+        jdbcTemplate.execute(
+            "CREATE TABLE relation (id BIGINT PRIMARY KEY, causeFrom BIGINT, causeTo BIGINT)",
+        )
+        jdbcTemplate.execute(
+            "CREATE TABLE classification (id BIGINT PRIMARY KEY, name VARCHAR(255), explanation VARCHAR(255), abbreviation VARCHAR(255), rcaCaseId BIGINT, creatorId BIGINT, updated TIMESTAMP, classificationDimension INT, cause_id BIGINT)",
+        )
+        jdbcTemplate.execute(
+            "CREATE TABLE classificationpair (id BIGINT PRIMARY KEY, parent_id BIGINT, child_id BIGINT)",
+        )
+        jdbcTemplate.execute(
+            "CREATE TABLE cause_classificationpair (cause_id BIGINT, classifications_id BIGINT)",
+        )
+        jdbcTemplate.execute(
+            "CREATE TABLE causelikes (id BIGINT PRIMARY KEY, causeId BIGINT, userId BIGINT)",
+        )
         return jdbcTemplate
     }
 }

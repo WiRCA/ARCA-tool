@@ -158,14 +158,14 @@ open class RcaCaseRepository(
             """.trimIndent(),
             arrayOf(id),
             intArrayOf(Types.BIGINT)
-        ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()
+        ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()?.also(::hydrateGraph)
 
     fun getRcaCase(urlHash: String): RcaCase? =
         jdbcTemplate.query(
             "SELECT id, URLHash, importId, problemId, ownerId, name, companyName, caseTypeValue, companySizeValue, isMultinational, isCasePublic, caseGoals, companyProducts, description, created, updated FROM rcacase WHERE URLHash = ?",
             arrayOf(urlHash),
             intArrayOf(Types.VARCHAR)
-        ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()
+        ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()?.also(::hydrateGraph)
 
     fun getClassificationsByCaseId(rcaCaseId: Long): List<Classification> =
         jdbcTemplate.query(
@@ -173,17 +173,7 @@ open class RcaCaseRepository(
             arrayOf(rcaCaseId),
             intArrayOf(Types.BIGINT)
         ) { rs: ResultSet, _: Int ->
-            Classification(
-                id = rs.getNullableLong("id"),
-                name = rs.getString("name") ?: "",
-                explanation = rs.getString("explanation") ?: "",
-                abbreviation = rs.getString("abbreviation") ?: "",
-                rcaCase = RcaCase(id = rs.getNullableLong("rcaCaseId"), caseName = ""),
-                creatorId = rs.getLong("creatorId"),
-                updated = rs.getTimestamp("updated")?.toLocalDateTime() ?: LocalDateTime.now(),
-                classificationDimension = rs.getInt("classificationDimension"),
-                cause = null,
-            )
+            mapClassificationRow(rs)
         }
 
     fun getClassificationsByCaseId(rcaCaseId: Long, classificationDimension: Int): List<Classification> =
@@ -192,18 +182,112 @@ open class RcaCaseRepository(
             arrayOf<Any>(rcaCaseId, classificationDimension),
             intArrayOf(Types.BIGINT, Types.INTEGER)
         ) { rs: ResultSet, _: Int ->
-            Classification(
-                id = rs.getNullableLong("id"),
+            mapClassificationRow(rs)
+        }
+
+    private fun hydrateGraph(rcaCase: RcaCase) {
+        val caseId = rcaCase.id ?: return
+        val causes = jdbcTemplate.query(
+            """
+                SELECT id, name, creatorId, rcaCaseId, updated, statusValue, xCoordinate, yCoordinate
+                FROM cause
+                WHERE rcaCaseId = ?
+                ORDER BY id ASC
+            """.trimIndent(),
+            arrayOf(caseId),
+        ) { rs: ResultSet, _: Int ->
+            Cause(
+                id = rs.getLong("id"),
                 name = rs.getString("name") ?: "",
-                explanation = rs.getString("explanation") ?: "",
-                abbreviation = rs.getString("abbreviation") ?: "",
-                rcaCase = RcaCase(id = rs.getNullableLong("rcaCaseId"), caseName = ""),
+                rcaCase = rcaCase,
                 creatorId = rs.getLong("creatorId"),
                 updated = rs.getTimestamp("updated")?.toLocalDateTime() ?: LocalDateTime.now(),
-                classificationDimension = rs.getInt("classificationDimension"),
-                cause = null,
+                statusValue = rs.getInt("statusValue"),
+                xCoordinate = rs.getInt("xCoordinate"),
+                yCoordinate = rs.getInt("yCoordinate"),
             )
         }
+        val causesById = causes.associateBy { it.id!! }
+        rcaCase.causes.addAll(causes)
+
+        if (rcaCase.problem?.id != null) {
+            rcaCase.problem = causesById[rcaCase.problem!!.id] ?: rcaCase.problem
+        }
+
+        jdbcTemplate.query(
+            """
+                SELECT id, causeFrom, causeTo
+                FROM relation
+                WHERE causeFrom IN (SELECT id FROM cause WHERE rcaCaseId = ?)
+                   OR causeTo IN (SELECT id FROM cause WHERE rcaCaseId = ?)
+                ORDER BY id ASC
+            """.trimIndent(),
+            arrayOf(caseId, caseId),
+        ) { rs: ResultSet, _: Int ->
+            val from = causesById[rs.getLong("causeFrom")]
+            val to = causesById[rs.getLong("causeTo")]
+            if (from != null && to != null) {
+                Relation(id = rs.getLong("id"), causeFrom = from, causeTo = to).also {
+                    to.causeRelations.add(it)
+                    from.effectRelations.add(it)
+                }
+            }
+            Unit
+        }
+
+        jdbcTemplate.query(
+            """
+                SELECT causeId, userId
+                FROM causelikes
+                WHERE causeId IN (SELECT id FROM cause WHERE rcaCaseId = ?)
+                ORDER BY causeId ASC, id ASC
+            """.trimIndent(),
+            arrayOf(caseId),
+        ) { rs: ResultSet, _: Int ->
+            causesById[rs.getLong("causeId")]?.likes?.add(rs.getLong("userId"))
+            Unit
+        }
+
+        val classifications = getClassificationsByCaseId(caseId).associateBy { it.id!! }
+        jdbcTemplate.query(
+            """
+                SELECT ccp.cause_id, cp.id, cp.parent_id, cp.child_id
+                FROM cause_classificationpair ccp
+                JOIN classificationpair cp ON cp.id = ccp.classifications_id
+                JOIN cause c ON c.id = ccp.cause_id
+                WHERE c.rcaCaseId = ?
+                ORDER BY ccp.cause_id ASC, cp.id ASC
+            """.trimIndent(),
+            arrayOf(caseId),
+        ) { rs: ResultSet, _: Int ->
+            val parent = classifications[rs.getLong("parent_id")]
+            val child = classifications[rs.getLong("child_id")]
+            val cause = causesById[rs.getLong("cause_id")]
+            if (parent != null && child != null && cause != null) {
+                cause.classifications.add(
+                    ClassificationPair(
+                        id = rs.getLong("id"),
+                        parent = parent,
+                        child = child,
+                    ),
+                )
+            }
+            Unit
+        }
+    }
+
+    private fun mapClassificationRow(rs: ResultSet): Classification =
+        Classification(
+            id = rs.getNullableLong("id"),
+            name = rs.getString("name") ?: "",
+            explanation = rs.getString("explanation") ?: "",
+            abbreviation = rs.getString("abbreviation") ?: "",
+            rcaCase = RcaCase(id = rs.getNullableLong("rcaCaseId"), caseName = ""),
+            creatorId = rs.getLong("creatorId"),
+            updated = rs.getTimestamp("updated")?.toLocalDateTime() ?: LocalDateTime.now(),
+            classificationDimension = rs.getInt("classificationDimension"),
+            cause = null,
+        )
 
     private fun mapRow(rs: ResultSet): RcaCase =
         RcaCase(
