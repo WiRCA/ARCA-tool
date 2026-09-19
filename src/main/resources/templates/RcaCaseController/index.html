@@ -1,0 +1,17 @@
+<html th:replace="~{ main :: common_content('My RCA cases', _, _, 'My RCA cases', 'Case list', ~{::.content-body}) }">
+<div class="content-body">
+    <h2>My RCA cases</h2>
+    <p><a class="btn primary" th:href="@{/rcacases/new}">Create new case</a></p>
+
+    <div th:if="${#lists.isEmpty(cases)}">
+        <p>No RCA cases yet.</p>
+    </div>
+
+    <ul th:unless="${#lists.isEmpty(cases)}">
+        <li th:each="rcaCase : ${cases}">
+            <a th:href="@{/rcacases/{id}(id=${rcaCase.id})}" th:text="${rcaCase.caseName}">case</a>
+            <span th:text="${rcaCase.description}">description</span>
+        </li>
+    </ul>
+</div>
+</html>

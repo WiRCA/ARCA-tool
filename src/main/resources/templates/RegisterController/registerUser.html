@@ -1,0 +1,37 @@
+<html th:replace="~{ main :: common_content('Register', _, _, 'Register', 'Create a new account', ~{::.content-body}) }">
+<div class="content-body">
+    <h2>Register</h2>
+
+    <div th:if="${error != null}" class="alert-message error">
+        <p th:text="${error}">Registration error</p>
+    </div>
+
+    <div th:if="${success != null}" class="alert-message success">
+        <p th:text="${success}">Success</p>
+    </div>
+
+    <form th:action="@{/register}" th:object="${form}" method="post" style="max-width: 420px;">
+        <fieldset>
+            <div>
+                <label for="name">Name</label>
+                <input id="name" type="text" th:field="*{name}" />
+            </div>
+            <div>
+                <label for="email">Email</label>
+                <input id="email" type="email" th:field="*{email}" required />
+            </div>
+            <div>
+                <label for="password">Password</label>
+                <input id="password" type="password" th:field="*{password}" required />
+            </div>
+            <div>
+                <label for="passwordConfirmation">Confirm password</label>
+                <input id="passwordConfirmation" type="password" th:field="*{passwordConfirmation}" required />
+            </div>
+            <div style="margin-top: 12px;">
+                <button type="submit" class="btn primary">Create account</button>
+            </div>
+        </fieldset>
+    </form>
+</div>
+</html>

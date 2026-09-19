@@ -1,0 +1,33 @@
+<html th:replace="~{ main :: common_content('RCA case details', _, _, 'RCA case details', 'Case overview', ~{::.content-body}) }">
+<div class="content-body">
+    <h2 th:text="${rcaCase.caseName}">Case name</h2>
+
+    <dl style="max-width: 720px;">
+        <dt>Company</dt>
+        <dd th:text="${rcaCase.companyName != null && !#strings.isEmpty(rcaCase.companyName) ? rcaCase.companyName : '—'}">—</dd>
+
+        <dt>Case type</dt>
+        <dd th:text="${rcaCase.caseTypeValue.text}">—</dd>
+
+        <dt>Company size</dt>
+        <dd th:text="${rcaCase.companySizeValue.text}">—</dd>
+
+        <dt>Public</dt>
+        <dd th:text="${rcaCase.isCasePublic ? 'Yes' : 'No'}">No</dd>
+
+        <dt>Goal</dt>
+        <dd th:text="${rcaCase.caseGoals != null && !#strings.isEmpty(rcaCase.caseGoals) ? rcaCase.caseGoals : '—'}">—</dd>
+
+        <dt>Description</dt>
+        <dd th:text="${rcaCase.description != null && !#strings.isEmpty(rcaCase.description) ? rcaCase.description : '—'}">—</dd>
+
+        <dt>Products</dt>
+        <dd th:text="${rcaCase.companyProducts != null && !#strings.isEmpty(rcaCase.companyProducts) ? rcaCase.companyProducts : '—'}">—</dd>
+    </dl>
+
+    <div style="margin-top: 16px;">
+        <a class="btn primary" th:href="@{/rcacases/{id}/edit(id=${rcaCase.id})}">Edit case</a>
+        <a class="btn" th:href="@{/rcacases}">Back to list</a>
+    </div>
+</div>
+</html>

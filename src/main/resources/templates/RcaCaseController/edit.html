@@ -1,0 +1,61 @@
+<html th:replace="~{ main :: common_content('Edit RCA case', _, _, 'Edit RCA case', 'Case overview', ~{::.content-body}) }">
+<div class="content-body">
+    <h2>Edit RCA case</h2>
+
+    <div th:if="${error != null}" class="alert-message error">
+        <p th:text="${error}">Validation error</p>
+    </div>
+
+    <form th:action="@{/rcacases/{id}/edit(id=${rcaCase.id})}" th:object="${form}" method="post" style="max-width: 560px;">
+        <fieldset>
+            <div>
+                <label for="caseName">Case name</label>
+                <input id="caseName" type="text" th:field="*{caseName}" required />
+            </div>
+            <div>
+                <label for="companyName">Company name</label>
+                <input id="companyName" type="text" th:field="*{companyName}" />
+            </div>
+            <div>
+                <label for="caseGoals">Goal of the case</label>
+                <textarea id="caseGoals" th:field="*{caseGoals}"></textarea>
+            </div>
+            <div>
+                <label for="description">Description</label>
+                <textarea id="description" th:field="*{description}"></textarea>
+            </div>
+            <div>
+                <label for="companyProducts">Products</label>
+                <textarea id="companyProducts" th:field="*{companyProducts}"></textarea>
+            </div>
+            <div>
+                <label for="caseType">Case type</label>
+                <select id="caseType" th:field="*{caseType}">
+                    <option th:value="${T(org.wirca.arca.rca.RcaCaseType).SOFT}" th:text="${T(org.wirca.arca.rca.RcaCaseType).SOFT.text}"></option>
+                    <option th:value="${T(org.wirca.arca.rca.RcaCaseType).HR}" th:text="${T(org.wirca.arca.rca.RcaCaseType).HR.text}"></option>
+                    <option th:value="${T(org.wirca.arca.rca.RcaCaseType).OTHER}" th:text="${T(org.wirca.arca.rca.RcaCaseType).OTHER.text}"></option>
+                </select>
+            </div>
+            <div>
+                <label for="companySize">Company size</label>
+                <select id="companySize" th:field="*{companySize}">
+                    <option th:value="${T(org.wirca.arca.rca.CompanySize).TEN}" th:text="${T(org.wirca.arca.rca.CompanySize).TEN.text}"></option>
+                    <option th:value="${T(org.wirca.arca.rca.CompanySize).FIFTY}" th:text="${T(org.wirca.arca.rca.CompanySize).FIFTY.text}"></option>
+                    <option th:value="${T(org.wirca.arca.rca.CompanySize).HUNDRED}" th:text="${T(org.wirca.arca.rca.CompanySize).HUNDRED.text}"></option>
+                    <option th:value="${T(org.wirca.arca.rca.CompanySize).THREEHUNDRED}" th:text="${T(org.wirca.arca.rca.CompanySize).THREEHUNDRED.text}"></option>
+                    <option th:value="${T(org.wirca.arca.rca.CompanySize).MORE}" th:text="${T(org.wirca.arca.rca.CompanySize).MORE.text}"></option>
+                </select>
+            </div>
+            <div>
+                <label for="isCasePublic">
+                    <input id="isCasePublic" type="checkbox" th:field="*{isCasePublic}" /> Public case
+                </label>
+            </div>
+            <div style="margin-top: 12px;">
+                <button type="submit" class="btn primary">Save changes</button>
+                <a class="btn" th:href="@{/rcacases/{id}(id=${rcaCase.id})}">Cancel</a>
+            </div>
+        </fieldset>
+    </form>
+</div>
+</html>

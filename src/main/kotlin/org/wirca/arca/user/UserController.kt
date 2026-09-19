@@ -23,37 +23,40 @@
  * THE SOFTWARE.
  */
 
-package controllers;
+package org.wirca.arca.user
 
-import play.mvc.Controller;
-import play.mvc.With;
-import models.User;
-import models.RCACase;
+import jakarta.servlet.http.HttpServletRequest
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.core.userdetails.User as SpringUser
+import org.springframework.stereotype.Controller
+import org.springframework.ui.Model
+import org.springframework.web.bind.annotation.GetMapping
+import org.wirca.arca.rca.RcaCaseRepository
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+@Controller
+class UserController(
+    private val userRepository: UserRepository,
+    private val rcaCaseRepository: RcaCaseRepository,
+) {
 
-/**
- * Method to open users personal main page.
- * @author Eero Laukkanen
- */
-@With({Secure.class, LanguageController.class})
-public class UserController extends Controller {
+    @GetMapping("/user")
+    fun userIndex(
+        @AuthenticationPrincipal principal: SpringUser,
+        model: Model,
+        request: HttpServletRequest,
+    ): String {
+        request.getSession(false)?.setAttribute("activePage", "index")
 
-	/**
-	 * Opens the index page of a logged in user.
-	 */
-	public static void index() {
-		User user = SecurityController.getCurrentUser();
-		if (user == null) {
-			session.remove("username");
-			redirect("/");
-			return;
-		}
+        val account = userRepository.findByEmail(principal.username).orElse(null)
+        val visibleCases = if (account == null) {
+            emptyList()
+        } else {
+            rcaCaseRepository.findAll().filter { it.id in account.caseIds }
+        }
 
-		Set<RCACase> cases = user.getRCACases();
-		render(user, cases);
-	}
-
+        model.addAttribute("user", account)
+        model.addAttribute("username", principal.username)
+        model.addAttribute("cases", visibleCases)
+        return "UserController/index"
+    }
 }

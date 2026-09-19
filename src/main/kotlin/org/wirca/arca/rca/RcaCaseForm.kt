@@ -1,0 +1,12 @@
+package org.wirca.arca.rca
+
+data class RcaCaseForm(
+    var caseName: String = "",
+    var description: String = "",
+    var companyName: String = "",
+    var caseGoals: String = "",
+    var companyProducts: String = "",
+    var caseType: RcaCaseType? = RcaCaseType.OTHER,
+    var companySize: CompanySize? = CompanySize.MORE,
+    var isCasePublic: Boolean = false,
+)
