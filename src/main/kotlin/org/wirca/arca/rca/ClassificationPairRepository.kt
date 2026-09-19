@@ -91,6 +91,19 @@ class ClassificationPairRepository(
         return createFromIds(parentId, childId)
     }
 
+    fun findByCauseId(causeId: Long): List<ClassificationPair> =
+        jdbcTemplate.query(
+            """
+                SELECT p.id, p.parent_id, p.child_id
+                FROM classificationpair p
+                JOIN cause_classificationpair cp
+                  ON cp.classifications_id = p.id
+                WHERE cp.cause_id = ?
+                ORDER BY p.id
+            """.trimIndent(),
+            arrayOf(causeId),
+        ) { rs: ResultSet, _: Int -> mapRow(rs) }
+
     private fun mapRow(rs: ResultSet): ClassificationPair {
         val parentId = rs.getLong("parent_id")
         val childId = rs.getLong("child_id")

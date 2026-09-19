@@ -34,6 +34,7 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
+import jakarta.persistence.JoinTable
 import jakarta.persistence.ManyToMany
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
@@ -54,6 +55,11 @@ class Cause(
     var name: String = "",
 
     @ManyToMany(cascade = [CascadeType.REMOVE], fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "cause_classificationpair",
+        joinColumns = [JoinColumn(name = "cause_id")],
+        inverseJoinColumns = [JoinColumn(name = "classifications_id")],
+    )
     var classifications: MutableSet<ClassificationPair> = linkedSetOf(),
 
     @OneToMany(mappedBy = "causeTo", cascade = [CascadeType.ALL], orphanRemoval = true)
@@ -93,6 +99,11 @@ class Cause(
 
     fun setStatus(status: StatusOfCause) {
         statusValue = status.value
+    }
+
+    fun replaceClassifications(classifications: Set<ClassificationPair>) {
+        this.classifications.clear()
+        this.classifications.addAll(classifications)
     }
 
     fun addCause(name: String, creator: User?): Cause {
