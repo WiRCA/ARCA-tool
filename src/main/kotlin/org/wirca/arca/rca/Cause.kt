@@ -36,11 +36,13 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToMany
 import jakarta.persistence.ManyToOne
+import jakarta.persistence.OneToMany
 import jakarta.persistence.OrderBy
 import jakarta.persistence.PrePersist
 import jakarta.persistence.PreUpdate
 import jakarta.persistence.Table
 import java.time.LocalDateTime
+import org.wirca.arca.user.User
 
 @Entity
 @Table(name = "cause")
@@ -53,6 +55,12 @@ class Cause(
 
     @ManyToMany(cascade = [CascadeType.REMOVE], fetch = FetchType.EAGER)
     var classifications: MutableSet<ClassificationPair> = linkedSetOf(),
+
+    @OneToMany(mappedBy = "causeTo", cascade = [CascadeType.ALL], orphanRemoval = true)
+    var causeRelations: MutableSet<Relation> = linkedSetOf(),
+
+    @OneToMany(mappedBy = "causeFrom", cascade = [CascadeType.ALL], orphanRemoval = true)
+    var effectRelations: MutableSet<Relation> = linkedSetOf(),
 
     @ManyToOne(cascade = [CascadeType.PERSIST])
     @JoinColumn(name = "rcaCaseId")
@@ -86,6 +94,72 @@ class Cause(
     fun setStatus(status: StatusOfCause) {
         statusValue = status.value
     }
+
+    fun addCause(name: String, creator: User?): Cause {
+        val newCause = Cause(
+            name = name,
+            rcaCase = rcaCase,
+            creatorId = creator?.id ?: 0L,
+        )
+        addCause(newCause)
+        rcaCase?.causes?.add(newCause)
+        return newCause
+    }
+
+    fun addCause(cause: Cause): Cause {
+        require(cause !== this) { "A cause cannot be related to itself" }
+        val relation = Relation(causeFrom = cause, causeTo = this)
+        causeRelations.add(relation)
+        cause.effectRelations.add(relation)
+        if (cause.rcaCase == null) {
+            cause.rcaCase = rcaCase
+        }
+        rcaCase?.causes?.add(cause)
+        return cause
+    }
+
+    fun deleteCause() {
+        causeRelations.toList().forEach { it.detach() }
+        effectRelations.toList().forEach { it.detach() }
+        causeRelations.clear()
+        effectRelations.clear()
+    }
+
+    fun getCauses(): Set<Cause> =
+        causeRelations
+            .map { it.causeFrom }
+            .filter { it.isChildOf(this) }
+            .toCollection(linkedSetOf())
+
+    fun getAllRelatedCauses(): Set<Cause> {
+        val related = linkedSetOf<Cause>()
+        related.addAll(getCauses())
+        getParents()?.let(related::addAll)
+        rcaCase?.problem?.let(related::add)
+        return related
+    }
+
+    fun getRelations(): Set<Cause> =
+        effectRelations
+            .map { it.causeTo }
+            .filterNot { isChildOf(it) }
+            .toCollection(linkedSetOf())
+
+    fun getParent(): Cause? =
+        getParents()?.firstOrNull()
+
+    fun getParents(): Set<Cause>? {
+        if (this == rcaCase?.problem) {
+            return null
+        }
+        return effectRelations
+            .map { it.causeTo }
+            .toCollection(linkedSetOf())
+            .ifEmpty { null }
+    }
+
+    fun isChildOf(cause: Cause): Boolean =
+        getParents()?.contains(cause) == true
 
     override fun toString(): String = "$name (id: $id, rca case: $rcaCase)"
 }
