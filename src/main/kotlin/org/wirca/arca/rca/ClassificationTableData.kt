@@ -48,6 +48,9 @@ data class ClassificationTableData(
                 cells = cells,
             )
         }
+
+        fun fromCases(rcaCases: Collection<RcaCase>): ClassificationTableData =
+            fromCase(RcaCase(causes = rcaCases.flatMap { it.causes }.toMutableSet()))
     }
 }
 

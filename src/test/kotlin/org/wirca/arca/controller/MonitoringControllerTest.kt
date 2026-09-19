@@ -10,6 +10,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.ui.ExtendedModelMap
 import org.wirca.arca.rca.StatusOfCause
+import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import java.util.Optional
@@ -20,7 +21,7 @@ class MonitoringControllerTest {
 
     @Test
     fun `monitoring index exposes cause and correction statuses`() {
-        val controller = MonitoringController(mock(MonitoringRepository::class.java), mock(UserRepository::class.java))
+        val controller = controller()
         val model = ExtendedModelMap()
         assertEquals("MonitoringController/index", controller.index(mock(HttpServletRequest::class.java), model))
         assertEquals(StatusOfCause.entries, model.getAttribute("causeStatuses"))
@@ -30,7 +31,7 @@ class MonitoringControllerTest {
     fun `monitoring results filters selected cause statuses`() {
         val repository = mock(MonitoringRepository::class.java)
         val users = mock(UserRepository::class.java)
-        val controller = MonitoringController(repository, users)
+        val controller = MonitoringController(repository, users, mock(RcaCaseRepository::class.java))
         `when`(repository.findCauses(setOf(7L), listOf(1))).thenReturn(emptyList())
         val model = ExtendedModelMap()
 
@@ -50,8 +51,14 @@ class MonitoringControllerTest {
         `when`(repository.findPublicCaseIds()).thenReturn(listOf(3L))
         `when`(repository.findCauses(setOf(2L, 3L), emptyList())).thenReturn(emptyList())
         SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken("user@example.com", null)
-        MonitoringController(repository, users).causesAndCorrections(
+        MonitoringController(repository, users, mock(RcaCaseRepository::class.java)).causesAndCorrections(
             listOf("causes"), emptyList(), true, emptyList(), emptyList(), ExtendedModelMap(),
         )
     }
+
+    private fun controller() = MonitoringController(
+        mock(MonitoringRepository::class.java),
+        mock(UserRepository::class.java),
+        mock(RcaCaseRepository::class.java),
+    )
 }

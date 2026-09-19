@@ -7,15 +7,20 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.security.core.context.SecurityContextHolder
 import org.wirca.arca.rca.StatusOfCause
 import org.wirca.arca.rca.StatusOfCorrection
+import org.wirca.arca.rca.ClassificationRelationMapData
+import org.wirca.arca.rca.ClassificationTableData
+import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.user.UserRepository
 
 @Controller
 class MonitoringController(
     private val monitoringRepository: MonitoringRepository,
     private val userRepository: UserRepository,
+    private val rcaCaseRepository: RcaCaseRepository,
 ) {
     @GetMapping("/monitoring")
     fun index(request: HttpServletRequest, model: Model): String {
@@ -24,6 +29,30 @@ class MonitoringController(
         model.addAttribute("correctionStatuses", StatusOfCorrection.entries)
         return "MonitoringController/index"
     }
+
+    @GetMapping("/monitoring/case-selecting")
+    fun caseSelecting(@RequestParam(defaultValue = "") showCases: String, model: Model): String {
+        val selected = showCases.csvValues()
+        val currentUser = currentUser()
+        val cases = rcaCaseRepository.findAll().filter { rcaCase ->
+            ("publicCases" in selected && rcaCase.isCasePublic) ||
+                ("myCases" in selected && currentUser?.id == rcaCase.ownerId) ||
+                ("sharedCases" in selected && currentUser?.caseIds?.contains(rcaCase.id) == true &&
+                    currentUser.id != rcaCase.ownerId)
+        }
+        model.addAttribute("cases", cases.sortedBy { it.id })
+        return "MonitoringController/caseSelecting"
+    }
+
+    @GetMapping("/monitoring/dimension-diagram")
+    @ResponseBody
+    fun dimensionDiagram(@RequestParam(defaultValue = "") selectedCases: String): String =
+        selectedRcaCases(selectedCases).let { ClassificationRelationMapData.fromCases(it).toJson() }
+
+    @GetMapping("/monitoring/classification-table")
+    @ResponseBody
+    fun classificationTable(@RequestParam(defaultValue = "") selectedCases: String): String =
+        selectedRcaCases(selectedCases).let { ClassificationTableData.fromCases(it).toJson() }
 
     @GetMapping("/monitoring/causes-and-corrections")
     fun causesAndCorrections(
@@ -68,4 +97,10 @@ class MonitoringController(
     private fun currentUser() =
         SecurityContextHolder.getContext().authentication?.name
             ?.let { userRepository.findByEmail(it).orElse(null) }
+
+    private fun selectedRcaCases(value: String) =
+        value.csvValues().mapNotNull { it.toLongOrNull() }.mapNotNull(rcaCaseRepository::findById)
+
+    private fun String.csvValues(): List<String> =
+        split(',').map(String::trim).filter(String::isNotEmpty)
 }

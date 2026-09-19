@@ -56,7 +56,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] Production/test migration fixture reconciliation for the current RCA schema slice, including the coordinate migration database-name typo.
 - [ ] Production/test fixture reconciliation for entities and features not yet migrated.
 - [ ] Google login and any legacy authentication behavior not required by the current Spring slice.
-- [~] Migration of the monitoring behavior (core Spring route, filtered cause/correction results, accessible-case selection, and owner-only status updates implemented; legacy interactive widgets, classification JSON integration, and CSV export remain).
+- [~] Migration of the monitoring behavior (core Spring route, filtered cause/correction results, accessible-case selection, owner-only status updates, legacy-compatible case selection, classification JSON endpoints, and interactive filter wiring implemented; CSV export and browser verification remain).
 
 ### Monitoring slice completed
 
@@ -68,7 +68,7 @@ The Spring monitoring slice now provides:
 - owner-only cause and correction status updates;
 - JDBC-backed monitoring queries and a minimal Thymeleaf results view.
 
-Follow-up work remains for exact legacy AJAX payloads, classification table/dimension diagram integration, CSV export, and browser-level verification.
+Follow-up work remains for CSV export and browser-level verification.
 - [ ] Browser-level verification against a running PostgreSQL/MySQL-compatible deployment.
 
 ### Lessons learned and plan updates

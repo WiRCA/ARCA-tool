@@ -1,0 +1,9 @@
+<div id="monitoring-case-selection">
+    <label th:each="rcaCase : ${cases}">
+        <input type="checkbox" name="selectedCases" th:value="${rcaCase.id}">
+        <span th:text="${rcaCase.caseName}"></span>
+    </label>
+    <label th:if="${!cases.isEmpty()}">
+        <input type="checkbox" name="selectAllCases"> Select all
+    </label>
+</div>

@@ -1,17 +1,63 @@
 <html th:replace="~{ main :: common_content('Monitoring', _, _, 'Monitoring', 'Operational overview', ~{::.content-body}) }">
 <div class="content-body">
     <h2>Monitoring</h2>
-    <form th:action="@{/monitoring/causes-and-corrections}" method="get">
-        <label><input type="checkbox" name="whatToShow" value="causes" checked> Causes</label>
-        <label><input type="checkbox" name="whatToShow" value="corrections"> Corrections</label>
-        <label>Case IDs <input name="selectedCases" placeholder="1,2"></label>
-        <label>Cause statuses <input name="selectedCauseStatuses" placeholder="1,2"></label>
-        <label>Correction statuses <input name="selectedCorrectionStatuses" placeholder="1,2"></label>
-        <label><input type="checkbox" name="allCases" value="true"> All accessible cases</label>
-        <button class="btn primary" type="submit">Show</button>
-    </form>
-    <ul>
-        <li th:each="status : ${causeStatuses}" th:text="${status}"></li>
-    </ul>
+    <div id="selectFilter">
+        <fieldset>
+            <legend>Cases</legend>
+            <label><input type="checkbox" name="casesRadio" value="publicCases"> Public</label>
+            <label><input type="checkbox" name="casesRadio" value="sharedCases"> Shared</label>
+            <label><input type="checkbox" name="casesRadio" value="myCases"> My cases</label>
+            <label><input type="checkbox" name="casesRadio" value="allCases"> All accessible</label>
+        </fieldset>
+        <div id="rcaCaseSelect"></div>
+        <fieldset>
+            <legend>Show</legend>
+            <label><input id="showCauses" type="checkbox" name="whatToShow" value="causes"> Causes</label>
+            <label><input id="showCorrections" type="checkbox" name="whatToShow" value="corrections"> Corrections</label>
+            <label><input id="showDimensionDiagram" type="checkbox"> Dimension diagram</label>
+            <label><input id="showClassificationTable" type="checkbox"> Classification table</label>
+        </fieldset>
+        <fieldset id="causeList">
+            <legend>Cause statuses</legend>
+            <label th:each="status : ${causeStatuses}">
+                <input type="checkbox" name="causeStatuses" th:value="${status.value}">
+                <span th:text="${status}"></span>
+            </label>
+        </fieldset>
+        <fieldset id="correctionStatusesUl">
+            <legend>Correction statuses</legend>
+            <label th:each="status : ${correctionStatuses}">
+                <input type="checkbox" name="correctionStatuses" th:value="${status.value}">
+                <span th:text="${status}"></span>
+            </label>
+        </fieldset>
+    </div>
+    <section id="causesAndCorrectionsSection" style="display:none"><div id="causesAndCorrections"></div></section>
+    <section id="dimensionDiagramSection" style="display:none"><div id="graph"></div></section>
+    <section id="classificationTableSection" style="display:none"><table id="classificationTable"></table></section>
 </div>
+<th:block class="page-scripts">
+    <script th:src="@{/javascripts/classificationTable.js}"></script>
+    <script th:src="@{/javascripts/dimension-diagram.js}"></script>
+    <script th:src="@{/javascripts/monitoring.js}"></script>
+    <script th:inline="javascript">
+        window.arca = window.arca || {};
+        arca.rootNode = { id: 0, name: /*[[#{monitoring.rootNode}]]*/ 'Root causes' };
+        arca.imgs = { spinner: '' };
+        arca.localization = {};
+        arca.ajax = {
+            caseSelecting: function (p) { return '[[@{/monitoring/case-selecting}]]?showCases=' + encodeURIComponent(p.showCases); },
+            causesAndCorrections: function (p) {
+                return '[[@{/monitoring/causes-and-corrections}]]?whatToShow=' + encodeURIComponent(p.whatToShow) +
+                    '&selectedCases=' + encodeURIComponent(p.selectedCases) + '&allCases=' + p.allCases +
+                    '&selectedCauseStatuses=' + encodeURIComponent(p.selectedCauseStatuses) +
+                    '&selectedCorrectionStatuses=' + encodeURIComponent(p.selectedCorrectionStatuses) +
+                    '&csvExport=' + p.csvExport;
+            },
+            dimensionDiagram: function (p) { return '[[@{/monitoring/dimension-diagram}]]?selectedCases=' + encodeURIComponent(p.selectedCases); },
+            classificationTable: function (p) { return '[[@{/monitoring/classification-table}]]?selectedCases=' + encodeURIComponent(p.selectedCases); }
+        };
+        $(function () { initMonitoring(/*[[${session.user != null}]]*/ false); });
+    </script>
+</th:block>
 </html>

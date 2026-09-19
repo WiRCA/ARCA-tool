@@ -4,6 +4,7 @@ data class ClassificationRelationMapData(
     val simpleRelations: Map<String, Map<String, RelationData>>,
     val pairRelations: Map<String, Map<String, RelationData>>,
     val rootRelations: Map<String, RelationData>,
+    val classifications: Map<Long, ClassificationData> = emptyMap(),
 ) {
     data class RelationData(
         val strength: Int,
@@ -12,8 +13,24 @@ data class ClassificationRelationMapData(
         val name: String = "",
     )
 
-    fun toJson(): String =
-        """{"map":{"simpleRelations":{},"pairRelations":${pairRelations.toNestedJson()},"rootRelations":${rootRelations.toRelationJson()}}}"""
+    data class ClassificationData(
+        val id: Long,
+        val name: String,
+        val dimension: Int,
+        val abbreviation: String,
+    )
+
+    fun toJson(): String {
+        val classifications = classifications.values
+            .sortedBy { it.id }
+            .joinToString(prefix = "{", postfix = "}", separator = ",") { classification ->
+                val id = classification.id
+                "\"$id\":{\"id\":$id,\"title\":\"${classification.name.jsonEscape()}\"," +
+                    "\"dimension\":${classification.dimension}," +
+                    "\"abbreviation\":\"${classification.abbreviation.jsonEscape()}\",\"relevance\":null,\"causeNames\":null}"
+            }
+        return """{"map":{"simpleRelations":{},"pairRelations":${pairRelations.toNestedJson()},"rootRelations":${rootRelations.toRelationJson()}},"classifications":$classifications}"""
+    }
 
     companion object {
         fun fromCase(rcaCase: RcaCase): ClassificationRelationMapData {
@@ -43,7 +60,29 @@ data class ClassificationRelationMapData(
                         }
                     }
                 }
-            return ClassificationRelationMapData(simple, pairs, roots)
+            val classifications = rcaCase.causes
+                .flatMap { it.orderedClassifications() }
+                .flatMap { listOf(it.parent, it.child) }
+                .mapNotNull { classification ->
+                    classification.id?.let {
+                        it to ClassificationData(
+                            id = it,
+                            name = classification.name,
+                            dimension = classification.classificationDimension,
+                            abbreviation = classification.abbreviation,
+                        )
+                    }
+                }
+                .toMap()
+            return ClassificationRelationMapData(simple, pairs, roots, classifications)
+        }
+
+        fun fromCases(rcaCases: Collection<RcaCase>): ClassificationRelationMapData {
+            val combined = RcaCase(
+                problem = rcaCases.firstOrNull()?.problem,
+                causes = rcaCases.flatMap { it.causes }.toMutableSet(),
+            )
+            return fromCase(combined)
         }
     }
 }
@@ -57,3 +96,6 @@ private fun Map<String, ClassificationRelationMapData.RelationData>.toRelationJs
     entries.joinToString(prefix = "{", postfix = "}", separator = ",") { (key, value) ->
         "\"$key\":{\"strength\":${value.strength},\"likes\":${value.likes},\"corrections\":${value.corrections},\"name\":\"${value.name}\"}"
     }
+
+private fun String.jsonEscape(): String =
+    replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")
