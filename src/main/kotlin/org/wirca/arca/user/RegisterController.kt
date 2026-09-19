@@ -5,17 +5,47 @@ import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import java.security.MessageDigest
+import java.util.Base64
 
 @Controller
 class RegisterController(
     private val userRepository: UserRepository,
+    private val invitationRepository: InvitationRepository,
 ) {
 
     @GetMapping("/register")
     fun showRegisterForm(request: HttpServletRequest, model: Model): String {
         request.getSession(false)?.setAttribute("activePage", "index")
         model.addAttribute("form", UserRegistrationForm())
+        return "RegisterController/registerUser"
+    }
+
+    @GetMapping("/register/{invitationId}/{rcaCaseId}/{inviteHash}")
+    fun showInviteRegistration(
+        @PathVariable invitationId: Long,
+        @PathVariable rcaCaseId: Long,
+        @PathVariable inviteHash: String,
+        request: HttpServletRequest,
+        model: Model,
+    ): String {
+        val invitation = invitationRepository.findById(invitationId).orElse(null) ?: return "redirect:/register"
+        if (!matchesInvitationHash(invitation.hash, inviteHash)) {
+            return "redirect:/register"
+        }
+
+        request.getSession(false)?.setAttribute("activePage", "index")
+        model.addAttribute(
+            "form",
+            UserRegistrationForm(
+                email = invitation.email,
+                invitationId = invitation.id,
+                rcaCaseId = rcaCaseId,
+                inviteHash = inviteHash,
+            )
+        )
         return "RegisterController/registerUser"
     }
 
@@ -29,9 +59,20 @@ class RegisterController(
         val password = form.password
         val passwordConfirmation = form.passwordConfirmation
 
+        val invitation = form.invitationId?.let { invitationRepository.findById(it).orElse(null) }
+
+        if (invitation != null && form.inviteHash.isNotBlank() && !matchesInvitationHash(invitation.hash, form.inviteHash)) {
+            model.addAttribute("error", "The invitation link is invalid.")
+            return "RegisterController/registerUser"
+        }
+
         when {
             trimmedEmail.isBlank() -> {
                 model.addAttribute("error", "Email is required.")
+                return "RegisterController/registerUser"
+            }
+            invitation != null && invitation.email != trimmedEmail -> {
+                model.addAttribute("error", "The invitation email does not match the registration email.")
                 return "RegisterController/registerUser"
             }
             userRepository.findByEmail(trimmedEmail).isPresent -> {
@@ -54,8 +95,26 @@ class RegisterController(
             password = password,
             caseIds = sortedSetOf()
         )
+
+        if (invitation != null) {
+            user.caseIds.addAll(invitation.caseIds)
+            invitationRepository.delete(invitation)
+        }
+
         userRepository.save(user)
+
+        if (form.rcaCaseId != null && user.caseIds.contains(form.rcaCaseId)) {
+            return "redirect:/rcacases/${form.rcaCaseId}"
+        }
+
         model.addAttribute("success", "Registration successful. Please sign in.")
         return "RegisterController/registerUser"
+    }
+
+    private fun matchesInvitationHash(invitationHash: String, providedHash: String): Boolean {
+        val digest = MessageDigest.getInstance("SHA-1")
+        val encoded = digest.digest(invitationHash.toByteArray(Charsets.UTF_8))
+        val base64 = Base64.getEncoder().encodeToString(encoded)
+        return base64 == providedHash || invitationHash == providedHash
     }
 }

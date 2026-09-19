@@ -3,6 +3,7 @@ package org.wirca.arca.rca
 import jakarta.servlet.http.HttpServletRequest
 import java.time.LocalDateTime
 import java.util.UUID
+import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
+import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import org.wirca.arca.user.Invitation
 import org.wirca.arca.user.InvitationRepository
@@ -36,7 +38,11 @@ class RcaCaseController(
     @GetMapping("/{rcaCaseId}")
     fun show(@PathVariable rcaCaseId: Long, model: Model): String {
         val rcaCase = repository.findById(rcaCaseId)
-            ?: return "redirect:/rcacases"
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
+
+        if (!canAccessCase(rcaCase)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        }
 
         model.addAttribute("rcaCase", rcaCase)
         return "RcaCaseController/show"
@@ -45,7 +51,11 @@ class RcaCaseController(
     @GetMapping("/{rcaCaseId}/edit")
     fun edit(@PathVariable rcaCaseId: Long, model: Model): String {
         val rcaCase = repository.findById(rcaCaseId)
-            ?: return "redirect:/rcacases"
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
+
+        if (!canAccessCase(rcaCase)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        }
 
         model.addAttribute("rcaCase", rcaCase)
         model.addAttribute(
@@ -144,7 +154,7 @@ class RcaCaseController(
         val normalizedEmail = invitedEmail.trim()
         if (normalizedEmail.isBlank() || !normalizedEmail.contains('@')) {
             redirectAttributes.addFlashAttribute("error", "A valid email address is required.")
-            return "redirect:/rcacases/{rcaCaseId}"
+            return "redirect:/rcacases/$rcaCaseId"
         }
 
         val invitedUser = userRepository.findByEmail(normalizedEmail).orElse(null)
@@ -163,6 +173,16 @@ class RcaCaseController(
         }
 
         return "redirect:/rcacases/$rcaCaseId"
+    }
+
+    private fun canAccessCase(rcaCase: RcaCase): Boolean {
+        if (rcaCase.isCasePublic) {
+            return true
+        }
+
+        val authenticatedUserName = SecurityContextHolder.getContext().authentication?.name ?: return false
+        val authenticatedUser = userRepository.findByEmail(authenticatedUserName).orElse(null) ?: return false
+        return authenticatedUser.caseIds.contains(rcaCase.id) || authenticatedUser.id == rcaCase.ownerId
     }
 
     @GetMapping("/{rcaCaseId}/health")

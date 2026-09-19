@@ -5,4 +5,7 @@ data class UserRegistrationForm(
     var email: String = "",
     var password: String = "",
     var passwordConfirmation: String = "",
+    var invitationId: Long? = null,
+    var rcaCaseId: Long? = null,
+    var inviteHash: String = "",
 )
