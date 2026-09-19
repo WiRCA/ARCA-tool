@@ -23,53 +23,19 @@
  * THE SOFTWARE.
  */
 
-package models;
+package org.wirca.arca.rca
 
-import utils.IdComparableModel;
+import jakarta.persistence.*
 
-import javax.persistence.*;
-import java.util.List;
+@Entity
+@Table(name = "dimension")
+class ClassificationDimension(
+	@Id
+	@GeneratedValue
+	var id: Long? = null,
 
-@PersistenceUnit(name = "maindb")
-@Entity(name = "dimension")
-public class ClassificationDimension extends IdComparableModel {
+	var name: String,
 
-	/**
-	 * Consts for dimension IDs
-	 */
-	public static final int WHAT_DIMENSION_ID = 1;
-	public static final int WHERE_DIMENSION_ID = 2;
-
-	/**
-	 * the name of the dimension
-	 */
-	public String name;
-
-	/**
-	 * the id number of the dimension
-	 */
-	public Integer dimensionId;
-
-	/**
-	 * Basic constructor
-	 */
-	public ClassificationDimension(String name, Integer dimensionId) {
-		this.name = name;
-		this.dimensionId = dimensionId;
-	}
-
-	/**
-	 *  Returns the corresponding classification dimension for given id number
-	 */
-	public static ClassificationDimension valueOf(Integer classificationDimensionId) {
-		List<ClassificationDimension> dimensionList = ClassificationDimension.find(
-				"SELECT c FROM dimension AS c WHERE dimensionId=?",
-				classificationDimensionId
-		).fetch();
-		if (dimensionList != null) {
-			return dimensionList.get(0);
-		} else {
-			return null;
-		}
-	}
-}
+	@Enumerated(EnumType.STRING)
+	var dimensionId: ClassificationDimensionId
+)

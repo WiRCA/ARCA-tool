@@ -23,86 +23,57 @@
  * THE SOFTWARE.
  */
 
-package models;
+package org.wirca.arca.rca
 
-import utils.IdComparableModel;
+import jakarta.persistence.Basic
+import jakarta.persistence.CascadeType
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.Id
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.PrePersist
+import jakarta.persistence.PreUpdate
+import jakarta.persistence.Table
+import java.time.LocalDateTime
 
-import javax.persistence.*;
-import java.util.Date;
+@Entity
+@Table(name = "classification")
+class Classification(
+    @Id
+    @GeneratedValue
+    var id: Long? = null,
 
+    var name: String,
+    var explanation: String,
+    var abbreviation: String,
 
-@PersistenceUnit(name = "maindb")
-@Entity(name = "classification")
-public class Classification extends IdComparableModel {
-	/**
-	 * The name of the classification
-	 */
-	public String name;
+    @ManyToOne(cascade = [CascadeType.PERSIST])
+    @JoinColumn(name = "rcaCaseId")
+    var rcaCase: RcaCase,
 
-	/**
-	 * The explanation of the classification
-	 */
-	public String explanation;
+    var creatorId: Long,
 
-	/**
-	 * The shortname of the classification
-	 */
-	//@Column(unique=true)
-	public String abbreviation;
+    @Column(name = "updated", nullable = false)
+    var updated: LocalDateTime = LocalDateTime.now(),
 
-	/**
-	 * The rca case that the classification belongs to
-	 */
-	@ManyToOne(cascade = CascadeType.PERSIST)
-	@JoinColumn(name = "rcaCaseId")
-	public RCACase rcaCase;
+    @Basic
+    var classificationDimension: Int,
 
-	/**
-	 * the id of the creator user
-	 */
-	public Long creatorId;
+    @ManyToOne
+    var cause: Cause? = null,
+) {
 
-	/**
-	 * The updated dat of the cause
-	 */
-	@Temporal(TemporalType.TIMESTAMP)
-	@Column(name = "updated", nullable = false)
-	private Date updated;
+    @PrePersist
+    fun onCreate() {
+        updated = LocalDateTime.now()
+        rcaCase.updated = updated
+    }
 
-	@Basic
-	public int classificationDimension;
-
-	@ManyToOne
-	private Cause cause;
-
-	/**
-	 * This method is called when the cause is created
-	 */
-	@PrePersist
-	protected void onCreate() {
-		updated = new Date();
-		rcaCase.updated = updated;
-	}
-
-	/**
-	 * This method is called when the cause is updated
-	 */
-	@PreUpdate
-	protected void onUpdate() {
-		updated = new Date();
-		rcaCase.updated = updated;
-	}
-
-	public Classification(RCACase rcaCase, String name, User creator, int classificationDimension,
-	                      String explanation, String abbreviation) {
-		this.rcaCase = rcaCase;
-		this.name = name;
-		if (creator != null) {
-			this.creatorId = creator.id;
-		}
-		this.classificationDimension = classificationDimension;
-		this.explanation = explanation;
-		this.abbreviation = abbreviation;
-	}
-
+    @PreUpdate
+    fun onUpdate() {
+        updated = LocalDateTime.now()
+        rcaCase.updated = updated
+    }
 }

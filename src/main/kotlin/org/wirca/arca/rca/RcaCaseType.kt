@@ -23,45 +23,26 @@
  * THE SOFTWARE.
  */
 
-package models.enums;
+package org.wirca.arca.rca
 
 /**
  * @author Juha Viljanen
  */
-public enum RCACaseType {
+enum class RcaCaseType(
+	val value: Int,
+	val text: String,
+) {
 
 	SOFT(1, "RCACaseType.softwareProject"),
 	HR(2, "RCACaseType.hr"),
 	OTHER(3, "RCACaseType.other");
 
-	/**
-	* the value of the enum
-	*/
-	public Integer value;
-	/**
-	* the text of the enum
-	*/
-	public String text;
-
-	/**
-	* Basic constructor
-	*/
-	RCACaseType(Integer value, String text) {
-		this.value = value;
-		this.text = text;
-	}
-
-	/**
-	* Get the RCACaseType vith value
-	* @param value of the type
-	* @return found RCACaseType or null
-	*/
-	public static RCACaseType valueOf(Integer id) {
-		for (RCACaseType caseType : RCACaseType.values()) {
-			if (caseType.value.equals(id)) {
-				return caseType;
-			}
-		}
-		return null;
+	companion object {
+		/**
+		 * Get the RCACaseType with value
+		 * @param value of the type
+		 * @return found RCACaseType or null
+		 */
+		fun valueOf(value: Int): RcaCaseType? = entries.firstOrNull { it.value == value }
 	}
 }

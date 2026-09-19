@@ -23,12 +23,12 @@
  * THE SOFTWARE.
  */
 
-package models.enums;
+package org.wirca.arca.rca
 
 /**
  * @author Juha Viljanen
  */
-public enum CompanySize {
+enum class CompanySize(val value: Int, val text: String) {
 
 	TEN(1, "1-10"),
 	FIFTY(2, "11-50"),
@@ -36,34 +36,12 @@ public enum CompanySize {
 	THREEHUNDRED(4, "101-300"),
 	MORE(5, "301->");
 
-	/**
-	* the value of the enum
-	*/
-	public Integer value;
-	/**
-	* the text of the enum
-	*/
-	public String text;
-
-	/**
-	* Basic constructor
-	*/
-	CompanySize(Integer value, String text) {
-		this.value = value;
-		this.text = text;
-	}
-
-	/**
-	* Get the CompanySize vith value
-	* @param value of the type
-	* @return found CompanySize or null
-	*/
-	public static CompanySize valueOf(Integer id) {
-		for (CompanySize size : CompanySize.values()) {
-			if (size.value.equals(id)) {
-				return size;
-			}
-		}
-		return null;
+	companion object {
+		/**
+		 * Get the CompanySize vith value
+		 * @param value of the type
+		 * @return found CompanySize or null
+		 */
+		fun valueOf(value: Int): CompanySize? = entries.firstOrNull { it.value == value }
 	}
 }

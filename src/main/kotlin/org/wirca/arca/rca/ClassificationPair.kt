@@ -23,86 +23,32 @@
  * THE SOFTWARE.
  */
 
-package models;
+package org.wirca.arca.rca
 
-import com.google.gson.*;
-import utils.IdComparableModel;
-
-import javax.persistence.Entity;
-import javax.persistence.ManyToOne;
-import javax.persistence.PersistenceUnit;
-import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.List;
+import jakarta.persistence.Entity
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.Id
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.Table
+import org.wirca.arca.rca.Classification
 
 /**
  * A representation of a child-parent classification relationship related to a cause - that is, a parent-child pair of
  * classifications.
  */
-@PersistenceUnit(name = "maindb")
-@Entity(name = "classificationpair")
-public class ClassificationPair extends IdComparableModel {
-	@ManyToOne
-	public Classification parent;
+@Entity
+@Table(name = "classificationpair")
+class ClassificationPair(
+	@Id
+	@GeneratedValue
+	var id: Long? = null,
 
 	@ManyToOne
-	public Classification child;
+	var parent: Classification,
 
-	public ClassificationPair(Classification parent, Classification child) {
-		this.parent = parent;
-		this.child = child;
-	}
+	@ManyToOne
+	var child: Classification
+) {
 
-	public Classification getParent() {
-		return parent;
-	}
-
-	public Classification getChild() {
-		return child;
-	}
-
-	public String toString() {
-		return (parent.id+":"+child.id);
-	}
-	/**
-	 * Finds or creates the pair from parent and child IDs.
-	 * @param parentId the ID of the parent classification
-	 * @param childId the ID of the child classification
-	 * @return a ClassificationPair with the given parent and child IDs
-	 */
-	public static ClassificationPair createFromIds(Long parentId, Long childId) {
-		// Try to return the existing one
-		ClassificationPair existing = ClassificationPair.find(
-				"SELECT c FROM classificationpair AS c WHERE parent.id=? and child.id=?",
-				parentId, childId
-		).first();
-		if (existing != null) { return existing; }
-
-		// Otherwise create a new one, store it and return it
-		ClassificationPair out = new ClassificationPair((Classification) Classification.findById(parentId),
-		                                                (Classification) Classification.findById(childId));
-		out.save();
-		return out;
-	}
-
-
-	/**
-	 * Finds or creates the pair from parent and child classifications.
-	 * @param parent the parent classification
-	 * @param child the child classification
-	 * @return a ClassificationPair with the given parent and child classifications
-	 */
-	public static ClassificationPair createFromClassifications(Classification parent, Classification child) {
-		// Try to return the existing one
-		ClassificationPair existing = ClassificationPair.find(
-				"SELECT c FROM classificationpair AS c WHERE parent.id=? and child.id=?",
-				parent.id, child.id
-		).first();
-		if (existing != null) { return existing; }
-
-		// Otherwise create a new one, store it and return it
-		ClassificationPair out = new ClassificationPair(parent, child);
-		out.save();
-		return out;
-	}
+	override fun toString(): String = "${parent.id}:${child.id}"
 }
