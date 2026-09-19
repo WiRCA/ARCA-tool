@@ -4,6 +4,8 @@ This document is the execution brief for the first migration batch: the RCA doma
 
 ## Reconciled status (2026-09-19)
 
+This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The roadmap owns overall migration sequencing and phase status; this guide owns detailed RCA implementation status and decisions. Every completed slice must update both documents before the next slice is selected.
+
 ### Completed in the first RCA batch
 
 - `RcaCase`, `Cause`, classification, pair, dimension, and enum classes are active Kotlin models.

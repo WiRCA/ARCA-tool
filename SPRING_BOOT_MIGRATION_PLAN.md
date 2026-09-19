@@ -18,6 +18,10 @@ The migration is now buildable and test-backed for the migrated RCA/user slice, 
 
 This section is the authoritative progress summary. The detailed checklists below describe the intended work and are being updated incrementally.
 
+### Documentation maintenance rule
+
+Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized after every migration slice. This file owns the overall phase/status view; the RCA guide owns file-level RCA decisions, acceptance criteria, and remaining RCA work. Choose each next slice only after consulting both documents, and update both when the slice changes their status or sequencing.
+
 ### Completed
 
 - [x] Spring Boot/Gradle bootstrap and the two-datasource configuration for `maindb` and `userdb`.
