@@ -220,7 +220,7 @@ open class RcaCaseRepository(
             companyProducts = rs.getString("companyProducts") ?: "",
             isCasePublic = rs.getBoolean("isCasePublic"),
             ownerId = rs.getLong("ownerId"),
-            problem = null,
+            problem = rs.getNullableLong("problemId")?.let { Cause(id = it) },
             causes = linkedSetOf(),
             created = rs.getTimestamp("created")?.toLocalDateTime() ?: LocalDateTime.now(),
             updated = rs.getTimestamp("updated")?.toLocalDateTime() ?: LocalDateTime.now(),
