@@ -1,6 +1,17 @@
 <html th:replace="~{ main :: common_content('Monitoring', _, _, 'Monitoring', 'Operational overview', ~{::.content-body}) }">
 <div class="content-body">
     <h2>Monitoring</h2>
-    <p>Monitoring pages are being migrated gradually from the legacy Play system to Spring Boot.</p>
+    <form th:action="@{/monitoring/causes-and-corrections}" method="get">
+        <label><input type="checkbox" name="whatToShow" value="causes" checked> Causes</label>
+        <label><input type="checkbox" name="whatToShow" value="corrections"> Corrections</label>
+        <label>Case IDs <input name="selectedCases" placeholder="1,2"></label>
+        <label>Cause statuses <input name="selectedCauseStatuses" placeholder="1,2"></label>
+        <label>Correction statuses <input name="selectedCorrectionStatuses" placeholder="1,2"></label>
+        <label><input type="checkbox" name="allCases" value="true"> All accessible cases</label>
+        <button class="btn primary" type="submit">Show</button>
+    </form>
+    <ul>
+        <li th:each="status : ${causeStatuses}" th:text="${status}"></li>
+    </ul>
 </div>
 </html>

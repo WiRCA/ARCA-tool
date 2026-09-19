@@ -303,3 +303,14 @@ The first batch is complete only when:
 - the entity relationships preserve the old application behavior
 - the Spring Boot build reaches a stable, testable state for this domain
 after the `./gradlew compileKotlin` and `./gradlew test --tests org.wirca.arca.ArcaApplicationTests` checks
+## Monitoring slice status
+
+The initial monitoring slice is implemented separately from the RCA graph work:
+
+- `MonitoringController` serves the legacy `/monitoring` route and filtered result route.
+- `MonitoringRepository` reads causes/corrections from `maindb`, including likes and correction counts.
+- Case selection supports explicitly selected cases and authenticated-user/public all-case selection.
+- Cause/correction status updates are restricted in SQL to the RCA case owner.
+- Focused controller coverage verifies status-list rendering, filters, and accessible-case selection.
+
+The remaining monitoring parity work is the legacy JavaScript/AJAX contract, classification table and dimension diagram integration, CSV export, and browser-level validation.

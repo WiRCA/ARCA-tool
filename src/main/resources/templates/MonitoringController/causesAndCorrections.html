@@ -1,0 +1,25 @@
+<html th:replace="~{ main :: common_content('Monitoring results', _, _, 'Monitoring', 'Results', ~{::.content-body}) }">
+<div class="content-body">
+    <h2>Monitoring results</h2>
+    <table th:if="${showCauses}" id="cause-table">
+        <thead><tr><th>Cause</th><th>Case</th><th>Status</th><th>Likes</th><th>Corrections</th></tr></thead>
+        <tbody>
+        <tr th:each="cause : ${causes}">
+            <td th:text="${cause.name}"></td><td th:text="${cause.caseName}"></td>
+            <td th:text="${cause.status}"></td><td th:text="${cause.likes}"></td>
+            <td th:text="${cause.correctionCount}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <table th:if="${showCorrections}" id="correction-table">
+        <thead><tr><th>Correction</th><th>Case</th><th>Status</th><th>Likes</th></tr></thead>
+        <tbody>
+        <tr th:each="correction : ${corrections}">
+            <td><strong th:text="${correction.name}"></strong><span th:text="${correction.description}"></span></td>
+            <td th:text="${correction.caseName}"></td><td th:text="${correction.status}"></td>
+            <td th:text="${correction.likes}"></td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</html>
