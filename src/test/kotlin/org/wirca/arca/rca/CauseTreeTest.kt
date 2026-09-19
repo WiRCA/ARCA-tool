@@ -90,4 +90,19 @@ class CauseTreeTest {
         assertEquals(listOf(42L), cause.likes)
         assertFalse(cause.likes.isEmpty())
     }
+
+    @Test
+    fun `cause traversal is ordered by relation id rather than insertion order`() {
+        val root = Cause(id = 1L, name = "Root")
+        val first = Cause(id = 2L, name = "First")
+        val second = Cause(id = 3L, name = "Second")
+        val firstRelation = Relation(id = 10L, causeFrom = first, causeTo = root)
+        val secondRelation = Relation(id = 5L, causeFrom = second, causeTo = root)
+        root.causeRelations.add(firstRelation)
+        root.causeRelations.add(secondRelation)
+        first.effectRelations.add(firstRelation)
+        second.effectRelations.add(secondRelation)
+
+        assertEquals(listOf("Second", "First"), root.getCauses().map { it.name })
+    }
 }

@@ -30,7 +30,6 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
-import org.wirca.arca.rca.Classification
 
 /**
  * A representation of a child-parent classification relationship related to a cause - that is, a parent-child pair of
@@ -49,6 +48,12 @@ class ClassificationPair(
 	@ManyToOne
 	var child: Classification
 ) {
+
+	val parentId: Long?
+	    get() = parent.id
+
+	val childId: Long?
+	    get() = child.id
 
 	override fun toString(): String = "${parent.id}:${child.id}"
 }

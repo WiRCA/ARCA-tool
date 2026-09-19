@@ -75,6 +75,36 @@ class ClassificationGraphTest {
         assertTrue(otherCause !in result)
     }
 
+    @Test
+    fun `cause classifications have deterministic pair ordering`() {
+        val rcaCase = RcaCase(id = 1L, caseName = "Case")
+        val parent = Classification(
+            id = 1L,
+            name = "Parent",
+            explanation = "",
+            abbreviation = "P",
+            rcaCase = rcaCase,
+            creatorId = 1L,
+            classificationDimension = 1,
+        )
+        val child = Classification(
+            id = 2L,
+            name = "Child",
+            explanation = "",
+            abbreviation = "C",
+            rcaCase = rcaCase,
+            creatorId = 1L,
+            classificationDimension = 2,
+        )
+        val first = ClassificationPair(id = 10L, parent = parent, child = child)
+        val second = ClassificationPair(id = 5L, parent = parent, child = child)
+        val cause = Cause(id = 1L, name = "Cause")
+
+        cause.replaceClassifications(linkedSetOf(first, second))
+
+        assertEquals(listOf(5L, 10L), cause.orderedClassifications().map { it.id })
+    }
+
     private fun insertClassification(jdbcTemplate: JdbcTemplate, id: Long, name: String, dimension: Int) {
         jdbcTemplate.update(
             """

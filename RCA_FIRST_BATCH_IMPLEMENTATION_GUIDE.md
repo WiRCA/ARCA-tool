@@ -14,19 +14,20 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - Cause-tree direction and traversal are covered, including multiple parents, relation detachment, status, likes, and root-cause deletion protection.
 - Classification-pair join-table mapping and case/classification filtering are covered.
 - Production/test migration parity is checked for the current RCA schema slice.
+- Cause relations and classification pairs have deterministic ID ordering through JPA ordering annotations and explicit Kotlin traversal/accessor methods.
 - The complete Spring test suite passes.
 
 ### Intentional deviations from the original guide
 
 - `RcaCaseType` and `CompanySize` use `@Enumerated(EnumType.STRING)` in the Spring JPA entity, as explicitly chosen for the active application. The legacy SQL/JDBC compatibility path remains numeric where it reads the old schema.
 - User/auth and initial controller flows were implemented before every RCA feature was complete because those flows were required to exercise the migrated application. The original sequencing rule is historical guidance, not a current blocker.
-- Current relationship collections use set semantics. Exact legacy `SortedSet` ordering remains a follow-up item before UI graph parity.
+- Current relationship collections retain set semantics. Their current graph accessors are deterministically ID-ordered; exact legacy `SortedSet` behavior in the classification-table and dimension-diagram UI remains a follow-up validation item.
 
 ### Remaining first-batch work
 
 - Migrate and test `Correction` and `Comment`.
 - Add a dedicated persistence/service boundary for relation writes and deletes.
-- Resolve collection ordering parity where the classification or cause UI depends on it.
+- Validate the current ordering behavior through the classification-table and dimension-diagram UI flows.
 - Finish field/nullability parity review against the legacy Java models and all schema migrations.
 
 The next feature slice must be selected from these remaining items or explicitly moved to the controller/view phase; this guide no longer treats the already-completed user/auth work as unplanned code.
@@ -110,7 +111,7 @@ Required work:
 - [ ] Remove unresolved `Sort` and `SortType` references.
 - [x] Rewrite the active legacy graph logic in Kotlin while preserving parent/child relation direction.
 - [x] Confirm the current likes mapping strategy against the migrated schema.
-- [ ] Keep `@OrderBy` and ordering semantics consistent with the old examples.
+- [x] Add JPA `@OrderBy("id ASC")` to the active relation and classification collections; UI-level parity remains to be validated.
 - [ ] Port the following methods carefully:
   - `deleteCause()`
   - `addCause(String, User)`
@@ -158,8 +159,8 @@ Required work:
 
 - [x] Keep `@Entity` and `@Table(name = "classificationpair")`.
 - [ ] Preserve the `parent` and `child` relationship semantics.
-- [ ] Ensure the entity is valid for use in `SortedSet` collections if the old code relies on ordering.
-- [ ] Add explicit ordering or compare logic if required by domain behavior.
+- [x] Preserve deterministic ID ordering for classification pairs without changing set semantics.
+- [x] Add explicit ordering logic for active cause/classification graph accessors.
 - [ ] Confirm how it is used in `Cause.classifications`.
 
 Acceptance criteria:

@@ -60,12 +60,15 @@ class Cause(
         joinColumns = [JoinColumn(name = "cause_id")],
         inverseJoinColumns = [JoinColumn(name = "classifications_id")],
     )
+    @OrderBy("id ASC")
     var classifications: MutableSet<ClassificationPair> = linkedSetOf(),
 
     @OneToMany(mappedBy = "causeTo", cascade = [CascadeType.ALL], orphanRemoval = true)
+    @OrderBy("id ASC")
     var causeRelations: MutableSet<Relation> = linkedSetOf(),
 
     @OneToMany(mappedBy = "causeFrom", cascade = [CascadeType.ALL], orphanRemoval = true)
+    @OrderBy("id ASC")
     var effectRelations: MutableSet<Relation> = linkedSetOf(),
 
     @ManyToOne(cascade = [CascadeType.PERSIST])
@@ -103,7 +106,7 @@ class Cause(
 
     fun replaceClassifications(classifications: Set<ClassificationPair>) {
         this.classifications.clear()
-        this.classifications.addAll(classifications)
+        this.classifications.addAll(classifications.sortedWith(classificationPairComparator))
     }
 
     fun addCause(name: String, creator: User?): Cause {
@@ -116,6 +119,9 @@ class Cause(
         rcaCase?.causes?.add(newCause)
         return newCause
     }
+
+    fun orderedClassifications(): List<ClassificationPair> =
+        classifications.sortedWith(classificationPairComparator)
 
     fun addCause(cause: Cause): Cause {
         require(cause !== this) { "A cause cannot be related to itself" }
@@ -138,6 +144,7 @@ class Cause(
 
     fun getCauses(): Set<Cause> =
         causeRelations
+            .sortedWith(relationComparator)
             .map { it.causeFrom }
             .filter { it.isChildOf(this) }
             .toCollection(linkedSetOf())
@@ -152,6 +159,7 @@ class Cause(
 
     fun getRelations(): Set<Cause> =
         effectRelations
+            .sortedWith(relationComparator)
             .map { it.causeTo }
             .filterNot { isChildOf(it) }
             .toCollection(linkedSetOf())
@@ -164,6 +172,7 @@ class Cause(
             return null
         }
         return effectRelations
+            .sortedWith(relationComparator)
             .map { it.causeTo }
             .toCollection(linkedSetOf())
             .ifEmpty { null }
@@ -173,4 +182,10 @@ class Cause(
         getParents()?.contains(cause) == true
 
     override fun toString(): String = "$name (id: $id, rca case: $rcaCase)"
+
+    companion object {
+        private val relationComparator = compareBy<Relation>({ it.id == null }, { it.id ?: Long.MAX_VALUE })
+        private val classificationPairComparator =
+            compareBy<ClassificationPair>({ it.id == null }, { it.id ?: Long.MAX_VALUE })
+    }
 }

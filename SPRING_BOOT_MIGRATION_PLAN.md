@@ -34,12 +34,13 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] SHA-256 invitation/password hashing for the active Spring flow.
 - [x] Regression tests for public/private access, authenticated ownership, missing users, invitation sharing, classification repositories, and the Spring application context.
 - [x] Schema-backed tests for `RcaCaseRepository`, cause-tree behavior, classification graph membership, and production/test migration parity.
+- [x] Deterministic cause-relation and classification-pair ordering, with focused graph regression tests.
 - [x] Explicit decision to keep `RcaCaseType` and `CompanySize` as Spring JPA string enums; legacy numeric values remain supported by the JDBC compatibility mapping where required.
 - [x] Small, logical migration commits for the completed slices.
 
 ### Partially completed
 
-- [ ] RCA entity parity is incomplete for `Correction`, `Comment`, relation persistence services, and legacy collection ordering (`SortedSet` versus current set-based collections).
+- [ ] RCA entity parity is incomplete for `Correction`, `Comment`, relation persistence services, and exact legacy `SortedSet` behavior beyond the current ID-ordered graph accessors.
 - [ ] `RcaCaseRepository` has focused schema-backed coverage for its current methods; broader parity coverage is still needed as additional RCA behavior is migrated.
 - [ ] Route and template parity is complete only for the migrated initial flows; monitoring, classification-table, and dimension-diagram flows are not yet migrated.
 - [ ] The legacy Play application remains in the repository as a reference and has not been retired.
@@ -61,6 +62,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - Authentication and authorization need controller-level regression tests even when Spring Security also protects the route. Public URL-hash routes and authenticated management routes have different policies.
 - The creator’s case membership and the case’s `ownerId` are separate compatibility concerns; both must be maintained for dashboard and access behavior.
 - The Spring JPA entity intentionally uses string enum persistence for `RcaCaseType` and `CompanySize`; this is a current application-layer decision and does not rewrite the legacy migration files.
+- Legacy graph collections were `SortedSet`-based and ID-comparable. The current Kotlin model preserves deterministic ID ordering through JPA `@OrderBy` and explicit accessors while retaining set semantics; UI-level parity remains to be verified.
 - Migration commits should remain narrow. Unrelated IDE, legacy-view, and frontend changes must not be folded into domain migration commits.
 - The plan should treat “compiles” and “legacy parity verified” as separate acceptance criteria.
 
@@ -998,8 +1000,7 @@ Focus the first migration effort on the RCA domain cluster, then move to the use
 
 1. Reconcile and test the remaining uncommitted `RcaCaseController`, `RcaCaseRepository`, and `PublicRcaCaseControllerTest` changes as one focused RCA access slice.
 2. Add schema-backed tests for all `RcaCaseRepository` read/write paths, including null handling and legacy enum values.
-3. Complete cause-tree and classification-graph parity, including relation ordering and the `Cause`/`ClassificationPair` join table behavior.
-4. Inventory legacy routes and migrate the classification-table and dimension-diagram flows.
+3. Inventory legacy routes and migrate the classification-table and dimension-diagram flows, using the now-deterministic graph ordering.
 5. Reconcile production/test SQL fixtures with the migrated entity mappings.
 6. Only after those slices are stable, migrate remaining RCA support entities (`Relation`, `Correction`, and `Comment`) and consider retiring the legacy Play paths.
 
