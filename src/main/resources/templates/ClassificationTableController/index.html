@@ -1,0 +1,33 @@
+<html th:replace="~{ main :: common_content('Classification table', _, ~{::.page-scripts}, 'Classification table', 'RCA classifications', ~{::.content-body}) }">
+<div class="content-body">
+    <div class="content-navigation">
+        <a class="btn" th:href="@{/{hash}(hash=${rcaCase.URLHash})}">RCA graph</a>
+        <a class="btn" th:href="@{/{hash}/dimensions(hash=${rcaCase.URLHash})}">Dimension diagram</a>
+    </div>
+    <h2>Classification table</h2>
+    <label><input id="all" type="checkbox" checked> Causes</label>
+    <label><input id="liked" type="checkbox" checked> Liked</label>
+    <label><input id="corrections" type="checkbox" checked> Corrections</label>
+    <table id="classificationTable"></table>
+</div>
+<th:block class="page-scripts">
+    <script th:src="@{/javascripts/classificationTable.js}"></script>
+    <script th:inline="javascript">
+        window.arca = window.arca || {};
+        arca.classificationTable = /*[[${classificationTableJson}]]*/ '{}';
+        if (typeof arca.classificationTable === 'string') {
+            arca.classificationTable = JSON.parse(arca.classificationTable);
+        }
+        $(function () {
+            if (typeof generateClassificationTable === 'function') {
+                generateClassificationTable(
+                    'classificationTable',
+                    $('#all:checked').val(),
+                    $('#liked:checked').val(),
+                    $('#corrections:checked').val()
+                );
+            }
+        });
+    </script>
+</th:block>
+</html>

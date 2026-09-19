@@ -35,6 +35,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] Regression tests for public/private access, authenticated ownership, missing users, invitation sharing, classification repositories, and the Spring application context.
 - [x] Schema-backed tests for `RcaCaseRepository`, cause-tree behavior, classification graph membership, and production/test migration parity.
 - [x] Deterministic cause-relation and classification-pair ordering, with focused graph regression tests.
+- [x] Spring MVC route and initial Thymeleaf view migration for classification table and dimension diagram, including public/private case access checks.
 - [x] Explicit decision to keep `RcaCaseType` and `CompanySize` as Spring JPA string enums; legacy numeric values remain supported by the JDBC compatibility mapping where required.
 - [x] Small, logical migration commits for the completed slices.
 
@@ -42,7 +43,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 
 - [ ] RCA entity parity is incomplete for `Correction`, `Comment`, relation persistence services, and exact legacy `SortedSet` behavior beyond the current ID-ordered graph accessors.
 - [ ] `RcaCaseRepository` has focused schema-backed coverage for its current methods; broader parity coverage is still needed as additional RCA behavior is migrated.
-- [ ] Route and template parity is complete only for the migrated initial flows; monitoring, classification-table, and dimension-diagram flows are not yet migrated.
+- [ ] Route and template parity is complete for the initial flows plus classification-table and dimension-diagram route shells; browser-level parity and full graph data hydration remain to be verified.
 - [ ] The legacy Play application remains in the repository as a reference and has not been retired.
 
 ### Skipped or deferred
@@ -51,7 +52,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] Production/test migration fixture reconciliation for the current RCA schema slice, including the coordinate migration database-name typo.
 - [ ] Production/test fixture reconciliation for entities and features not yet migrated.
 - [ ] Google login and any legacy authentication behavior not required by the current Spring slice.
-- [ ] Migration of `Relation`, `Correction`, `Comment`, monitoring, classification-table, and dimension-diagram features.
+- [ ] Migration of `Relation`, `Correction`, `Comment`, and the remaining monitoring behavior.
 - [ ] Browser-level verification against a running PostgreSQL/MySQL-compatible deployment.
 
 ### Lessons learned and plan updates
@@ -1000,7 +1001,7 @@ Focus the first migration effort on the RCA domain cluster, then move to the use
 
 1. Reconcile and test the remaining uncommitted `RcaCaseController`, `RcaCaseRepository`, and `PublicRcaCaseControllerTest` changes as one focused RCA access slice.
 2. Add schema-backed tests for all `RcaCaseRepository` read/write paths, including null handling and legacy enum values.
-3. Inventory legacy routes and migrate the classification-table and dimension-diagram flows, using the now-deterministic graph ordering.
+3. Verify browser parity and complete graph data hydration for the classification-table and dimension-diagram flows, using the now-deterministic graph ordering.
 5. Reconcile production/test SQL fixtures with the migrated entity mappings.
 6. Only after those slices are stable, migrate remaining RCA support entities (`Relation`, `Correction`, and `Comment`) and consider retiring the legacy Play paths.
 

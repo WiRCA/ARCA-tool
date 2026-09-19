@@ -15,6 +15,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - Classification-pair join-table mapping and case/classification filtering are covered.
 - Production/test migration parity is checked for the current RCA schema slice.
 - Cause relations and classification pairs have deterministic ID ordering through JPA ordering annotations and explicit Kotlin traversal/accessor methods.
+- Classification-table and dimension-diagram Spring MVC route shells, view templates, JSON model generation, and access checks are implemented.
 - The complete Spring test suite passes.
 
 ### Intentional deviations from the original guide
@@ -27,7 +28,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 
 - Migrate and test `Correction` and `Comment`.
 - Add a dedicated persistence/service boundary for relation writes and deletes.
-- Validate the current ordering behavior through the classification-table and dimension-diagram UI flows.
+- Validate the current ordering behavior through browser-level classification-table and dimension-diagram UI flows, and hydrate their models from persisted cause/relation data.
 - Finish field/nullability parity review against the legacy Java models and all schema migrations.
 
 The next feature slice must be selected from these remaining items or explicitly moved to the controller/view phase; this guide no longer treats the already-completed user/auth work as unplanned code.

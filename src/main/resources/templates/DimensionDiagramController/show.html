@@ -1,0 +1,17 @@
+<html th:replace="~{ main :: common_content('Dimension diagram', _, ~{::.page-scripts}, 'Dimension diagram', 'RCA classifications', ~{::.content-body}) }">
+<div class="content-body">
+    <div class="content-navigation">
+        <a class="btn" th:href="@{/{hash}(hash=${rcaCase.URLHash})}">RCA graph</a>
+        <a class="btn" th:href="@{/{hash}/table(hash=${rcaCase.URLHash})}">Classification table</a>
+    </div>
+    <h2>Dimension diagram</h2>
+    <pre id="dimensionRelationMap" th:text="${relationMapJson}">{}</pre>
+</div>
+<th:block class="page-scripts">
+    <script th:src="@{/javascripts/dimension-diagram.js}"></script>
+    <script th:inline="javascript">
+        window.arca = window.arca || {};
+        arca.relationMap = JSON.parse(/*[[${relationMapJson}]]*/ '{}');
+    </script>
+</th:block>
+</html>
