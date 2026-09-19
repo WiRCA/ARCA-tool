@@ -45,6 +45,7 @@ class RcaCaseController(
         }
 
         model.addAttribute("rcaCase", rcaCase)
+        model.addAttribute("canManageCase", canManageCase(rcaCase))
         return "RcaCaseController/show"
     }
 
@@ -58,6 +59,7 @@ class RcaCaseController(
         }
 
         model.addAttribute("rcaCase", rcaCase)
+        model.addAttribute("canManageCase", canManageCase(rcaCase))
         model.addAttribute(
             "form",
             RcaCaseForm(
@@ -180,9 +182,18 @@ class RcaCaseController(
             return true
         }
 
-        val authenticatedUserName = SecurityContextHolder.getContext().authentication?.name ?: return false
-        val authenticatedUser = userRepository.findByEmail(authenticatedUserName).orElse(null) ?: return false
+        val authenticatedUser = currentUser() ?: return false
         return authenticatedUser.caseIds.contains(rcaCase.id) || authenticatedUser.id == rcaCase.ownerId
+    }
+
+    private fun canManageCase(rcaCase: RcaCase): Boolean {
+        val authenticatedUser = currentUser() ?: return false
+        return authenticatedUser.id == rcaCase.ownerId || authenticatedUser.caseIds.contains(rcaCase.id)
+    }
+
+    private fun currentUser(): org.wirca.arca.user.User? {
+        val authenticatedUserName = SecurityContextHolder.getContext().authentication?.name ?: return null
+        return userRepository.findByEmail(authenticatedUserName).orElse(null)
     }
 
     @GetMapping("/{rcaCaseId}/health")

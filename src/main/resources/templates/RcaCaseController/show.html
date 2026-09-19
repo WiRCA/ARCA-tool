@@ -2,6 +2,14 @@
 <div class="content-body">
     <h2 th:text="${rcaCase.caseName}">Case name</h2>
 
+    <div th:if="${success != null}" class="alert-message success">
+        <p th:text="${success}">Success</p>
+    </div>
+
+    <div th:if="${error != null}" class="alert-message error">
+        <p th:text="${error}">Error</p>
+    </div>
+
     <dl style="max-width: 720px;">
         <dt>Company</dt>
         <dd th:text="${rcaCase.companyName != null && !#strings.isEmpty(rcaCase.companyName) ? rcaCase.companyName : '—'}">—</dd>
@@ -25,8 +33,16 @@
         <dd th:text="${rcaCase.companyProducts != null && !#strings.isEmpty(rcaCase.companyProducts) ? rcaCase.companyProducts : '—'}">—</dd>
     </dl>
 
-    <div style="margin-top: 16px;">
+    <div style="margin-top: 16px;" th:if="${canManageCase}">
         <a class="btn primary" th:href="@{/rcacases/{id}/edit(id=${rcaCase.id})}">Edit case</a>
+        <form th:action="@{/rcacases/{id}/invite(id=${rcaCase.id})}" method="post" style="display: inline-block; margin-left: 12px;">
+            <label for="invited-email" style="display: inline-block; margin-right: 8px;">Invite user</label>
+            <input id="invited-email" type="email" name="email" placeholder="user@example.com" required />
+            <button type="submit" class="btn">Share</button>
+        </form>
+    </div>
+
+    <div style="margin-top: 16px;">
         <a class="btn" th:href="@{/rcacases}">Back to list</a>
     </div>
 </div>

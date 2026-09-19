@@ -12,6 +12,9 @@
 
     <form th:action="@{/register}" th:object="${form}" method="post" style="max-width: 420px;">
         <fieldset>
+            <input type="hidden" th:field="*{invitationId}" />
+            <input type="hidden" th:field="*{rcaCaseId}" />
+            <input type="hidden" th:field="*{inviteHash}" />
             <div>
                 <label for="name">Name</label>
                 <input id="name" type="text" th:field="*{name}" />
