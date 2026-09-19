@@ -68,7 +68,7 @@ The Spring monitoring slice now provides:
 - owner-only cause and correction status updates;
 - JDBC-backed monitoring queries and a minimal Thymeleaf results view.
 
-CSV export is now implemented with the legacy filename, semicolon-separated output, cause/correction filtering, and escaped text fields. Follow-up work remains for browser-level verification.
+CSV export is now implemented with the legacy filename, semicolon-separated output, cause/correction filtering, and escaped text fields. Representative monitoring integration tests now verify persisted cause/correction rows, likes, status filtering, and owner-only status updates. Manual browser verification remains dependent on seeded local PostgreSQL data.
 - [ ] Browser-level verification against a running PostgreSQL/MySQL-compatible deployment.
 
 ### Lessons learned and plan updates
