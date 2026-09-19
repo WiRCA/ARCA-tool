@@ -50,7 +50,7 @@ class User(
 
     companion object {
         private fun hashPassword(value: String): String {
-            val digest = MessageDigest.getInstance("SHA-1")
+            val digest = MessageDigest.getInstance("SHA-256")
             val bytes = digest.digest(value.toByteArray(Charsets.UTF_8))
             return bytes.joinToString("") { "%02x".format(it) }
         }

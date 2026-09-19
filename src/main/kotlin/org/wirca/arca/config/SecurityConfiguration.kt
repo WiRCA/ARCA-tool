@@ -39,7 +39,7 @@ import org.wirca.arca.user.UserRepository
 class SecurityConfiguration {
 
     @Bean
-    fun passwordEncoder(): PasswordEncoder = MessageDigestPasswordEncoder("SHA-1")
+    fun passwordEncoder(): PasswordEncoder = MessageDigestPasswordEncoder("SHA-256")
 
     @Bean
     fun userDetailsService(userRepository: UserRepository): UserDetailsService =

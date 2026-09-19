@@ -61,7 +61,7 @@ class RegisterController(
 
         val invitation = form.invitationId?.let { invitationRepository.findById(it).orElse(null) }
 
-        if (invitation != null && form.inviteHash.isNotBlank() && !matchesInvitationHashLegacy(invitation.hash, form.inviteHash)) {
+        if (invitation != null && form.inviteHash.isNotBlank() && !matchesInvitationHash(invitation.hash, form.inviteHash)) {
             model.addAttribute("error", "The invitation link is invalid.")
             return "RegisterController/registerUser"
         }
@@ -111,14 +111,11 @@ class RegisterController(
         return "RegisterController/registerUser"
     }
 
-    private fun matchesInvitationHash(invitationHash: String, providedHash: String): Boolean =
-        matchesInvitationHashLegacy(invitationHash, providedHash)
-}
-
-fun matchesInvitationHashLegacy(invitationHash: String, providedHash: String): Boolean {
-    val digest = MessageDigest.getInstance("SHA-1")
-    val hashBytes = digest.digest(invitationHash.toByteArray(Charsets.UTF_8))
-    val digestHex = hashBytes.joinToString("") { "%02x".format(it) }
-    val base64 = Base64.getEncoder().encodeToString(digestHex.toByteArray(Charsets.UTF_8))
-    return base64 == providedHash || invitationHash == providedHash
+    private fun matchesInvitationHash(invitationHash: String, providedHash: String): Boolean {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val hashBytes = digest.digest(invitationHash.toByteArray(Charsets.UTF_8))
+        val digestHex = hashBytes.joinToString("") { "%02x".format(it) }
+        val base64 = Base64.getEncoder().encodeToString(digestHex.toByteArray(Charsets.UTF_8))
+        return base64 == providedHash
+    }
 }
