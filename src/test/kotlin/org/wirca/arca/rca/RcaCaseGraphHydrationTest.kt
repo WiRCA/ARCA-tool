@@ -95,6 +95,9 @@ class RcaCaseGraphHydrationTest {
         jdbc.execute("CREATE TABLE classificationpair (id BIGINT PRIMARY KEY, parent_id BIGINT, child_id BIGINT)")
         jdbc.execute("CREATE TABLE cause_classificationpair (cause_id BIGINT, classifications_id BIGINT)")
         jdbc.execute("CREATE TABLE causelikes (id BIGINT PRIMARY KEY, causeId BIGINT, userId BIGINT)")
+        jdbc.execute("CREATE TABLE correction (id BIGINT PRIMARY KEY, causeId BIGINT, name VARCHAR(255), description VARCHAR(255), statusValue INT)")
+        jdbc.execute("CREATE TABLE correctioncomments (id BIGINT PRIMARY KEY, correctionId BIGINT, userId BIGINT, comment VARCHAR(255), tag INT, created TIMESTAMP, updated TIMESTAMP)")
+        jdbc.execute("CREATE TABLE correctionlikes (id BIGINT PRIMARY KEY, correctionId BIGINT, userId BIGINT)")
         return jdbc
     }
 }

@@ -88,6 +88,10 @@ class Cause(
     @CollectionTable(name = "causelikes", joinColumns = [JoinColumn(name = "causeId", nullable = false)])
     @Column(name = "userId", nullable = false)
     var likes: MutableList<Long> = mutableListOf(),
+
+    @OneToMany(mappedBy = "cause", cascade = [CascadeType.ALL], orphanRemoval = true)
+    @OrderBy("id ASC")
+    var corrections: MutableList<Correction> = mutableListOf(),
 ) {
 
     @PrePersist

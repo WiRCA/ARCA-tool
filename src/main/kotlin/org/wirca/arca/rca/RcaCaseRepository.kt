@@ -248,6 +248,61 @@ open class RcaCaseRepository(
             Unit
         }
 
+        jdbcTemplate.query(
+            """
+                SELECT id, causeId, name, description, statusValue
+                FROM correction
+                WHERE causeId IN (SELECT id FROM cause WHERE rcaCaseId = ?)
+                ORDER BY id ASC
+            """.trimIndent(),
+            arrayOf(caseId),
+        ) { rs: ResultSet, _: Int ->
+            val correction = Correction(
+                id = rs.getLong("id"),
+                name = rs.getString("name") ?: "",
+                description = rs.getString("description") ?: "",
+                statusValue = rs.getInt("statusValue"),
+                cause = causesById[rs.getLong("causeId")],
+            )
+            causesById[rs.getLong("causeId")]?.corrections?.add(correction)
+            correction
+        }.forEach { correction ->
+            jdbcTemplate.query(
+                """
+                    SELECT id, correctionId, userId, comment, tag, created, updated
+                    FROM correctioncomments
+                    WHERE correctionId = ?
+                    ORDER BY id ASC
+                """.trimIndent(),
+                arrayOf(correction.id),
+            ) { rs: ResultSet, _: Int ->
+                correction.comments.add(
+                    Comment(
+                        id = rs.getLong("id"),
+                        correction = correction,
+                        creatorId = rs.getLong("userId"),
+                        comment = rs.getString("comment") ?: "",
+                        commentType = rs.getInt("tag"),
+                        created = rs.getTimestamp("created")?.toLocalDateTime(),
+                        updated = rs.getTimestamp("updated")?.toLocalDateTime(),
+                    ),
+                )
+                Unit
+            }
+            jdbcTemplate.query(
+                """
+                    SELECT userId
+                    FROM correctionlikes
+                    WHERE correctionId = ?
+                    ORDER BY id ASC
+                """.trimIndent(),
+                arrayOf(correction.id),
+            ) { rs: ResultSet, _: Int ->
+                correction.likes.add(rs.getLong("userId"))
+                Unit
+            }
+        }
+
         val classifications = getClassificationsByCaseId(caseId).associateBy { it.id!! }
         jdbcTemplate.query(
             """
