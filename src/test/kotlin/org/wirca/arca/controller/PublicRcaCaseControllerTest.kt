@@ -1,16 +1,21 @@
 package org.wirca.arca.controller
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
+import org.springframework.http.HttpStatus
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.ui.ExtendedModelMap
 import org.springframework.ui.Model
+import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CompanySize
 import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rca.RcaCaseController
+import org.wirca.arca.rca.RcaCaseForm
 import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.rca.RcaCaseType
 import org.wirca.arca.user.User
@@ -121,5 +126,65 @@ class PublicRcaCaseControllerTest {
 
         assertEquals("PublicRcaCaseController/show", view)
         assertEquals(privateCase, model.getAttribute("rcaCase"))
+    }
+
+    @Test
+    fun `create case fails when no authenticated user is present`() {
+        SecurityContextHolder.clearContext()
+
+        val rcaCaseRepository = mock(RcaCaseRepository::class.java)
+        val userRepository = mock(UserRepository::class.java)
+        val controller = org.wirca.arca.rca.RcaCaseController(rcaCaseRepository, userRepository, mock(org.wirca.arca.user.InvitationRepository::class.java))
+
+        val exception = assertThrows(ResponseStatusException::class.java) {
+            controller.createCase(
+                RcaCaseForm(
+                    caseName = "Owned case",
+                    description = "Owned description",
+                    caseGoals = "Goal",
+                    companyName = "Example Co",
+                    companyProducts = "Product",
+                    caseType = RcaCaseType.OTHER,
+                    companySize = CompanySize.MORE,
+                    isCasePublic = false,
+                ),
+                ExtendedModelMap(),
+            )
+        }
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exception.statusCode)
+    }
+
+    @Test
+    fun `create case fails when authenticated user does not exist in database`() {
+        val rcaCaseRepository = mock(RcaCaseRepository::class.java)
+        val userRepository = mock(UserRepository::class.java)
+        val controller = org.wirca.arca.rca.RcaCaseController(rcaCaseRepository, userRepository, mock(org.wirca.arca.user.InvitationRepository::class.java))
+
+        SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken(
+            "missing@example.com",
+            null,
+            listOf(SimpleGrantedAuthority("ROLE_USER")),
+        )
+        `when`(userRepository.findByEmail("missing@example.com")).thenReturn(Optional.empty())
+
+        val exception = assertThrows(ResponseStatusException::class.java) {
+            controller.createCase(
+                RcaCaseForm(
+                    caseName = "Owned case",
+                    description = "Owned description",
+                    caseGoals = "Goal",
+                    companyName = "Example Co",
+                    companyProducts = "Product",
+                    caseType = RcaCaseType.OTHER,
+                    companySize = CompanySize.MORE,
+                    isCasePublic = false,
+                ),
+                ExtendedModelMap(),
+            )
+        }
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exception.statusCode)
+        SecurityContextHolder.clearContext()
     }
 }

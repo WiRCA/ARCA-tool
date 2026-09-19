@@ -123,6 +123,14 @@ class RcaCaseController(
             return "RcaCaseController/create"
         }
 
+        val authentication = SecurityContextHolder.getContext().authentication
+        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
+            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required to create an RCA case")
+        }
+
+        val creator = userRepository.findByEmail(authentication.name).orElse(null)
+            ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user not found")
+
         val now = LocalDateTime.now()
         val case = RcaCase(
             caseName = trimmedName,
@@ -134,7 +142,7 @@ class RcaCaseController(
             companyName = form.companyName ?: "",
             companyProducts = form.companyProducts ?: "",
             isCasePublic = form.isCasePublic,
-            ownerId = currentUserId() ?: 0L,
+            ownerId = creator.id ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user has no id"),
             problem = null,
             causes = linkedSetOf(),
             created = now,
