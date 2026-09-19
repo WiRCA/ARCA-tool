@@ -39,12 +39,13 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] `RcaCaseRepository` graph hydration for persisted causes, relations, classification-pair memberships, likes, and root-cause references.
 - [x] Correction and comment Kotlin models plus persisted correction/comment/like hydration.
 - [x] Dedicated JDBC relation create/delete boundary preserving legacy `causeFrom=child` and `causeTo=parent` direction.
+- [x] Correction/comment field and nullability parity review against the legacy schema, including required correction ownership and explicit comment timestamp/tag columns.
 - [x] Explicit decision to keep `RcaCaseType` and `CompanySize` as Spring JPA string enums; legacy numeric values remain supported by the JDBC compatibility mapping where required.
 - [x] Small, logical migration commits for the completed slices.
 
 ### Partially completed
 
-- [ ] RCA entity parity is incomplete for exact legacy `SortedSet` behavior beyond the current ID-ordered graph accessors.
+- [ ] RCA entity parity is incomplete for exact legacy `SortedSet` behavior beyond the current ID-ordered graph accessors and broader write-flow parity.
 - [ ] `RcaCaseRepository` has focused schema-backed coverage for its current methods; broader parity coverage is still needed as additional RCA behavior is migrated.
 - [ ] Route and template parity is complete for the initial flows plus classification-table and dimension-diagram route shells; browser-level parity remains to be verified.
 - [ ] The legacy Play application remains in the repository as a reference and has not been retired.

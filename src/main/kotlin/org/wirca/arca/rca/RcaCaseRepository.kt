@@ -262,7 +262,8 @@ open class RcaCaseRepository(
                 name = rs.getString("name") ?: "",
                 description = rs.getString("description") ?: "",
                 statusValue = rs.getInt("statusValue"),
-                cause = causesById[rs.getLong("causeId")],
+                cause = causesById[rs.getLong("causeId")]
+                    ?: throw IllegalStateException("Correction references missing cause ${rs.getLong("causeId")}"),
             )
             causesById[rs.getLong("causeId")]?.corrections?.add(correction)
             correction

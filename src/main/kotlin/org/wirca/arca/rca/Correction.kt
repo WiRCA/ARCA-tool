@@ -20,13 +20,18 @@ class Correction(
     @GeneratedValue
     var id: Long? = null,
 
+    @Column(nullable = false)
     var name: String = "",
+
+    @Column(nullable = false)
     var description: String = "",
+
+    @Column(nullable = false)
     var statusValue: Int = StatusOfCorrection.IDEA.value,
 
     @ManyToOne
     @JoinColumn(name = "causeId", nullable = false)
-    var cause: Cause? = null,
+    var cause: Cause,
 
     @OneToMany(mappedBy = "correction", cascade = [CascadeType.ALL], orphanRemoval = true)
     @OrderBy("id ASC")

@@ -19,6 +19,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - `RcaCaseRepository` hydrates persisted causes, relations, classification-pair memberships, likes, and root-cause references for case lookups.
 - Correction, comment, correction-like, and comment-type/status models are active Kotlin models, and correction/comment state is hydrated from the legacy tables.
 - `RelationRepository` provides explicit `maindb` JDBC create/delete operations and keeps both in-memory relation collections synchronized.
+- Correction/comment mappings now explicitly match the legacy required fields: correction ownership, correction name/description/status, comment text/tag, and comment timestamps.
 - The complete Spring test suite passes.
 
 ### Intentional deviations from the original guide
@@ -31,7 +32,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 
 - Relation writes and deletes now have a dedicated JDBC repository; relation reads are hydrated by `RcaCaseRepository`.
 - Validate the current ordering behavior through browser-level classification-table and dimension-diagram UI flows, and hydrate correction/comment state when those entities are migrated.
-- Finish field/nullability parity review against the legacy Java models and all schema migrations.
+- Finish field/nullability parity review for remaining entities and all schema migrations.
 
 The next feature slice must be selected from these remaining items or explicitly moved to the controller/view phase; this guide no longer treats the already-completed user/auth work as unplanned code.
 

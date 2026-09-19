@@ -23,13 +23,16 @@ class Comment(
     @Column(name = "userId", nullable = false)
     var creatorId: Long,
 
-    @Column(nullable = false)
+    @Column(name = "comment", nullable = false)
     var comment: String,
 
-    @Column(name = "tag")
+    @Column(name = "tag", nullable = false)
     var commentType: Int = CommentType.NEUTRAL.value,
 
+    @Column(name = "created")
     var created: LocalDateTime? = null,
+
+    @Column(name = "updated")
     var updated: LocalDateTime? = null,
 ) {
     fun getType(): CommentType =

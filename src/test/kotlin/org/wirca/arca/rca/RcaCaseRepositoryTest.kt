@@ -221,7 +221,7 @@ class RcaCaseRepositoryTest {
             "CREATE TABLE causelikes (id BIGINT PRIMARY KEY, causeId BIGINT, userId BIGINT)",
         )
         jdbcTemplate.execute(
-            "CREATE TABLE correction (id BIGINT PRIMARY KEY, causeId BIGINT, name VARCHAR(255), description VARCHAR(255), statusValue INT)",
+            "CREATE TABLE correction (id BIGINT PRIMARY KEY, causeId BIGINT NOT NULL, name VARCHAR(255) NOT NULL, description VARCHAR(255) NOT NULL, statusValue INT NOT NULL)",
         )
         jdbcTemplate.execute(
             "CREATE TABLE correctioncomments (id BIGINT PRIMARY KEY, correctionId BIGINT, userId BIGINT, comment VARCHAR(255), tag INT, created TIMESTAMP, updated TIMESTAMP)",
