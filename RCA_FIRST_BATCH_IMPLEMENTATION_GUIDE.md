@@ -27,6 +27,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - `RcaCaseType` and `CompanySize` use `@Enumerated(EnumType.STRING)` in the Spring JPA entity, as explicitly chosen for the active application. The legacy SQL/JDBC compatibility path remains numeric where it reads the old schema.
 - User/auth and initial controller flows were implemented before every RCA feature was complete because those flows were required to exercise the migrated application. The original sequencing rule is historical guidance, not a current blocker.
 - Current relationship collections retain set semantics. Their current graph accessors are deterministically ID-ordered; exact legacy `SortedSet` behavior in the classification-table and dimension-diagram UI remains a follow-up validation item.
+- User case membership now has explicit sorted, idempotent add/remove/access helpers; creation of the RCA case and initial problem remains outside the user entity because it crosses the `userdb`/`maindb` boundary.
 
 ### Remaining first-batch work
 

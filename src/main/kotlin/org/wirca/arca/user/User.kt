@@ -46,6 +46,12 @@ class User(
         password = hashPassword(newPassword)
     }
 
+    fun addRcaCase(caseId: Long): Boolean = caseIds.add(caseId)
+
+    fun removeRcaCase(caseId: Long): Boolean = caseIds.remove(caseId)
+
+    fun canAccessCase(caseId: Long): Boolean = caseId in caseIds
+
     override fun toString(): String = "$name ($id, $email)"
 
     companion object {
