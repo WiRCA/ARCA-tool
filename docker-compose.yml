@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: arca-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: arca_db
+    ports:
+      # The Spring configuration currently uses localhost:3306.
+      - "3306:5432"
+    volumes:
+      - arca_postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d arca_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  arca_postgres_data:
