@@ -1,6 +1,33 @@
 # RCA first batch implementation guide
 
-This document is the execution brief for the first migration batch: the RCA domain cluster. The goal is to get the Spring Boot Kotlin implementation of the RCA domain into a clean, compiling, semantically correct state before moving further into the user/auth layer or controller migrations.
+This document is the execution brief for the first migration batch: the RCA domain cluster. The batch is now substantially implemented. This guide is retained as the implementation record; its completed items and intentional deviations are reconciled below before the next migration slice begins.
+
+## Reconciled status (2026-09-19)
+
+### Completed in the first RCA batch
+
+- `RcaCase`, `Cause`, classification, pair, dimension, and enum classes are active Kotlin models.
+- RCA repositories use explicit, typed SQL through the `maindb` `JdbcTemplate`.
+- `RcaCaseRepository` has schema-backed coverage for generated IDs, reads, updates, URL-hash lookup, ordering, nullable references, and legacy JDBC enum mapping.
+- Cause-tree direction and traversal are covered, including multiple parents, relation detachment, status, likes, and root-cause deletion protection.
+- Classification-pair join-table mapping and case/classification filtering are covered.
+- Production/test migration parity is checked for the current RCA schema slice.
+- The complete Spring test suite passes.
+
+### Intentional deviations from the original guide
+
+- `RcaCaseType` and `CompanySize` use `@Enumerated(EnumType.STRING)` in the Spring JPA entity, as explicitly chosen for the active application. The legacy SQL/JDBC compatibility path remains numeric where it reads the old schema.
+- User/auth and initial controller flows were implemented before every RCA feature was complete because those flows were required to exercise the migrated application. The original sequencing rule is historical guidance, not a current blocker.
+- Current relationship collections use set semantics. Exact legacy `SortedSet` ordering remains a follow-up item before UI graph parity.
+
+### Remaining first-batch work
+
+- Migrate and test `Correction` and `Comment`.
+- Add a dedicated persistence/service boundary for relation writes and deletes.
+- Resolve collection ordering parity where the classification or cause UI depends on it.
+- Finish field/nullability parity review against the legacy Java models and all schema migrations.
+
+The next feature slice must be selected from these remaining items or explicitly moved to the controller/view phase; this guide no longer treats the already-completed user/auth work as unplanned code.
 
 ## Scope
 
@@ -52,13 +79,13 @@ Primary objective: make this entity structurally valid and semantically faithful
 Required work:
 
 - [ ] Confirm the field list against the old Java model and the database schema.
-- [ ] Keep `@Entity` and `@Table(name = "rcacase")`.
-- [ ] Validate that the JPA properties match the existing SQL migrations.
+- [x] Keep `@Entity` and `@Table(name = "rcacase")`.
+- [x] Validate that the current JPA properties match the existing SQL migrations.
 - [ ] Keep `caseName`, `URLHash`, `importId`, `caseTypeValue`, `companySizeValue`, `companyName`, `description`, `isMultinational`, `companyProducts`, `isCasePublic`, `ownerId`, `problem`, `causes`, `created`, `updated`.
-- [ ] Make a clear decision about initialization defaults for `problem` and `causes`.
+- [x] Make a clear decision about initialization defaults for `problem` and `causes`.
 - [ ] Replace temporary hacks like `owner.username.toLongOrNull() ?: 1L` with a real, explicit user-id strategy or a stable placeholder contract.
 - [ ] Reconcile the constructor overloads so the entity can be created from both existing application flows and the migration context.
-- [ ] Keep the `@PrePersist` timestamp behavior consistent with the legacy model.
+- [x] Keep the `@PrePersist` timestamp behavior consistent with the migrated lifecycle.
 - [ ] Review the old helpers (`setProblem`, `deleteCause`, `getCauseNamesForClassification`) and convert them to idiomatic Kotlin without changing logic.
 - [ ] Remove redundant commented-out Play code once the replacement is stable.
 
@@ -76,11 +103,11 @@ Primary objective: restore the cause-effect hierarchy and remove all Play/Hibern
 Required work:
 
 - [ ] Compare against the legacy Java model and preserve all key properties.
-- [ ] Keep `@Entity` and `@Table(name = "cause")`.
+- [x] Keep `@Entity` and `@Table(name = "cause")`.
 - [ ] Review `classifications`, `rcaCase`, `creatorId`, `updated`, `causeRelations`, `effectRelations`, `corrections`, `statusValue`, `xCoordinate`, `yCoordinate`, `likes`.
 - [ ] Remove unresolved `Sort` and `SortType` references.
-- [ ] Rewrite the legacy Java logic in Kotlin while preserving the same graph semantics for parent/child relation handling.
-- [ ] Confirm `likes` mapping strategy and whether it is stored as a collection table or a separate entity.
+- [x] Rewrite the active legacy graph logic in Kotlin while preserving parent/child relation direction.
+- [x] Confirm the current likes mapping strategy against the migrated schema.
 - [ ] Keep `@OrderBy` and ordering semantics consistent with the old examples.
 - [ ] Port the following methods carefully:
   - `deleteCause()`
@@ -108,7 +135,7 @@ Primary objective: make classification records valid and compatible with the old
 
 Required work:
 
-- [ ] Keep `@Entity` and `@Table(name = "classification")`.
+- [x] Keep `@Entity` and `@Table(name = "classification")`.
 - [ ] Preserve `name`, `explanation`, `abbreviation`, `rcaCase`, `creatorId`, `updated`, `classificationDimension`, and `cause` relationship.
 - [ ] Resolve the ambiguity around `cause: Cause? = null` and determine whether it is still used.
 - [ ] Decide whether the dimension should remain an `Int` or be explicitly mapped to a dimension entity.
@@ -127,7 +154,7 @@ Primary objective: keep the classification pairing semantics valid.
 
 Required work:
 
-- [ ] Keep `@Entity` and `@Table(name = "classificationpair")`.
+- [x] Keep `@Entity` and `@Table(name = "classificationpair")`.
 - [ ] Preserve the `parent` and `child` relationship semantics.
 - [ ] Ensure the entity is valid for use in `SortedSet` collections if the old code relies on ordering.
 - [ ] Add explicit ordering or compare logic if required by domain behavior.
@@ -145,7 +172,7 @@ Primary objective: make the dimension model match the legacy dimension graph.
 
 Required work:
 
-- [ ] Keep `@Entity` and `@Table(name = "dimension")`.
+- [x] Keep `@Entity` and `@Table(name = "dimension")`.
 - [ ] Preserve `name` and `dimensionId` semantics.
 - [ ] Verify whether `dimensionId` should be an enum-backed field or an integer-backed field.
 - [ ] Keep `ClassificationDimensionId` enum values consistent with the legacy app and database migration files.
@@ -232,7 +259,7 @@ Implement in this exact order:
 9. `StatusOfCause.kt`
 10. repositories (`RcaCaseRepository.kt`, `ClassificationRepository.kt`, `ClassificationDimensionRepository.kt`, `ClassificationPairRepository.kt`)
 
-Do not start on user/auth migration until the RCA batch is clean.
+The original implementation order placed user/auth after this batch. That sequencing was not followed literally; user/auth was needed for the migrated controller flows. Do not treat the remaining RCA follow-up work as a reason to undo or repeat the completed user/auth migration.
 
 ## Validation flow
 

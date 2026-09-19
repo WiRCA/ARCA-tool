@@ -29,19 +29,22 @@ This section is the authoritative progress summary. The detailed checklists belo
 - [x] Public `URLHash` case access, private-case access checks, owner assignment, owner case-list membership, and invitation/share authorization.
 - [x] SHA-256 invitation/password hashing for the active Spring flow.
 - [x] Regression tests for public/private access, authenticated ownership, missing users, invitation sharing, classification repositories, and the Spring application context.
+- [x] Schema-backed tests for `RcaCaseRepository`, cause-tree behavior, classification graph membership, and production/test migration parity.
+- [x] Explicit decision to keep `RcaCaseType` and `CompanySize` as Spring JPA string enums; legacy numeric values remain supported by the JDBC compatibility mapping where required.
 - [x] Small, logical migration commits for the completed slices.
 
 ### Partially completed
 
-- [ ] RCA entity parity is incomplete: deeper cause-tree, classification graph, corrective-action, comment, and relation behavior still needs migration and verification.
-- [ ] `RcaCaseRepository` still contains a mixed JDBC/domain approach and needs dedicated schema-backed tests for all read/write methods.
+- [ ] RCA entity parity is incomplete for `Correction`, `Comment`, relation persistence services, and legacy collection ordering (`SortedSet` versus current set-based collections).
+- [ ] `RcaCaseRepository` has focused schema-backed coverage for its current methods; broader parity coverage is still needed as additional RCA behavior is migrated.
 - [ ] Route and template parity is complete only for the migrated initial flows; monitoring, classification-table, and dimension-diagram flows are not yet migrated.
 - [ ] The legacy Play application remains in the repository as a reference and has not been retired.
 
 ### Skipped or deferred
 
 - [ ] Full legacy route inventory and route-by-route parity verification.
-- [ ] Production/test migration fixture reconciliation for every migrated entity.
+- [x] Production/test migration fixture reconciliation for the current RCA schema slice, including the coordinate migration database-name typo.
+- [ ] Production/test fixture reconciliation for entities and features not yet migrated.
 - [ ] Google login and any legacy authentication behavior not required by the current Spring slice.
 - [ ] Migration of `Relation`, `Correction`, `Comment`, monitoring, classification-table, and dimension-diagram features.
 - [ ] Browser-level verification against a running PostgreSQL/MySQL-compatible deployment.
@@ -53,6 +56,7 @@ This section is the authoritative progress summary. The detailed checklists belo
 - Spring Data repositories are configured for `userdb`, while RCA JDBC repositories must be explicitly qualified for `maindb`; every new repository needs a datasource-bound integration test.
 - Authentication and authorization need controller-level regression tests even when Spring Security also protects the route. Public URL-hash routes and authenticated management routes have different policies.
 - The creator’s case membership and the case’s `ownerId` are separate compatibility concerns; both must be maintained for dashboard and access behavior.
+- The Spring JPA entity intentionally uses string enum persistence for `RcaCaseType` and `CompanySize`; this is a current application-layer decision and does not rewrite the legacy migration files.
 - Migration commits should remain narrow. Unrelated IDE, legacy-view, and frontend changes must not be folded into domain migration commits.
 - The plan should treat “compiles” and “legacy parity verified” as separate acceptance criteria.
 
@@ -139,6 +143,8 @@ Target classes:
 - `Relation`
 - `Correction`
 - `Comment`
+
+Current status: the case, cause-tree, classification, and dimension portions of this phase are implemented and tested. `Correction`, `Comment`, relation persistence behavior, and exact legacy collection ordering remain open.
 
 #### Work items
 
@@ -314,7 +320,7 @@ This is the recommended first coded milestone.
 #### 1.4 repositories and query layer for the RCA cluster
 
 - [ ] Review `ClassificationRepository.kt`, `ClassificationPairRepository.kt`, `ClassificationDimensionRepository.kt`, and `RcaCaseRepository.kt`.
-- [x] Make each classification repository resolve the `mainDbJdbcTemplate`; `RcaCaseRepository` already uses the same boundary but still needs broader tests.
+- [x] Make each classification repository resolve the `mainDbJdbcTemplate`; `RcaCaseRepository` has focused schema-backed coverage for its current methods.
 - [ ] Preserve `maindb` naming and any custom SQL selection semantics.
 - [x] Ensure the classification repositories return typed domain objects rather than raw maps.
 
