@@ -11,12 +11,19 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
+import org.springframework.web.servlet.mvc.support.RedirectAttributes
+import org.wirca.arca.user.Invitation
+import org.wirca.arca.user.InvitationRepository
+import org.wirca.arca.user.UserRepository
 
 @Controller
 @RequestMapping("/rcacases")
 class RcaCaseController(
     private val repository: RcaCaseRepository,
+    private val userRepository: UserRepository,
+    private val invitationRepository: InvitationRepository,
 ) {
 
     @GetMapping
@@ -83,7 +90,7 @@ class RcaCaseController(
         current.updated = LocalDateTime.now()
 
         repository.update(current)
-        return "redirect:/rcacases/{rcaCaseId}"
+        return "redirect:/rcacases/$rcaCaseId"
     }
 
     @GetMapping("/new")
@@ -124,6 +131,38 @@ class RcaCaseController(
 
         repository.save(case)
         return "redirect:/rcacases"
+    }
+
+    @PostMapping("/{rcaCaseId}/invite")
+    fun inviteUser(
+        @PathVariable rcaCaseId: Long,
+        @RequestParam("email") invitedEmail: String,
+        redirectAttributes: RedirectAttributes,
+    ): String {
+        val rcaCase = repository.findById(rcaCaseId) ?: return "redirect:/rcacases"
+
+        val normalizedEmail = invitedEmail.trim()
+        if (normalizedEmail.isBlank() || !normalizedEmail.contains('@')) {
+            redirectAttributes.addFlashAttribute("error", "A valid email address is required.")
+            return "redirect:/rcacases/{rcaCaseId}"
+        }
+
+        val invitedUser = userRepository.findByEmail(normalizedEmail).orElse(null)
+        if (invitedUser != null) {
+            if (!invitedUser.caseIds.contains(rcaCase.id)) {
+                invitedUser.caseIds.add(rcaCase.id!!)
+                userRepository.save(invitedUser)
+            }
+            redirectAttributes.addFlashAttribute("success", "${normalizedEmail} now has access to this case.")
+        } else {
+            val invitation = invitationRepository.findByEmail(normalizedEmail)
+                .orElseGet { Invitation(email = normalizedEmail) }
+            invitation.caseIds.add(rcaCase.id!!)
+            invitationRepository.save(invitation)
+            redirectAttributes.addFlashAttribute("success", "An invitation was created for ${normalizedEmail}.")
+        }
+
+        return "redirect:/rcacases/$rcaCaseId"
     }
 
     @GetMapping("/{rcaCaseId}/health")
