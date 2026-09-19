@@ -2,10 +2,13 @@ package org.wirca.arca.controller
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
@@ -18,6 +21,7 @@ import org.wirca.arca.rca.RcaCaseController
 import org.wirca.arca.rca.RcaCaseForm
 import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.rca.RcaCaseType
+import org.wirca.arca.user.InvitationRepository
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import java.util.Optional
@@ -129,11 +133,58 @@ class PublicRcaCaseControllerTest {
     }
 
     @Test
+    fun `creating a case adds the case id to the creator access list`() {
+        val repository = object : RcaCaseRepository(mock(JdbcTemplate::class.java)) {
+            override fun save(rcaCase: RcaCase): RcaCase {
+                rcaCase.id = 55L
+                return rcaCase
+            }
+        }
+        val userRepository = mock(UserRepository::class.java)
+        val invitationRepository = mock(InvitationRepository::class.java)
+        val controller = RcaCaseController(repository, userRepository, invitationRepository)
+
+        val owner = User(
+            id = 42L,
+            email = "owner@example.com",
+            name = "Owner",
+            password = "secret",
+            caseIds = sortedSetOf(),
+        )
+
+        `when`(userRepository.findByEmail("owner@example.com")).thenReturn(Optional.of(owner))
+        SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken(
+            owner.email,
+            null,
+            listOf(SimpleGrantedAuthority("ROLE_USER")),
+        )
+
+        val result = controller.createCase(
+            RcaCaseForm(
+                caseName = "Owned case",
+                description = "Owned description",
+                caseGoals = "Goal",
+                companyName = "Example Co",
+                companyProducts = "Product",
+                caseType = RcaCaseType.OTHER,
+                companySize = CompanySize.MORE,
+                isCasePublic = false,
+            ),
+            ExtendedModelMap(),
+        )
+
+        assertEquals("redirect:/rcacases", result)
+        assertTrue(owner.caseIds.contains(55L))
+        verify(userRepository).save(owner)
+        SecurityContextHolder.clearContext()
+    }
+
+    @Test
     fun `case collaborator can edit a shared case`() {
         val repository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val invitationRepository = mock(org.wirca.arca.user.InvitationRepository::class.java)
-        val controller = org.wirca.arca.rca.RcaCaseController(repository, userRepository, invitationRepository)
+        val invitationRepository = mock(InvitationRepository::class.java)
+        val controller = RcaCaseController(repository, userRepository, invitationRepository)
 
         val collaborator = User(
             id = 20L,
@@ -174,12 +225,43 @@ class PublicRcaCaseControllerTest {
     }
 
     @Test
+    fun `anonymous user cannot update a private case`() {
+        SecurityContextHolder.clearContext()
+
+        val repository = mock(RcaCaseRepository::class.java)
+        val userRepository = mock(UserRepository::class.java)
+        val controller = RcaCaseController(
+            repository,
+            userRepository,
+            mock(InvitationRepository::class.java),
+        )
+        val privateCase = RcaCase(
+            id = 51L,
+            caseName = "Private case",
+            URLHash = "private-hash",
+            isCasePublic = false,
+            ownerId = 99L,
+        )
+        `when`(repository.findById(51L)).thenReturn(privateCase)
+
+        val exception = assertThrows(ResponseStatusException::class.java) {
+            controller.updateCase(
+                51L,
+                RcaCaseForm(caseName = "Changed name"),
+                ExtendedModelMap(),
+            )
+        }
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.statusCode)
+    }
+
+    @Test
     fun `create case fails when no authenticated user is present`() {
         SecurityContextHolder.clearContext()
 
         val rcaCaseRepository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val controller = org.wirca.arca.rca.RcaCaseController(rcaCaseRepository, userRepository, mock(org.wirca.arca.user.InvitationRepository::class.java))
+        val controller = RcaCaseController(rcaCaseRepository, userRepository, mock(InvitationRepository::class.java))
 
         val exception = assertThrows(ResponseStatusException::class.java) {
             controller.createCase(
@@ -198,13 +280,14 @@ class PublicRcaCaseControllerTest {
         }
 
         assertEquals(HttpStatus.UNAUTHORIZED, exception.statusCode)
+        SecurityContextHolder.clearContext()
     }
 
     @Test
     fun `create case fails when authenticated user does not exist in database`() {
         val rcaCaseRepository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val controller = org.wirca.arca.rca.RcaCaseController(rcaCaseRepository, userRepository, mock(org.wirca.arca.user.InvitationRepository::class.java))
+        val controller = RcaCaseController(rcaCaseRepository, userRepository, mock(InvitationRepository::class.java))
 
         SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken(
             "missing@example.com",

@@ -34,7 +34,7 @@ import java.sql.Types
 import java.time.LocalDateTime
 
 @Repository
-class RcaCaseRepository(
+open class RcaCaseRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
 ) {
 
@@ -43,7 +43,7 @@ class RcaCaseRepository(
         return if (value == null || wasNull()) null else getLong(columnName)
     }
 
-    fun save(rcaCase: RcaCase): RcaCase {
+    open fun save(rcaCase: RcaCase): RcaCase {
         val sql = """
             INSERT INTO rcacase (
                 URLHash,

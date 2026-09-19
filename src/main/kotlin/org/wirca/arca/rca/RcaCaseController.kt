@@ -83,6 +83,9 @@ class RcaCaseController(
         model: Model,
     ): String {
         val current = repository.findById(rcaCaseId) ?: return "redirect:/rcacases"
+        if (!canAccessCase(current)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        }
 
         val trimmedName = form.caseName.trim()
         if (trimmedName.isBlank()) {
@@ -143,6 +146,10 @@ class RcaCaseController(
         )
 
         repository.save(case)
+        if (case.id != null && !creator.caseIds.contains(case.id)) {
+            creator.caseIds.add(case.id!!)
+            userRepository.save(creator)
+        }
         return "redirect:/rcacases"
     }
 
@@ -195,11 +202,6 @@ class RcaCaseController(
     private fun canManageCase(rcaCase: RcaCase): Boolean {
         val authenticatedUser = currentUser() ?: return false
         return authenticatedUser.id == rcaCase.ownerId || authenticatedUser.caseIds.contains(rcaCase.id)
-    }
-
-    private fun currentUserId(): Long? {
-        val authenticatedUserName = SecurityContextHolder.getContext().authentication?.name ?: return null
-        return userRepository.findByEmail(authenticatedUserName).map { it.id }.orElse(null)
     }
 
     private fun requireCurrentUser(): org.wirca.arca.user.User {
