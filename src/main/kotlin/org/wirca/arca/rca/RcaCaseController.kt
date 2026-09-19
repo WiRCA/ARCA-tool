@@ -123,14 +123,7 @@ class RcaCaseController(
             return "RcaCaseController/create"
         }
 
-        val authentication = SecurityContextHolder.getContext().authentication
-        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required to create an RCA case")
-        }
-
-        val creator = userRepository.findByEmail(authentication.name).orElse(null)
-            ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user not found")
-
+        val creator = requireCurrentUser()
         val now = LocalDateTime.now()
         val case = RcaCase(
             caseName = trimmedName,
@@ -161,8 +154,7 @@ class RcaCaseController(
     ): String {
         val rcaCase = repository.findById(rcaCaseId) ?: return "redirect:/rcacases"
 
-        val currentUser = currentUser()
-            ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required to share an RCA case")
+        requireCurrentUser()
         if (!canManageCase(rcaCase)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to share this RCA case")
         }
@@ -208,6 +200,16 @@ class RcaCaseController(
     private fun currentUserId(): Long? {
         val authenticatedUserName = SecurityContextHolder.getContext().authentication?.name ?: return null
         return userRepository.findByEmail(authenticatedUserName).map { it.id }.orElse(null)
+    }
+
+    private fun requireCurrentUser(): org.wirca.arca.user.User {
+        val authentication = SecurityContextHolder.getContext().authentication
+        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
+            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required to perform this action")
+        }
+
+        return userRepository.findByEmail(authentication.name)
+            .orElseThrow { ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user not found") }
     }
 
     private fun currentUser(): org.wirca.arca.user.User? {

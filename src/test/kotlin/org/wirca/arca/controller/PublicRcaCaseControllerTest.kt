@@ -129,6 +129,51 @@ class PublicRcaCaseControllerTest {
     }
 
     @Test
+    fun `case collaborator can edit a shared case`() {
+        val repository = mock(RcaCaseRepository::class.java)
+        val userRepository = mock(UserRepository::class.java)
+        val invitationRepository = mock(org.wirca.arca.user.InvitationRepository::class.java)
+        val controller = org.wirca.arca.rca.RcaCaseController(repository, userRepository, invitationRepository)
+
+        val collaborator = User(
+            id = 20L,
+            email = "collab@example.com",
+            name = "Collaborator",
+            password = "secret",
+            caseIds = sortedSetOf(50L),
+        )
+
+        val sharedCase = RcaCase(
+            id = 50L,
+            caseName = "Shared case",
+            URLHash = "shared-hash",
+            caseTypeValue = RcaCaseType.SOFT,
+            companySizeValue = CompanySize.TEN,
+            description = "Shared description",
+            caseGoals = "Goal",
+            companyName = "Shared Co",
+            companyProducts = "Product",
+            isCasePublic = false,
+            ownerId = 99L,
+        )
+
+        `when`(repository.findById(50L)).thenReturn(sharedCase)
+        `when`(userRepository.findByEmail("collab@example.com")).thenReturn(Optional.of(collaborator))
+        SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken(
+            collaborator.email,
+            null,
+            listOf(SimpleGrantedAuthority("ROLE_USER")),
+        )
+
+        val model: Model = ExtendedModelMap()
+        val view = controller.edit(50L, model)
+
+        assertEquals("RcaCaseController/edit", view)
+        assertEquals(sharedCase, model.getAttribute("rcaCase"))
+        SecurityContextHolder.clearContext()
+    }
+
+    @Test
     fun `create case fails when no authenticated user is present`() {
         SecurityContextHolder.clearContext()
 
