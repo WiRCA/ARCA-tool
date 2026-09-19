@@ -29,8 +29,7 @@ import jakarta.persistence.Basic
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
-import jakarta.persistence.EnumType
-import jakarta.persistence.Enumerated
+import jakarta.persistence.Convert
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
@@ -59,13 +58,13 @@ class RcaCase(
 
     var importId: Long? = null,
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = RcaCaseTypeConverter::class)
     var caseTypeValue: RcaCaseType = RcaCaseType.OTHER,
 
     @Lob
     var caseGoals: String? = null,
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = CompanySizeConverter::class)
     var companySizeValue: CompanySize = CompanySize.MORE,
 
     var description: String = "",
@@ -88,7 +87,7 @@ class RcaCase(
     @OrderBy("id ASC")
     var causes: MutableSet<Cause> = linkedSetOf(),
 
-    @Column(name = "created", nullable = true)
+    @Column(name = "created", nullable = false)
     var created: LocalDateTime? = null,
 
     @Column(name = "updated", nullable = false)
