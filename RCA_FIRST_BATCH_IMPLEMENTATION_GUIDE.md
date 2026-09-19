@@ -313,4 +313,4 @@ The initial monitoring slice is implemented separately from the RCA graph work:
 - Cause/correction status updates are restricted in SQL to the RCA case owner.
 - Focused controller coverage verifies status-list rendering, filters, and accessible-case selection.
 
-The compatibility slice is now implemented: Spring accepts the legacy comma-separated selection parameters, exposes case-selection, classification-table, and dimension-diagram endpoints, returns the frontend JSON fields required by the retained JavaScript, and wires the monitoring filter controls to those endpoints. CSV export and browser-level validation remain.
+The compatibility slice is now implemented: Spring accepts the legacy comma-separated selection parameters, exposes case-selection, classification-table, and dimension-diagram endpoints, returns the frontend JSON fields required by the retained JavaScript, and wires the monitoring filter controls to those endpoints. CSV export now preserves the legacy download filename and semicolon-separated cause/correction formats. Browser-level validation remains.

@@ -19,6 +19,7 @@ data class MonitoringCauseRow(
 
 data class MonitoringCorrectionRow(
     val id: Long,
+    val causeId: Long,
     val name: String,
     val description: String,
     val caseName: String,
@@ -75,7 +76,7 @@ class MonitoringRepository(
         }
         return jdbcTemplate.query(
             """
-                SELECT x.id, x.name, x.description, c.rcaCaseId, r.name AS caseName, r.ownerId, x.statusValue,
+                SELECT x.id, x.causeId, x.name, x.description, c.rcaCaseId, r.name AS caseName, r.ownerId, x.statusValue,
                        (SELECT COUNT(*) FROM correctionlikes l WHERE l.correctionId = x.id) AS likes
                 FROM correction x
                 JOIN cause c ON c.id = x.causeId
@@ -87,6 +88,7 @@ class MonitoringRepository(
         ) { rs, _ ->
             MonitoringCorrectionRow(
                 rs.getLong("id"),
+                rs.getLong("causeId"),
                 rs.getString("name") ?: "",
                 rs.getString("description") ?: "",
                 rs.getString("caseName") ?: "",

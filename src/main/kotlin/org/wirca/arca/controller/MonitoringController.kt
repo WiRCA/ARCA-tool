@@ -1,6 +1,10 @@
 package org.wirca.arca.controller
 
 import jakarta.servlet.http.HttpServletRequest
+import org.springframework.http.ContentDisposition
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
@@ -71,6 +75,37 @@ class MonitoringController(
         model.addAttribute("causes", if (showCauses) monitoringRepository.findCauses(caseIds, selectedCauseStatuses) else emptyList<MonitoringCauseRow>())
         model.addAttribute("corrections", if (showCorrections) monitoringRepository.findCorrections(caseIds, selectedCorrectionStatuses) else emptyList<MonitoringCorrectionRow>())
         return "MonitoringController/causesAndCorrections"
+    }
+
+    @GetMapping("/monitoring/causes-and-corrections", params = ["csvExport=true"])
+    fun exportCsv(
+        @RequestParam(defaultValue = "") whatToShow: String,
+        @RequestParam(defaultValue = "") selectedCases: String,
+        @RequestParam(defaultValue = "false") allCases: Boolean,
+        @RequestParam(defaultValue = "") selectedCauseStatuses: String,
+        @RequestParam(defaultValue = "") selectedCorrectionStatuses: String,
+    ): ResponseEntity<String> {
+        val caseIds = resolveCaseIds(selectedCases.csvValues().mapNotNull(String::toLongOrNull), allCases)
+        val showCauses = "causes" in whatToShow.csvValues()
+        val showCorrections = "corrections" in whatToShow.csvValues()
+        val causes = if (showCauses) {
+            monitoringRepository.findCauses(caseIds, selectedCauseStatuses.csvValues().mapNotNull(String::toIntOrNull))
+        } else {
+            emptyList()
+        }
+        val corrections = if (showCorrections) {
+            monitoringRepository.findCorrections(caseIds, selectedCorrectionStatuses.csvValues().mapNotNull(String::toIntOrNull))
+        } else {
+            emptyList()
+        }
+        val csv = MonitoringCsvFormatter.format(showCauses, showCorrections, causes, corrections)
+        return ResponseEntity.ok()
+            .header(
+                HttpHeaders.CONTENT_DISPOSITION,
+                ContentDisposition.attachment().filename("arca-monitoring.csv").build().toString(),
+            )
+            .contentType(MediaType.parseMediaType("text/csv"))
+            .body(csv)
     }
 
     @PostMapping("/monitoring/causes/{causeId}/status")
