@@ -1,0 +1,1023 @@
+# Spring Boot migration plan for ARCA-tool
+
+## Goal and current state
+
+This repository is in the middle of a migration from the legacy Play Framework 1.x application to a Kotlin + Spring Boot application. The README still documents Play 1.2.3 and a custom Play build, while the active build and code under `src/main/kotlin` already reflect the Spring Boot direction.
+
+The migration is partially complete:
+
+- The app bootstrap is already in place (`src/main/kotlin/org/wirca/arca/ArcaApplication.kt`).
+- Spring configuration exists (`src/main/kotlin/org/wirca/arca/config/*`).
+- Some domain classes have already been moved from the old `app/models` location into Kotlin under `src/main/kotlin/org/wirca/arca/rca`.
+- The `PersistenceConfiguration` marks the project as a multi-database setup with `maindb` and `userdb` data sources.
+- Several migrated files still include Java/Play-era code, comments, or partially rewritten patterns; the project is not yet in a clean, compilable Spring Boot state.
+
+This means the migration should proceed as a disciplined domain-by-domain conversion rather than a broad rewrite.
+
+## Migration principles
+
+1. Preserve existing legacy behavior and schema contracts.
+2. Keep the two-database structure (`maindb` and `userdb`) explicit until the domain boundaries are fully migrated.
+3. Convert models to Kotlin without losing the original model semantics or table names.
+4. Prefer one migration task per domain cluster, not a repo-wide rewrite.
+5. Validate after each domain group with the smallest practical Gradle test or compile target.
+6. Defer cleanup of legacy Play code until the migrated Spring Boot version is stable.
+
+## Current project structure and responsibilities
+
+### Legacy Play side (reference implementation)
+
+Relevant legacy code still exists in:
+
+- `app/controllers/`
+- `app/models/`
+- `app/views/`
+- `conf/routes`
+- `conf/application.conf`
+- `db/migrate/`
+- `test/`
+
+This code remains important as the source of truth for:
+
+- entity fields and relationships
+- route paths and endpoint behavior
+- validation rules and application flow
+- database migration ordering
+- functional expectations captured in Play tests
+
+### Spring Boot side (active migration target)
+
+The active, buildable target is:
+
+- `src/main/kotlin/org/wirca/arca/ArcaApplication.kt`
+- `src/main/kotlin/org/wirca/arca/config/`
+- `src/main/kotlin/org/wirca/arca/controller/`
+- `src/main/kotlin/org/wirca/arca/rca/`
+- `src/main/kotlin/org/wirca/arca/user/`
+- `src/main/resources/application*.yaml`
+- `src/main/resources/templates/`
+
+The new Kotlin code should follow Spring Boot conventions, but it must retain compatibility with the old domain logic and schema names wherever that matters.
+
+## Data source strategy
+
+The repository is intentionally using two database datasources configured in `org.wirca.arca.config.PersistenceConfiguration`:
+
+- `maindb` for the main RCA domain data
+- `userdb` for user/account-related data
+
+The migration should not collapse these into a single datasource prematurely. The domain model conversion should respect the split until there is a clear reason to unify it.
+
+### Conventions to preserve
+
+- existing table names such as `rcacase`, `cause`, `classification`, `classificationpair`, `usercases`, etc.
+- existing `Entity` names and column names used by SQL migrations
+- `URLHash`, `caseIds`, `ownerId`, and other domain fields that are referenced by legacy controllers and templates
+- `@Table`, `@JoinColumn`, `@OneToMany`, `@ManyToOne`, and `@ElementCollection` semantics that map to the legacy database design
+
+## Recommended migration sequence
+
+### Phase 1: complete the domain model conversion first
+
+Priority: highest
+
+Convert the core RCA domain entities to Kotlin in a clean, idiomatic way while preserving field names and semantics.
+
+Target classes:
+
+- `RcaCase` / `RCACase`
+- `Cause`
+- `Classification`
+- `ClassificationPair`
+- `ClassificationDimension`
+- `ClassificationDimensionId`
+- `CompanySize`
+- `RcaCaseType`
+- `StatusOfCause`
+- `Relation`
+- `Correction`
+- `Comment`
+
+#### Work items
+
+- Confirm each Java entity’s fields and relationships against the legacy Play model.
+- Convert each entity to Kotlin data class or regular Kotlin class depending on JPA lifecycle needs.
+- Add JPA annotations and explicit table/column names as needed.
+- Replace Play-specific API usage (`Model`, `save()`, `findById()`, etc.) with Spring/JPA equivalents or explicit repository methods.
+- Make sure `sorted`/`ordered` collections remain stable where legacy code depends on them.
+- Keep constructor overloads only when required by existing call sites.
+
+#### Acceptance criteria
+
+- Each migrated entity compiles cleanly under the Kotlin + JPA setup.
+- Entity relationships map to the same logical model as the old application.
+- No accidental API or table renames are introduced.
+
+### Phase 2: convert the user/account model and auth boundary
+
+Priority: high
+
+The user model is a distinct domain and currently lives in `userdb`.
+
+Target files:
+
+- `app/models/User.java` (legacy)
+- `src/main/kotlin/org/wirca/arca/user/UserController.kt`
+- security wiring in `SecurityConfiguration.kt`
+
+#### Work items
+
+- Create a proper Kotlin `User` entity or a user-domain class aligned with `userdb`.
+- Preserve the `caseIds` collection semantics.
+- Preserve `email`, `name`, and `password` validation rules.
+- Decide whether the project needs a dedicated Spring Security user implementation or a lightweight custom authentication layer.
+- Keep login and registration flows aligned with the legacy `RegisterController` and `SecurityController` behavior.
+
+#### Acceptance criteria
+
+- User persistence and lookup work cleanly through the `userdb` datasource.
+- Auth flows are explicit and tested.
+- No hidden dependency on Play `Model` lifecycle remains.
+
+### Phase 3: repositories and query layer
+
+Priority: high
+
+The migration currently includes explicit `JdbcTemplate` repositories such as `RcaCaseRepository.kt`, which is a good pattern to retain for the intermediate step.
+
+#### Work items
+
+- Complete repository implementations for the migrated entities.
+- Replace unsafe or incomplete queries with explicit JPA repository criteria or `JdbcTemplate` queries that match the old SQL semantics.
+- Preserve `maindb` and `userdb` separation in repository wiring.
+- Decide which persistence layer is the repository boundary for each domain: JPA entity repository vs. query-oriented repository.
+
+#### Acceptance criteria
+
+- Each repository resolves the correct datasource.
+- Entity queries are explicit and predictable.
+- Domain-specific lookups keep the old behavior intact.
+
+### Phase 4: controller and view migration
+
+Priority: medium-high
+
+A large amount of application behavior is in legacy controllers and templates.
+
+#### Work items
+
+- Migrate controllers one by one, not all at once.
+- Keep endpoints and route names consistent with the legacy Play URLs (`conf/routes`).
+- Rebuild the acceptance flow for cases like:
+  - user home / cases listing
+  - create RCA case
+  - invite and share users
+  - public RCA case page
+  - classification table and diagram views
+  - monitoring dashboard
+- Keep the template structure and model attributes aligned with existing Thymeleaf files.
+
+#### Acceptance criteria
+
+- Existing route names continue to work or are intentionally redesigned with clear scope.
+- Page model attributes match the view templates.
+- Browser UI flows remain aligned with the original application behavior.
+
+### Phase 5: database migration and test fixture alignment
+
+Priority: high
+
+The repository includes SQL migration scripts under `db/migrate/production` and `db/migrate/test`.
+
+#### Work items
+
+- Use the current SQL scripts as the contract for legacy schema.
+- When a JPA entity changes, verify whether the schema is expected to be generated by Hibernate or preserved as a migration script.
+- Keep production and test migrations synchronized.
+- Align `application.yaml` credentials and database names with local development expectations.
+
+#### Acceptance criteria
+
+- A new developer can run the app against the expected DB setup without guessing schema assumptions.
+- Migrations and JPA entities agree on table names and foreign keys.
+
+### Phase 6: tests and verification
+
+Priority: medium
+
+There are existing Play functional tests under `test/*.test.html`, and a minimal Spring Boot smoke test exists under `src/test/kotlin`.
+
+#### Work items
+
+- Stabilize the Spring Boot smoke test as the baseline compile/test gate.
+- Add focused tests for each migrated domain group.
+- When legacy Play tests are still used, treat them as a reference for behavior rather than the active unit-test framework.
+- Run the smallest useful Gradle target after each domain migration.
+
+#### Acceptance criteria
+
+- The project compiles and the Spring Boot test suite passes.
+- Critical flows are covered by focused tests.
+- The migration is reversible in clearly defined domain chunks.
+
+## Concrete execution checklist for the first migration batches
+
+The following checklist turns the plan into a practical execution order. Each item should be completed in isolation before moving to the next one. The work should be done in small, reviewable batches and each batch should compile before proceeding.
+
+### Batch 0: freeze the legacy contract
+
+Before converting any entity, record the source-of-truth behavior.
+
+- [ ] Review `app/models/` for each target entity and confirm fields, annotations, and relationships.
+- [ ] Map each legacy model to its corresponding database table and `@Table`/`@JoinColumn` names.
+- [ ] Confirm which domain belongs to `maindb` and which to `userdb`.
+- [ ] Record the route and controller behavior in `conf/routes` and the matching `app/controllers/*` classes.
+- [ ] Capture any required validation rules from Play annotations (`@Required`, `@Email`, `@MaxSize`, etc.).
+- [ ] Verify whether the old model uses Play’s `Model` lifecycle or custom entity methods that must be ported.
+
+Success condition: every migrated class can be mapped to a legacy Java model and a database table without guesswork.
+
+### Batch 1: RCA domain cluster (first milestone)
+
+This is the recommended first coded milestone.
+
+#### 1.1 `RcaCase` / `RCACase`
+
+- [ ] Confirm the full field list from `app/models/RCACase.java` and compare it to `src/main/kotlin/org/wirca/arca/rca/RcaCase.kt`.
+- [ ] Preserve `@Table(name = "rcacase")` and the relevant columns (`name`, `URLHash`, `caseTypeValue`, `companySizeValue`, `ownerId`, `problemId`, `created`, `updated`).
+- [ ] Preserve relationship semantics with `Cause` and `Classification`.
+- [ ] Decide whether `problem` is a required one-to-one relation or is lazily initialized in code.
+- [ ] Port `setProblem`, `deleteCause`, `getCauseNamesForClassification`, and similar logic into Kotlin equivalents.
+- [ ] Validate that the constructor overloads do not break old callers.
+
+#### 1.2 `Cause`
+
+- [ ] Compare `app/models/Cause.java` to `src/main/kotlin/org/wirca/arca/rca/Cause.kt` and resolve the remaining Java/Play references.
+- [ ] Remove or replace Play/Hibernate references such as `Sort`, `SortType`, and Java-specific persistence APIs.
+- [ ] Preserve `@Table(name = "cause")`, `@ManyToOne`, `@OneToMany`, and classification relation behavior.
+- [ ] Port `addCause`, `deleteCause`, `getParent`, `getParents`, `isChildOf`, and all relation logic in a way that does not break the RCA tree model.
+- [ ] Preserve `creatorId`, `likes`, `statusValue`, and coordinates (`xCoordinate`, `yCoordinate`).
+
+#### 1.3 `Classification`, `ClassificationPair`, and dimensions
+
+- [ ] Confirm the legacy model behavior and table names for:
+  - `Classification`
+  - `ClassificationPair`
+  - `ClassificationDimension`
+  - `ClassificationDimensionId`
+- [ ] Preserve all classification associations between `Cause` and `ClassificationDimension`.
+- [ ] Confirm how paired classifications are ordered and sorted; the old app uses `SortedSet` patterns and ordering is significant.
+- [ ] Port any helper/repository methods that enumerate classification relationships by `rcaCaseId` and `classificationDimension`.
+
+#### 1.4 repositories and query layer for the RCA cluster
+
+- [ ] Review `ClassificationRepository.kt`, `ClassificationPairRepository.kt`, `ClassificationDimensionRepository.kt`, and `RcaCaseRepository.kt`.
+- [ ] Make each repository resolve the correct `JdbcTemplate` bean or JPA repository wrapper.
+- [ ] Preserve `maindb` naming and any custom SQL selection semantics.
+- [ ] Ensure repositories return the expected domain objects rather than raw maps if the legacy behavior depends on domain objects.
+
+#### 1.5 verification for the RCA batch
+
+- [ ] Run `./gradlew compileKotlin` or `./gradlew test` after each entity conversion.
+- [ ] Fix compile errors before moving to the next domain type.
+- [ ] Keep a short changelog of each entity migration: what was converted, what remained as a TODO, and what behavior was preserved.
+
+Success condition: the RCA domain cluster compiles and its repository/query layer matches the old semantics without broad refactoring.
+
+### Batch 2: user model and auth boundary
+
+This batch should happen immediately after the RCA domain cluster is stable.
+
+#### 2.1 `User` entity
+
+- [ ] Review `app/models/User.java` and identify all field names, validation attributes, and case-sharing logic.
+- [ ] Decide whether the Spring version should use a Kotlin JPA entity in `org.wirca.arca.user` or a dedicated domain model under `org.wirca.arca.rca`.
+- [ ] Preserve `@PersistenceUnit(name = "userdb")` semantics and the `userdb` datasource split.
+- [ ] Keep `caseIds` as a sorted collection and preserve any id-based authorization logic.
+- [ ] Port `addRCACase`, `removeRCACase`, and `getRCACases` into Kotlin while keeping the same semantics.
+
+#### 2.2 security and login flow
+
+- [ ] Review `RegisterController.java`, `SecurityController.java`, and all legacy auth-related views.
+- [ ] Align `SecurityConfiguration.kt` to the legacy route flow rather than introducing a different auth model without necessity.
+- [ ] Preserve user registration, Google login, and invitation flows that are still relevant.
+- [ ] Decide whether custom Spring Security logic is needed or if a lightweight adapter is enough for the current migration stage.
+
+#### 2.3 verification for the user batch
+
+- [ ] Run the smallest Gradle compile/test target after the user model and auth wiring are updated.
+- [ ] Ensure no accidental `maindb`/`userdb` confusion is introduced.
+
+Success condition: user persistence and auth flow are stable without depending on Play `Model` semantics.
+
+### Batch 3: controller and route migration
+
+Once the domain and auth layers are stable, migrate controllers incrementally.
+
+#### 3.1 route parity
+
+- [ ] Keep `conf/routes` as the source of route names and URL patterns.
+- [ ] Map each legacy route to a Spring MVC controller and request mapping.
+- [ ] Preserve public vs. authenticated route behavior.
+
+#### 3.2 controller migration order
+
+Recommended order:
+
+1. `IndexPageController`
+2. `UserController`
+3. `RegisterController`
+4. `RCACaseController`
+5. `PublicRCACaseController`
+6. `MonitoringController`
+7. `ClassificationTableController`
+8. `DimensionDiagramController`
+
+- [ ] Migrate one controller at a time.
+- [ ] Keep the response model attributes identical to the expectations in the legacy template.
+- [ ] Preserve old JavaScript hooks and IDs when the UI depends on them.
+
+#### 3.3 template compatibility
+
+- [ ] Validate `main.html`, navigation templates, and the relevant page templates after each controller migration.
+- [ ] Check whether the template still expects Play expressions or old session variables.
+- [ ] Keep the same path conventions under `src/main/resources/templates` and `src/main/resources/public`.
+
+Success condition: controllers and templates continue to render the same content model without breaking legacy UI conventions.
+
+### Batch 4: database migration and fixture alignment
+
+This is critical once entities are stable.
+
+- [ ] Confirm whether the app should rely on Hibernate auto-DDL or explicit SQL migrations.
+- [ ] Compare the schema in `db/migrate/production/*` and `db/migrate/test/*` against JPA annotations for each migrated model.
+- [ ] Keep both DB environments in sync when a column or join table changes.
+- [ ] Review `src/main/resources/application.yaml` and `application-dev.yaml` for database names and credentials.
+- [ ] Keep secrets out of source control and local environment values separate from repo defaults.
+
+Success condition: schema assumptions are explicit and not hidden in a partially migrated JPA setup.
+
+### Batch 5: test and validation gate
+
+Each batch should end with verification.
+
+- [ ] Run the smallest target that checks compile or behavior for the current batch.
+- [ ] Prefer `./gradlew compileKotlin` for entity-only changes.
+- [ ] Prefer `./gradlew test --tests ...` for targeted Spring Boot behavior changes.
+- [ ] Use legacy Play tests as a reference rather than a blind migration target.
+- [ ] If a batch fails, resolve the failure before moving on.
+
+Recommended validation flow:
+
+1. `./gradlew compileKotlin`
+2. `./gradlew test --tests org.wirca.arca.ArcaApplicationTests`
+3. targeted controller or repository tests when available
+4. broader `./gradlew test` only after the migration is stable
+
+## Recommended project-specific agent roles
+
+A small set of targeted Copilot agents would help avoid a noisy, repo-wide rewrite.
+
+### 1. Domain migration agent
+Purpose: convert each Play Java model to Kotlin while preserving JPA semantics.
+
+Responsibilities:
+
+- compare legacy Java entity to migrated Kotlin file
+- keep field names, annotations, and relationships intact
+- identify unresolved Play framework APIs
+- produce a domain-by-domain conversion checklist
+
+### 2. Persistence and schema agent
+Purpose: keep the dual-database architecture and migration files aligned.
+
+Responsibilities:
+
+- review `PersistenceConfiguration.kt`
+- validate datasource wiring and repository usage
+- compare table names with SQL migration files
+- identify mismatch between entity annotations and schema migration scripts
+
+### 3. Controller and view migration agent
+Purpose: migrate the old Play controller behavior into Spring MVC/Thymeleaf with minimal behavior drift.
+
+Responsibilities:
+
+- map Play routes to Spring mappings
+- preserve model attributes and template contracts
+- check compatibility between controllers, template fragments, and JavaScript expectations
+
+### 4. Validation and test agent
+Purpose: keep the project buildable and guarded by focused verification.
+
+Responsibilities:
+
+- run the narrowest Gradle compile/test commands
+- identify the exact source of compilation failures
+- recommend the next smallest validation and test step
+
+### 5. Architecture review agent
+Purpose: guard the migration from “accidental modernization” and keep the old app semantics intact.
+
+Responsibilities:
+
+- review whether a proposed change preserves the business logic
+- flag unsafe simplifications in naming, schema, or auth boundaries
+- enforce the rule that the migration stays compatible with the existing data model
+
+## Concrete execution checklist for the first migration batches
+
+The following checklist turns the plan into a practical execution order. Each item should be completed in isolation before moving to the next one. The work should be done in small, reviewable batches and each batch should compile before proceeding.
+
+### Batch 0: freeze the legacy contract
+
+Before converting any entity, record the source-of-truth behavior.
+
+- [ ] Review `app/models/` for each target entity and confirm fields, annotations, and relationships.
+- [ ] Map each legacy model to its corresponding database table and `@Table`/`@JoinColumn` names.
+- [ ] Confirm which domain belongs to `maindb` and which to `userdb`.
+- [ ] Record the route and controller behavior in `conf/routes` and the matching `app/controllers/*` classes.
+- [ ] Capture any required validation rules from Play annotations (`@Required`, `@Email`, `@MaxSize`, etc.).
+- [ ] Verify whether the old model uses Play’s `Model` lifecycle or custom entity methods that must be ported.
+
+Success condition: every migrated class can be mapped to a legacy Java model and a database table without guesswork.
+
+### Batch 1: RCA domain cluster (first milestone)
+
+This is the recommended first coded milestone.
+
+#### 1.1 `RcaCase` / `RCACase`
+
+- [ ] Confirm the full field list from `app/models/RCACase.java` and compare it to `src/main/kotlin/org/wirca/arca/rca/RcaCase.kt`.
+- [ ] Preserve `@Table(name = "rcacase")` and the relevant columns (`name`, `URLHash`, `caseTypeValue`, `companySizeValue`, `ownerId`, `problemId`, `created`, `updated`).
+- [ ] Preserve relationship semantics with `Cause` and `Classification`.
+- [ ] Decide whether `problem` is a required one-to-one relation or is lazily initialized in code.
+- [ ] Port `setProblem`, `deleteCause`, `getCauseNamesForClassification`, and similar logic into Kotlin equivalents.
+- [ ] Validate that the constructor overloads do not break old callers.
+
+#### 1.2 `Cause`
+
+- [ ] Compare `app/models/Cause.java` to `src/main/kotlin/org/wirca/arca/rca/Cause.kt` and resolve the remaining Java/Play references.
+- [ ] Remove or replace Play/Hibernate references such as `Sort`, `SortType`, and Java-specific persistence APIs.
+- [ ] Preserve `@Table(name = "cause")`, `@ManyToOne`, `@OneToMany`, and classification relation behavior.
+- [ ] Port `addCause`, `deleteCause`, `getParent`, `getParents`, `isChildOf`, and all relation logic in a way that does not break the RCA tree model.
+- [ ] Preserve `creatorId`, `likes`, `statusValue`, and coordinates (`xCoordinate`, `yCoordinate`).
+
+#### 1.3 `Classification`, `ClassificationPair`, and dimensions
+
+- [ ] Confirm the legacy model behavior and table names for:
+  - `Classification`
+  - `ClassificationPair`
+  - `ClassificationDimension`
+  - `ClassificationDimensionId`
+- [ ] Preserve all classification associations between `Cause` and `ClassificationDimension`.
+- [ ] Confirm how paired classifications are ordered and sorted; the old app uses `SortedSet` patterns and ordering is significant.
+- [ ] Port any helper/repository methods that enumerate classification relationships by `rcaCaseId` and `classificationDimension`.
+
+#### 1.4 repositories and query layer for the RCA cluster
+
+- [ ] Review `ClassificationRepository.kt`, `ClassificationPairRepository.kt`, `ClassificationDimensionRepository.kt`, and `RcaCaseRepository.kt`.
+- [ ] Make each repository resolve the correct `JdbcTemplate` bean or JPA repository wrapper.
+- [ ] Preserve `maindb` naming and any custom SQL selection semantics.
+- [ ] Ensure repositories return the expected domain objects rather than raw maps if the legacy behavior depends on domain objects.
+
+#### 1.5 verification for the RCA batch
+
+- [ ] Run `./gradlew compileKotlin` or `./gradlew test` after each entity conversion.
+- [ ] Fix compile errors before moving to the next domain type.
+- [ ] Keep a short changelog of each entity migration: what was converted, what remained as a TODO, and what behavior was preserved.
+
+Success condition: the RCA domain cluster compiles and its repository/query layer matches the old semantics without broad refactoring.
+
+### Batch 2: user model and auth boundary
+
+This batch should happen immediately after the RCA domain cluster is stable.
+
+#### 2.1 `User` entity
+
+- [ ] Review `app/models/User.java` and identify all field names, validation attributes, and case-sharing logic.
+- [ ] Decide whether the Spring version should use a Kotlin JPA entity in `org.wirca.arca.user` or a dedicated domain model under `org.wirca.arca.rca`.
+- [ ] Preserve `@PersistenceUnit(name = "userdb")` semantics and the `userdb` datasource split.
+- [ ] Keep `caseIds` as a sorted collection and preserve any id-based authorization logic.
+- [ ] Port `addRCACase`, `removeRCACase`, and `getRCACases` into Kotlin while keeping the same semantics.
+
+#### 2.2 security and login flow
+
+- [ ] Review `RegisterController.java`, `SecurityController.java`, and all legacy auth-related views.
+- [ ] Align `SecurityConfiguration.kt` to the legacy route flow rather than introducing a different auth model without necessity.
+- [ ] Preserve user registration, Google login, and invitation flows that are still relevant.
+- [ ] Decide whether custom Spring Security logic is needed or if a lightweight adapter is enough for the current migration stage.
+
+#### 2.3 verification for the user batch
+
+- [ ] Run the smallest Gradle compile/test target after the user model and auth wiring are updated.
+- [ ] Ensure no accidental `maindb`/`userdb` confusion is introduced.
+
+Success condition: user persistence and auth flow are stable without depending on Play `Model` semantics.
+
+### Batch 3: controller and route migration
+
+Once the domain and auth layers are stable, migrate controllers incrementally.
+
+#### 3.1 route parity
+
+- [ ] Keep `conf/routes` as the source of route names and URL patterns.
+- [ ] Map each legacy route to a Spring MVC controller and request mapping.
+- [ ] Preserve public vs. authenticated route behavior.
+
+#### 3.2 controller migration order
+
+Recommended order:
+
+1. `IndexPageController`
+2. `UserController`
+3. `RegisterController`
+4. `RCACaseController`
+5. `PublicRCACaseController`
+6. `MonitoringController`
+7. `ClassificationTableController`
+8. `DimensionDiagramController`
+
+- [ ] Migrate one controller at a time.
+- [ ] Keep the response model attributes identical to the expectations in the legacy template.
+- [ ] Preserve old JavaScript hooks and IDs when the UI depends on them.
+
+#### 3.3 template compatibility
+
+- [ ] Validate `main.html`, navigation templates, and the relevant page templates after each controller migration.
+- [ ] Check whether the template still expects Play expressions or old session variables.
+- [ ] Keep the same path conventions under `src/main/resources/templates` and `src/main/resources/public`.
+
+Success condition: controllers and templates continue to render the same content model without breaking legacy UI conventions.
+
+### Batch 4: database migration and fixture alignment
+
+This is critical once entities are stable.
+
+- [ ] Confirm whether the app should rely on Hibernate auto-DDL or explicit SQL migrations.
+- [ ] Compare the schema in `db/migrate/production/*` and `db/migrate/test/*` against JPA annotations for each migrated model.
+- [ ] Keep both DB environments in sync when a column or join table changes.
+- [ ] Review `src/main/resources/application.yaml` and `application-dev.yaml` for database names and credentials.
+- [ ] Keep secrets out of source control and local environment values separate from repo defaults.
+
+Success condition: schema assumptions are explicit and not hidden in a partially migrated JPA setup.
+
+### Batch 5: test and validation gate
+
+Each batch should end with verification.
+
+- [ ] Run the smallest target that checks compile or behavior for the current batch.
+- [ ] Prefer `./gradlew compileKotlin` for entity-only changes.
+- [ ] Prefer `./gradlew test --tests ...` for targeted Spring Boot behavior changes.
+- [ ] Use legacy Play tests as a reference rather than a blind migration target.
+- [ ] If a batch fails, resolve the failure before moving on.
+
+Recommended validation flow:
+
+1. `./gradlew compileKotlin`
+2. `./gradlew test --tests org.wirca.arca.ArcaApplicationTests`
+3. targeted controller or repository tests when available
+4. broader `./gradlew test` only after the migration is stable
+
+## Recommended project-specific agent roles
+
+A small set of targeted Copilot agents would help avoid a noisy, repo-wide rewrite.
+
+### 1. Domain migration agent
+Purpose: convert each Play Java model to Kotlin while preserving JPA semantics.
+
+Responsibilities:
+
+- compare legacy Java entity to migrated Kotlin file
+- keep field names, annotations, and relationships intact
+- identify unresolved Play framework APIs
+- produce a domain-by-domain conversion checklist
+
+### 2. Persistence and schema agent
+Purpose: keep the dual-database architecture and migration files aligned.
+
+Responsibilities:
+
+- review `PersistenceConfiguration.kt`
+- validate datasource wiring and repository usage
+- compare table names with SQL migration files
+- identify mismatch between entity annotations and schema migration scripts
+
+### 3. Controller and view migration agent
+Purpose: migrate the old Play controller behavior into Spring MVC/Thymeleaf with minimal behavior drift.
+
+Responsibilities:
+
+- map Play routes to Spring mappings
+- preserve model attributes and template contracts
+- check compatibility between controllers, template fragments, and JavaScript expectations
+
+### 4. Validation and test agent
+Purpose: keep the project buildable and guarded by focused verification.
+
+Responsibilities:
+
+- run the narrowest Gradle compile/test commands
+- identify the exact source of compilation failures
+- recommend the next smallest validation and test step
+
+### 5. Architecture review agent
+Purpose: guard the migration from “accidental modernization” and keep the old app semantics intact.
+
+Responsibilities:
+
+- review whether a proposed change preserves the business logic
+- flag unsafe simplifications in naming, schema, or auth boundaries
+- enforce the rule that the migration stays compatible with the existing data model
+
+## Concrete execution checklist for the first migration batches
+
+The following checklist turns the plan into a practical execution order. Each item should be completed in isolation before moving to the next one. The work should be done in small, reviewable batches and each batch should compile before proceeding.
+
+### Batch 0: freeze the legacy contract
+
+Before converting any entity, record the source-of-truth behavior.
+
+- [ ] Review `app/models/` for each target entity and confirm fields, annotations, and relationships.
+- [ ] Map each legacy model to its corresponding database table and `@Table`/`@JoinColumn` names.
+- [ ] Confirm which domain belongs to `maindb` and which to `userdb`.
+- [ ] Record the route and controller behavior in `conf/routes` and the matching `app/controllers/*` classes.
+- [ ] Capture any required validation rules from Play annotations (`@Required`, `@Email`, `@MaxSize`, etc.).
+- [ ] Verify whether the old model uses Play’s `Model` lifecycle or custom entity methods that must be ported.
+
+Success condition: every migrated class can be mapped to a legacy Java model and a database table without guesswork.
+
+### Batch 1: RCA domain cluster (first milestone)
+
+This is the recommended first coded milestone.
+
+#### 1.1 `RcaCase` / `RCACase`
+
+- [ ] Confirm the full field list from `app/models/RCACase.java` and compare it to `src/main/kotlin/org/wirca/arca/rca/RcaCase.kt`.
+- [ ] Preserve `@Table(name = "rcacase")` and the relevant columns (`name`, `URLHash`, `caseTypeValue`, `companySizeValue`, `ownerId`, `problemId`, `created`, `updated`).
+- [ ] Preserve relationship semantics with `Cause` and `Classification`.
+- [ ] Decide whether `problem` is a required one-to-one relation or is lazily initialized in code.
+- [ ] Port `setProblem`, `deleteCause`, `getCauseNamesForClassification`, and similar logic into Kotlin equivalents.
+- [ ] Validate that the constructor overloads do not break old callers.
+
+#### 1.2 `Cause`
+
+- [ ] Compare `app/models/Cause.java` to `src/main/kotlin/org/wirca/arca/rca/Cause.kt` and resolve the remaining Java/Play references.
+- [ ] Remove or replace Play/Hibernate references such as `Sort`, `SortType`, and Java-specific persistence APIs.
+- [ ] Preserve `@Table(name = "cause")`, `@ManyToOne`, `@OneToMany`, and classification relation behavior.
+- [ ] Port `addCause`, `deleteCause`, `getParent`, `getParents`, `isChildOf`, and all relation logic in a way that does not break the RCA tree model.
+- [ ] Preserve `creatorId`, `likes`, `statusValue`, and coordinates (`xCoordinate`, `yCoordinate`).
+
+#### 1.3 `Classification`, `ClassificationPair`, and dimensions
+
+- [ ] Confirm the legacy model behavior and table names for:
+  - `Classification`
+  - `ClassificationPair`
+  - `ClassificationDimension`
+  - `ClassificationDimensionId`
+- [ ] Preserve all classification associations between `Cause` and `ClassificationDimension`.
+- [ ] Confirm how paired classifications are ordered and sorted; the old app uses `SortedSet` patterns and ordering is significant.
+- [ ] Port any helper/repository methods that enumerate classification relationships by `rcaCaseId` and `classificationDimension`.
+
+#### 1.4 repositories and query layer for the RCA cluster
+
+- [ ] Review `ClassificationRepository.kt`, `ClassificationPairRepository.kt`, `ClassificationDimensionRepository.kt`, and `RcaCaseRepository.kt`.
+- [ ] Make each repository resolve the correct `JdbcTemplate` bean or JPA repository wrapper.
+- [ ] Preserve `maindb` naming and any custom SQL selection semantics.
+- [ ] Ensure repositories return the expected domain objects rather than raw maps if the legacy behavior depends on domain objects.
+
+#### 1.5 verification for the RCA batch
+
+- [ ] Run `./gradlew compileKotlin` or `./gradlew test` after each entity conversion.
+- [ ] Fix compile errors before moving to the next domain type.
+- [ ] Keep a short changelog of each entity migration: what was converted, what remained as a TODO, and what behavior was preserved.
+
+Success condition: the RCA domain cluster compiles and its repository/query layer matches the old semantics without broad refactoring.
+
+### Batch 2: user model and auth boundary
+
+This batch should happen immediately after the RCA domain cluster is stable.
+
+#### 2.1 `User` entity
+
+- [ ] Review `app/models/User.java` and identify all field names, validation attributes, and case-sharing logic.
+- [ ] Decide whether the Spring version should use a Kotlin JPA entity in `org.wirca.arca.user` or a dedicated domain model under `org.wirca.arca.rca`.
+- [ ] Preserve `@PersistenceUnit(name = "userdb")` semantics and the `userdb` datasource split.
+- [ ] Keep `caseIds` as a sorted collection and preserve any id-based authorization logic.
+- [ ] Port `addRCACase`, `removeRCACase`, and `getRCACases` into Kotlin while keeping the same semantics.
+
+#### 2.2 security and login flow
+
+- [ ] Review `RegisterController.java`, `SecurityController.java`, and all legacy auth-related views.
+- [ ] Align `SecurityConfiguration.kt` to the legacy route flow rather than introducing a different auth model without necessity.
+- [ ] Preserve user registration, Google login, and invitation flows that are still relevant.
+- [ ] Decide whether custom Spring Security logic is needed or if a lightweight adapter is enough for the current migration stage.
+
+#### 2.3 verification for the user batch
+
+- [ ] Run the smallest Gradle compile/test target after the user model and auth wiring are updated.
+- [ ] Ensure no accidental `maindb`/`userdb` confusion is introduced.
+
+Success condition: user persistence and auth flow are stable without depending on Play `Model` semantics.
+
+### Batch 3: controller and route migration
+
+Once the domain and auth layers are stable, migrate controllers incrementally.
+
+#### 3.1 route parity
+
+- [ ] Keep `conf/routes` as the source of route names and URL patterns.
+- [ ] Map each legacy route to a Spring MVC controller and request mapping.
+- [ ] Preserve public vs. authenticated route behavior.
+
+#### 3.2 controller migration order
+
+Recommended order:
+
+1. `IndexPageController`
+2. `UserController`
+3. `RegisterController`
+4. `RCACaseController`
+5. `PublicRCACaseController`
+6. `MonitoringController`
+7. `ClassificationTableController`
+8. `DimensionDiagramController`
+
+- [ ] Migrate one controller at a time.
+- [ ] Keep the response model attributes identical to the expectations in the legacy template.
+- [ ] Preserve old JavaScript hooks and IDs when the UI depends on them.
+
+#### 3.3 template compatibility
+
+- [ ] Validate `main.html`, navigation templates, and the relevant page templates after each controller migration.
+- [ ] Check whether the template still expects Play expressions or old session variables.
+- [ ] Keep the same path conventions under `src/main/resources/templates` and `src/main/resources/public`.
+
+Success condition: controllers and templates continue to render the same content model without breaking legacy UI conventions.
+
+### Batch 4: database migration and fixture alignment
+
+This is critical once entities are stable.
+
+- [ ] Confirm whether the app should rely on Hibernate auto-DDL or explicit SQL migrations.
+- [ ] Compare the schema in `db/migrate/production/*` and `db/migrate/test/*` against JPA annotations for each migrated model.
+- [ ] Keep both DB environments in sync when a column or join table changes.
+- [ ] Review `src/main/resources/application.yaml` and `application-dev.yaml` for database names and credentials.
+- [ ] Keep secrets out of source control and local environment values separate from repo defaults.
+
+Success condition: schema assumptions are explicit and not hidden in a partially migrated JPA setup.
+
+### Batch 5: test and validation gate
+
+Each batch should end with verification.
+
+- [ ] Run the smallest target that checks compile or behavior for the current batch.
+- [ ] Prefer `./gradlew compileKotlin` for entity-only changes.
+- [ ] Prefer `./gradlew test --tests ...` for targeted Spring Boot behavior changes.
+- [ ] Use legacy Play tests as a reference rather than a blind migration target.
+- [ ] If a batch fails, resolve the failure before moving on.
+
+Recommended validation flow:
+
+1. `./gradlew compileKotlin`
+2. `./gradlew test --tests org.wirca.arca.ArcaApplicationTests`
+3. targeted controller or repository tests when available
+4. broader `./gradlew test` only after the migration is stable
+
+## Concrete execution checklist for the first migration batches
+
+The following checklist turns the plan into a practical execution order. Each item should be completed in isolation before moving to the next one. The work should be done in small, reviewable batches and each batch should compile before proceeding.
+
+### Batch 0: freeze the legacy contract
+
+Before converting any entity, record the source-of-truth behavior.
+
+- [ ] Review `app/models/` for each target entity and confirm fields, annotations, and relationships.
+- [ ] Map each legacy model to its corresponding database table and `@Table`/`@JoinColumn` names.
+- [ ] Confirm which domain belongs to `maindb` and which to `userdb`.
+- [ ] Record the route and controller behavior in `conf/routes` and the matching `app/controllers/*` classes.
+- [ ] Capture any required validation rules from Play annotations (`@Required`, `@Email`, `@MaxSize`, etc.).
+- [ ] Verify whether the old model uses Play’s `Model` lifecycle or custom entity methods that must be ported.
+
+Success condition: every migrated class can be mapped to a legacy Java model and a database table without guesswork.
+
+### Batch 1: RCA domain cluster (first milestone)
+
+This is the recommended first coded milestone.
+
+#### 1.1 `RcaCase` / `RCACase`
+
+- [ ] Confirm the full field list from `app/models/RCACase.java` and compare it to `src/main/kotlin/org/wirca/arca/rca/RcaCase.kt`.
+- [ ] Preserve `@Table(name = "rcacase")` and the relevant columns (`name`, `URLHash`, `caseTypeValue`, `companySizeValue`, `ownerId`, `problemId`, `created`, `updated`).
+- [ ] Preserve relationship semantics with `Cause` and `Classification`.
+- [ ] Decide whether `problem` is a required one-to-one relation or is lazily initialized in code.
+- [ ] Port `setProblem`, `deleteCause`, `getCauseNamesForClassification`, and similar logic into Kotlin equivalents.
+- [ ] Validate that the constructor overloads do not break old callers.
+
+#### 1.2 `Cause`
+
+- [ ] Compare `app/models/Cause.java` to `src/main/kotlin/org/wirca/arca/rca/Cause.kt` and resolve the remaining Java/Play references.
+- [ ] Remove or replace Play/Hibernate references such as `Sort`, `SortType`, and Java-specific persistence APIs.
+- [ ] Preserve `@Table(name = "cause")`, `@ManyToOne`, `@OneToMany`, and classification relation behavior.
+- [ ] Port `addCause`, `deleteCause`, `getParent`, `getParents`, `isChildOf`, and all relation logic in a way that does not break the RCA tree model.
+- [ ] Preserve `creatorId`, `likes`, `statusValue`, and coordinates (`xCoordinate`, `yCoordinate`).
+
+#### 1.3 `Classification`, `ClassificationPair`, and dimensions
+
+- [ ] Confirm the legacy model behavior and table names for:
+  - `Classification`
+  - `ClassificationPair`
+  - `ClassificationDimension`
+  - `ClassificationDimensionId`
+- [ ] Preserve all classification associations between `Cause` and `ClassificationDimension`.
+- [ ] Confirm how paired classifications are ordered and sorted; the old app uses `SortedSet` patterns and ordering is significant.
+- [ ] Port any helper/repository methods that enumerate classification relationships by `rcaCaseId` and `classificationDimension`.
+
+#### 1.4 repositories and query layer for the RCA cluster
+
+- [ ] Review `ClassificationRepository.kt`, `ClassificationPairRepository.kt`, `ClassificationDimensionRepository.kt`, and `RcaCaseRepository.kt`.
+- [ ] Make each repository resolve the correct `JdbcTemplate` bean or JPA repository wrapper.
+- [ ] Preserve `maindb` naming and any custom SQL selection semantics.
+- [ ] Ensure repositories return the expected domain objects rather than raw maps if the legacy behavior depends on domain objects.
+
+#### 1.5 verification for the RCA batch
+
+- [ ] Run `./gradlew compileKotlin` or `./gradlew test` after each entity conversion.
+- [ ] Fix compile errors before moving to the next domain type.
+- [ ] Keep a short changelog of each entity migration: what was converted, what remained as a TODO, and what behavior was preserved.
+
+Success condition: the RCA domain cluster compiles and its repository/query layer matches the old semantics without broad refactoring.
+
+### Batch 2: user model and auth boundary
+
+This batch should happen immediately after the RCA domain cluster is stable.
+
+#### 2.1 `User` entity
+
+- [ ] Review `app/models/User.java` and identify all field names, validation attributes, and case-sharing logic.
+- [ ] Decide whether the Spring version should use a Kotlin JPA entity in `org.wirca.arca.user` or a dedicated domain model under `org.wirca.arca.rca`.
+- [ ] Preserve `@PersistenceUnit(name = "userdb")` semantics and the `userdb` datasource split.
+- [ ] Keep `caseIds` as a sorted collection and preserve any id-based authorization logic.
+- [ ] Port `addRCACase`, `removeRCACase`, and `getRCACases` into Kotlin while keeping the same semantics.
+
+#### 2.2 security and login flow
+
+- [ ] Review `RegisterController.java`, `SecurityController.java`, and all legacy auth-related views.
+- [ ] Align `SecurityConfiguration.kt` to the legacy route flow rather than introducing a different auth model without necessity.
+- [ ] Preserve user registration, Google login, and invitation flows that are still relevant.
+- [ ] Decide whether custom Spring Security logic is needed or if a lightweight adapter is enough for the current migration stage.
+
+#### 2.3 verification for the user batch
+
+- [ ] Run the smallest Gradle compile/test target after the user model and auth wiring are updated.
+- [ ] Ensure no accidental `maindb`/`userdb` confusion is introduced.
+
+Success condition: user persistence and auth flow are stable without depending on Play `Model` semantics.
+
+### Batch 3: controller and route migration
+
+Once the domain and auth layers are stable, migrate controllers incrementally.
+
+#### 3.1 route parity
+
+- [ ] Keep `conf/routes` as the source of route names and URL patterns.
+- [ ] Map each legacy route to a Spring MVC controller and request mapping.
+- [ ] Preserve public vs. authenticated route behavior.
+
+#### 3.2 controller migration order
+
+Recommended order:
+
+1. `IndexPageController`
+2. `UserController`
+3. `RegisterController`
+4. `RCACaseController`
+5. `PublicRCACaseController`
+6. `MonitoringController`
+7. `ClassificationTableController`
+8. `DimensionDiagramController`
+
+- [ ] Migrate one controller at a time.
+- [ ] Keep the response model attributes identical to the expectations in the legacy template.
+- [ ] Preserve old JavaScript hooks and IDs when the UI depends on them.
+
+#### 3.3 template compatibility
+
+- [ ] Validate `main.html`, navigation templates, and the relevant page templates after each controller migration.
+- [ ] Check whether the template still expects Play expressions or old session variables.
+- [ ] Keep the same path conventions under `src/main/resources/templates` and `src/main/resources/public`.
+
+Success condition: controllers and templates continue to render the same content model without breaking legacy UI conventions.
+
+### Batch 4: database migration and fixture alignment
+
+This is critical once entities are stable.
+
+- [ ] Confirm whether the app should rely on Hibernate auto-DDL or explicit SQL migrations.
+- [ ] Compare the schema in `db/migrate/production/*` and `db/migrate/test/*` against JPA annotations for each migrated model.
+- [ ] Keep both DB environments in sync when a column or join table changes.
+- [ ] Review `src/main/resources/application.yaml` and `application-dev.yaml` for database names and credentials.
+- [ ] Keep secrets out of source control and local environment values separate from repo defaults.
+
+Success condition: schema assumptions are explicit and not hidden in a partially migrated JPA setup.
+
+### Batch 5: test and validation gate
+
+Each batch should end with verification.
+
+- [ ] Run the smallest target that checks compile or behavior for the current batch.
+- [ ] Prefer `./gradlew compileKotlin` for entity-only changes.
+- [ ] Prefer `./gradlew test --tests ...` for targeted Spring Boot behavior changes.
+- [ ] Use legacy Play tests as a reference rather than a blind migration target.
+- [ ] If a batch fails, resolve the failure before moving on.
+
+Recommended validation flow:
+
+1. `./gradlew compileKotlin`
+2. `./gradlew test --tests org.wirca.arca.ArcaApplicationTests`
+3. targeted controller or repository tests when available
+4. broader `./gradlew test` only after the migration is stable
+
+## Final recommendation
+
+Focus the first migration effort on the RCA domain cluster, then move to the user/auth boundary, and only then tackle controllers and views. This order reduces risk, keeps table and relationship names aligned with the legacy app, and makes the multi-database split explicit rather than accidental.
+
+### 1. Domain migration agent
+Purpose: convert each Play Java model to Kotlin while preserving JPA semantics.
+
+Responsibilities:
+
+- compare legacy Java entity to migrated Kotlin file
+- keep field names, annotations, and relationships intact
+- identify unresolved Play framework APIs
+- produce a domain-by-domain conversion checklist
+
+### 2. Persistence and schema agent
+Purpose: keep the dual-database architecture and migration files aligned.
+
+Responsibilities:
+
+- review `PersistenceConfiguration.kt`
+- validate datasource wiring and repository usage
+- compare table names with SQL migration files
+- identify mismatch between entity annotations and schema migration scripts
+
+### 3. Controller and view migration agent
+Purpose: migrate the old Play controller behavior into Spring MVC/Thymeleaf with minimal behavior drift.
+
+Responsibilities:
+
+- map Play routes to Spring mappings
+- preserve model attributes and template contracts
+- check compatibility between controllers, template fragments, and JavaScript expectations
+
+### 4. Validation and test agent
+Purpose: keep the project buildable and guarded by focused verification.
+
+Responsibilities:
+
+- run the narrowest Gradle compile/test commands
+- identify the exact source of compilation failures
+- recommend the next smallest validation and test step
+
+### 5. Architecture review agent
+Purpose: guard the migration from “accidental modernization” and keep the old app semantics intact.
+
+Responsibilities:
+
+- review whether a proposed change preserves the business logic
+- flag unsafe simplifications in naming, schema, or auth boundaries
+- enforce the rule that the migration stays compatible with the existing data model
+
+## Concrete execution approach
+
+Use this order for actual implementation work:
+
+1. Start with a single domain cluster, such as `RcaCase` + `Cause` + `Classification` + `ClassificationPair`.
+2. Confirm the old Java model fields and relationships.
+3. Convert the Kotlin entities to JPA-friendly Kotlin with the exact legacy names.
+4. Fix datasource wiring and repository access for the entity.
+5. Move one controller or route group to the new Spring Boot architecture.
+6. Validate with the smallest `./gradlew` compile/test target.
+7. Only then proceed to the next domain cluster.
+
+This is the safest way to finish the migration without losing the functional behavior of the old application.
+
+## Recommended first milestone
+
+The first milestone should be the RCA domain cluster in `org.wirca.arca.rca`:
+
+- `RcaCase`
+- `Cause`
+- `Classification`
+- `ClassificationPair`
+- `ClassificationDimension`
+- related enums/repositories
+
+This cluster currently contains most of the business logic and is the most central to the app. Completing it before broader controller work will reduce ambiguity and keep the migration coherent.
+
+## Summary
+
+The repository is not “missing a few files”; it is in a real multi-stage migration where the legacy architecture and the new Spring Boot architecture coexist. The right continuation is a domain-oriented Kotlin conversion with explicit attention to the two-database design, legacy schema compatibility, and incremental validation.
+
+The migration should proceed in phases, with the RCA domain objects as the first major milestone and the user/auth domain following immediately after. This keeps the work grounded in the original app while gradually replacing the Play-specific runtime.

@@ -26,17 +26,50 @@ package org.wirca.arca.config
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.security.core.userdetails.User
+import org.springframework.security.core.userdetails.UserDetailsService
+import org.springframework.security.core.userdetails.UsernameNotFoundException
+import org.springframework.security.crypto.password.MessageDigestPasswordEncoder
+import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
+import org.wirca.arca.user.UserRepository
 
 @Configuration
 class SecurityConfiguration {
 
     @Bean
-    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain =
+    fun passwordEncoder(): PasswordEncoder = MessageDigestPasswordEncoder("SHA-1")
+
+    @Bean
+    fun userDetailsService(userRepository: UserRepository): UserDetailsService =
+        UserDetailsService { username ->
+            val account = userRepository.findByEmail(username)
+                .orElseThrow { UsernameNotFoundException("User not found: $username") }
+
+            User.withUsername(account.email)
+                .password(account.password)
+                .authorities("ROLE_USER")
+                .build()
+        }
+
+    @Bean
+    fun securityFilterChain(http: HttpSecurity, userDetailsService: UserDetailsService): SecurityFilterChain =
         http
+            .userDetailsService(userDetailsService)
             .authorizeHttpRequests { exchanges ->
-                exchanges.requestMatchers("/", "/stylesheets/**", "/javascripts/**", "/images/**").permitAll()
+                exchanges.requestMatchers(
+                    "/",
+                    "/register",
+                    "/about",
+                    "/contact",
+                    "/help",
+                    "/monitoring",
+                    "/stylesheets/**",
+                    "/javascripts/**",
+                    "/images/**",
+                ).permitAll()
+                exchanges.anyRequest().authenticated()
             }
             .formLogin { loginConfigurer ->
                 loginConfigurer

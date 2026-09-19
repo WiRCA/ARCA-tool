@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: ARCA-tool
+
+  datasource:
+    maindb:
+      url: jdbc:postgresql://localhost:3306/arca_db
+      username: root
+      password: password
+      driverClassName: org.postgresql.Driver
+    userdb:
+      url: jdbc:postgresql://localhost:3306/user_db
+      username: root
+      password: password
+      driverClassName: org.postgresql.Driver

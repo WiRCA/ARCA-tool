@@ -1,0 +1,271 @@
+# RCA first batch implementation guide
+
+This document is the execution brief for the first migration batch: the RCA domain cluster. The goal is to get the Spring Boot Kotlin implementation of the RCA domain into a clean, compiling, semantically correct state before moving further into the user/auth layer or controller migrations.
+
+## Scope
+
+Files in scope:
+
+- `src/main/kotlin/org/wirca/arca/rca/RcaCase.kt`
+- `src/main/kotlin/org/wirca/arca/rca/Cause.kt`
+- `src/main/kotlin/org/wirca/arca/rca/Classification.kt`
+- `src/main/kotlin/org/wirca/arca/rca/ClassificationPair.kt`
+- `src/main/kotlin/org/wirca/arca/rca/ClassificationDimension.kt`
+- `src/main/kotlin/org/wirca/arca/rca/ClassificationDimensionId.kt`
+- `src/main/kotlin/org/wirca/arca/rca/CompanySize.kt`
+- `src/main/kotlin/org/wirca/arca/rca/RcaCaseType.kt`
+- `src/main/kotlin/org/wirca/arca/rca/StatusOfCause.kt`
+- `src/main/kotlin/org/wirca/arca/rca/RcaCaseRepository.kt`
+- `src/main/kotlin/org/wirca/arca/rca/ClassificationRepository.kt`
+- `src/main/kotlin/org/wirca/arca/rca/ClassificationDimensionRepository.kt`
+- `src/main/kotlin/org/wirca/arca/rca/ClassificationPairRepository.kt`
+
+## Explicit migration principles
+
+1. Preserve the legacy business meaning and database naming of the original domain.
+2. Do not introduce a second abstraction layer for the same RCA model.
+3. Keep `maindb` as the datasource for the RCA cluster unless the legacy contract clearly says otherwise.
+4. Remove Play/Hibernate leftovers only when the Spring Boot replacement is in place.
+5. Preserve table names and relationships where database contract is already defined by the legacy app and migrations.
+6. Use the smallest compile/test target after each file or file-group change.
+
+## Source-of-truth mapping
+
+Use the legacy application as the source of truth for the behavior of these classes. The domain model should be consistent with the old Java version even if the Kotlin code is reorganized.
+
+Important legacy semantics to preserve:
+
+- `rcacase` table name and fields
+- `cause` tree structure and parent/child relations
+- `classification` and `classificationpair` relationship graph
+- `dimension` table and `ClassificationDimensionId` enum semantics
+- `company size` and `RCA case type` enum values used by the UI and stored data
+- `statusValue` and `ownerId` semantics
+- `URLHash` as unique case hash
+
+## File-by-file implementation steps
+
+### 1. `RcaCase.kt`
+
+Primary objective: make this entity structurally valid and semantically faithful to the legacy `RCACase` model.
+
+Required work:
+
+- [ ] Confirm the field list against the old Java model and the database schema.
+- [ ] Keep `@Entity` and `@Table(name = "rcacase")`.
+- [ ] Validate that the JPA properties match the existing SQL migrations.
+- [ ] Keep `caseName`, `URLHash`, `importId`, `caseTypeValue`, `companySizeValue`, `companyName`, `description`, `isMultinational`, `companyProducts`, `isCasePublic`, `ownerId`, `problem`, `causes`, `created`, `updated`.
+- [ ] Make a clear decision about initialization defaults for `problem` and `causes`.
+- [ ] Replace temporary hacks like `owner.username.toLongOrNull() ?: 1L` with a real, explicit user-id strategy or a stable placeholder contract.
+- [ ] Reconcile the constructor overloads so the entity can be created from both existing application flows and the migration context.
+- [ ] Keep the `@PrePersist` timestamp behavior consistent with the legacy model.
+- [ ] Review the old helpers (`setProblem`, `deleteCause`, `getCauseNamesForClassification`) and convert them to idiomatic Kotlin without changing logic.
+- [ ] Remove redundant commented-out Play code once the replacement is stable.
+
+Acceptance criteria:
+
+- no unresolved Play/Jakarta imports or legacy Java assumptions remain in the active class body
+- entity fields match the old model semantics
+- constructor patterns are consistent and do not hide invalid state
+- `problem` and `causes` are valid for the RCA case lifecycle
+
+### 2. `Cause.kt`
+
+Primary objective: restore the cause-effect hierarchy and remove all Play/Hibernate leftovers.
+
+Required work:
+
+- [ ] Compare against the legacy Java model and preserve all key properties.
+- [ ] Keep `@Entity` and `@Table(name = "cause")`.
+- [ ] Review `classifications`, `rcaCase`, `creatorId`, `updated`, `causeRelations`, `effectRelations`, `corrections`, `statusValue`, `xCoordinate`, `yCoordinate`, `likes`.
+- [ ] Remove unresolved `Sort` and `SortType` references.
+- [ ] Rewrite the legacy Java logic in Kotlin while preserving the same graph semantics for parent/child relation handling.
+- [ ] Confirm `likes` mapping strategy and whether it is stored as a collection table or a separate entity.
+- [ ] Keep `@OrderBy` and ordering semantics consistent with the old examples.
+- [ ] Port the following methods carefully:
+  - `deleteCause()`
+  - `addCause(String, User)`
+  - `addCause(Cause)`
+  - `getParent()`
+  - `getParents()`
+  - `getCauses()`
+  - `getAllRelatedCauses()`
+  - `getRelations()`
+  - `isChildOf()`
+  - `getStatus()` / `setStatus()`
+- [ ] Decide whether `updated` should be managed using JPA lifecycle methods or a repository-level update pattern.
+
+Acceptance criteria:
+
+- the cause hierarchy is structurally correct
+- the cause tree behavior matches the legacy app
+- no lingering `Sort`/`SortType` unresolved references
+- no unresolved Play-era APIs remain in the current class body
+
+### 3. `Classification.kt`
+
+Primary objective: make classification records valid and compatible with the old model.
+
+Required work:
+
+- [ ] Keep `@Entity` and `@Table(name = "classification")`.
+- [ ] Preserve `name`, `explanation`, `abbreviation`, `rcaCase`, `creatorId`, `updated`, `classificationDimension`, and `cause` relationship.
+- [ ] Resolve the ambiguity around `cause: Cause? = null` and determine whether it is still used.
+- [ ] Decide whether the dimension should remain an `Int` or be explicitly mapped to a dimension entity.
+- [ ] Ensure `@PrePersist` and `@PreUpdate` update `rcaCase.updated` consistently.
+- [ ] Keep the user `creatorId` model consistent with the rest of the migration and not rely on a temporary username conversion in the long term.
+
+Acceptance criteria:
+
+- the classification model is valid for the old domain without relying on heuristic assumptions
+- the relation to `RcaCase` and `Cause` is explicit and stable
+- only intentional optional fields remain optional
+
+### 4. `ClassificationPair.kt`
+
+Primary objective: keep the classification pairing semantics valid.
+
+Required work:
+
+- [ ] Keep `@Entity` and `@Table(name = "classificationpair")`.
+- [ ] Preserve the `parent` and `child` relationship semantics.
+- [ ] Ensure the entity is valid for use in `SortedSet` collections if the old code relies on ordering.
+- [ ] Add explicit ordering or compare logic if required by domain behavior.
+- [ ] Confirm how it is used in `Cause.classifications`.
+
+Acceptance criteria:
+
+- classification pairs are stable and deterministic
+- the pair semantics match the old app
+- no accidental ordering constraints are introduced without justification
+
+### 5. `ClassificationDimension.kt`
+
+Primary objective: make the dimension model match the legacy dimension graph.
+
+Required work:
+
+- [ ] Keep `@Entity` and `@Table(name = "dimension")`.
+- [ ] Preserve `name` and `dimensionId` semantics.
+- [ ] Verify whether `dimensionId` should be an enum-backed field or an integer-backed field.
+- [ ] Keep `ClassificationDimensionId` enum values consistent with the legacy app and database migration files.
+- [ ] Decide whether dimensions should be treated as a master table or stored alongside classification values.
+
+Acceptance criteria:
+
+- the dimension model matches the legacy schema and enum meaning
+- no guessed field semantics remain
+
+### 6. `ClassificationDimensionId.kt`
+
+Primary objective: preserve enum meaning.
+
+Required work:
+
+- [ ] Confirm the enum values against the legacy app and any SQL migration scripts.
+- [ ] Ensure the enum names and numeric values are consistent with the old domain.
+- [ ] Keep the naming stable; do not rename values just to suit Kotlin style if the database or UI expects the legacy names.
+
+Acceptance criteria:
+
+- enum meaning stays aligned with the old application contract
+
+### 7. `CompanySize.kt`, `RcaCaseType.kt`, `StatusOfCause.kt`
+
+Primary objective: preserve enum values and domain semantics.
+
+Required work:
+
+- [ ] Confirm the exact values against the legacy Java enums.
+- [ ] Ensure persisted database representations remain compatible with the old data.
+- [ ] Keep names and numbers stable; do not silently reorder or re-encode these values.
+
+Acceptance criteria:
+
+- existing data continues to map correctly to the enum values
+
+### 8. Repository layer for the RCA cluster
+
+Primary objective: rebuild the repository layer around a consistent and explicit contract.
+
+#### `RcaCaseRepository.kt`
+
+- [ ] Confirm that `mainDbJdbcTemplate` is indeed the correct datasource for this entity.
+- [ ] Replace ad hoc or invalid SQL strings with explicit, working query patterns that match the legacy semantics.
+- [ ] Decide whether `getRcaCase(urlHash)` should remain a direct `JdbcTemplate` query or become a JPA repository method.
+- [ ] Keep `getClassificationsByCaseId` and `getClassificationsByCaseId(..., classificationDimension)` aligned with the classification model.
+
+#### `ClassificationRepository.kt`
+
+- [ ] Replace the current placeholder query with a real repository contract.
+- [ ] Ensure `findById(id: Long)` returns a real classification object or `null` without invalid assumptions.
+- [ ] Confirm whether this repository should live on `maindb` or be backed by JPA entity operations.
+
+#### `ClassificationDimensionRepository.kt`
+
+- [ ] Fix the raw `queryForList` patterns so they correspond to actual SQL semantics.
+- [ ] Ensure `getClassificationDimensions()` and `valueOf(classificationDimensionId)` return valid dimension objects.
+
+#### `ClassificationPairRepository.kt`
+
+- [ ] Review whether this repository is used by the app or is a dead migration artifact.
+- [ ] If it is used, keep semantics consistent with `ClassificationPair` and the overall classification graph.
+
+Acceptance criteria:
+
+- repository methods are explicit, typed, and match the intended database interactions
+- they do not depend on guesswork or placeholder SQL
+- all repository lookups are compatible with the `maindb` design
+
+## Required implementation order
+
+Implement in this exact order:
+
+1. `RcaCase.kt`
+2. `Cause.kt`
+3. `Classification.kt`
+4. `ClassificationPair.kt`
+5. `ClassificationDimension.kt`
+6. `ClassificationDimensionId.kt`
+7. `CompanySize.kt`
+8. `RcaCaseType.kt`
+9. `StatusOfCause.kt`
+10. repositories (`RcaCaseRepository.kt`, `ClassificationRepository.kt`, `ClassificationDimensionRepository.kt`, `ClassificationPairRepository.kt`)
+
+Do not start on user/auth migration until the RCA batch is clean.
+
+## Validation flow
+
+After completing each file or group of files, run the narrowest relevant command:
+
+```bash
+./gradlew compileKotlin
+```
+
+Then, once the RCA cluster is compiling:
+
+```bash
+./gradlew test --tests org.wirca.arca.ArcaApplicationTests
+```
+
+Only after this batch is stable should the project move on to the next phase.
+
+## Stop conditions
+
+Stop the implementation and reassess if any of the following happens:
+
+- a field or relationship name is uncertain and there is no clear legacy contract
+- a table name or enum value is being guessed instead of matched to the legacy schema
+- a repository query is written without a clear requirement from the old model or migration scripts
+- a file still depends on Play-specific `Model` or `save()` semantics after the migration is supposed to be complete
+
+## Completion definition
+
+The first batch is complete only when:
+
+- all RCA domain Kotlin classes compile cleanly
+- no unresolved Play/Hibernate references remain in the RCA domain set
+- repository methods are explicit and consistent with the intended data access
+- the entity relationships preserve the old application behavior
+- the Spring Boot build reaches a stable, testable state for this domain
+after the `./gradlew compileKotlin` and `./gradlew test --tests org.wirca.arca.ArcaApplicationTests` checks
