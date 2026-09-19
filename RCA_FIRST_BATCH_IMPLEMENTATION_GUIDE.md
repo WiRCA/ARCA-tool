@@ -18,6 +18,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - Classification-table and dimension-diagram Spring MVC route shells, view templates, JSON model generation, and access checks are implemented.
 - `RcaCaseRepository` hydrates persisted causes, relations, classification-pair memberships, likes, and root-cause references for case lookups.
 - Correction, comment, correction-like, and comment-type/status models are active Kotlin models, and correction/comment state is hydrated from the legacy tables.
+- `RelationRepository` provides explicit `maindb` JDBC create/delete operations and keeps both in-memory relation collections synchronized.
 - The complete Spring test suite passes.
 
 ### Intentional deviations from the original guide
@@ -28,7 +29,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 
 ### Remaining first-batch work
 
-- Add a dedicated persistence/service boundary for relation writes and deletes; relation reads are now hydrated by `RcaCaseRepository`.
+- Relation writes and deletes now have a dedicated JDBC repository; relation reads are hydrated by `RcaCaseRepository`.
 - Validate the current ordering behavior through browser-level classification-table and dimension-diagram UI flows, and hydrate correction/comment state when those entities are migrated.
 - Finish field/nullability parity review against the legacy Java models and all schema migrations.
 
