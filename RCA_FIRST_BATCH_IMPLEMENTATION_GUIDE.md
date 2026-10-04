@@ -43,13 +43,14 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - The legacy `/CauseController/addCorrection` action now inserts the correction with its cause, required name/description, and default `IDEA` status, after checking access to the owning case.
 - The legacy `/CauseController/getCorrections` AJAX action now renders an escaped Thymeleaf HTML fragment, ordered corrections, counts, and the current user's like state. Public cases can be read anonymously; private cases require membership or ownership. Correction likes now serialize using the legacy JSON names.
 - The legacy `/CauseController/setClassifications` action now accepts the existing semicolon-delimited `parent:child` payload, validates the pair format and that classifications belong to the cause's case, and replaces the join-table membership transactionally. An empty payload clears the cause's classifications.
+- Case-level classification create/edit/remove endpoints now preserve the legacy AJAX query parameters and JSON `{success: true}` / `{error: ...}` response shape. All three require the authenticated case owner; removal reports the existing “in use” condition when classification-pair foreign keys prevent deletion. Live classification events remain unimplemented.
 - The legacy `/CauseController/addCause` action now creates a child cause and directed child-to-parent relation atomically in `maindb`, initializes its legacy status/timestamp, and calculates the radial layout coordinates from the parent's child count. The legacy `classify` request parameter remains accepted; automatically opening the classification prompt depends on event-stream/client migration.
 - The legacy `/CauseController/deleteCause` action now enforces private-case access, root protection, and owner/creator authorization. In one `maindb` transaction it removes relations, likes, correction/comment records, and cause-classification memberships, while detaching any retained classification rows from the deleted cause.
 - Retained `user-index.js` references share-management AJAX endpoints that are not present in the legacy controller sources, so no undocumented replacement endpoint has been introduced.
 
 ### Remaining first-batch work
 
-- Graph write parity remains open for correction deletion, case-level classification creation/edit/removal, and live event publication for cause creation/deletion, relations, likes, and other graph mutations.
+- Graph write parity remains open for correction deletion and live event publication for cause creation/deletion, relations, likes, and classification mutations.
 - Validate the current ordering behavior through browser-level classification-table and dimension-diagram UI flows, and verify migrated endpoints against the active browser scripts.
 - Finish field/nullability parity review for remaining entities and all schema migrations.
 

@@ -27,13 +27,90 @@ package org.wirca.arca.rca
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
 import java.sql.ResultSet
+
+data class ClassificationCaseAccess(
+    val ownerId: Long,
+)
 
 @Repository
 class ClassificationRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
 ) {
+    fun findCaseAccess(caseId: Long): ClassificationCaseAccess? =
+        jdbcTemplate.query(
+            "SELECT ownerId FROM rcacase WHERE id = ?",
+            { rs, _ -> ClassificationCaseAccess(rs.getLong("ownerId")) },
+            caseId,
+        ).firstOrNull()
+
+    @Transactional(transactionManager = "mainDbTransactionManager")
+    fun create(
+        caseId: Long,
+        creatorId: Long,
+        type: Int,
+        name: String,
+        abbreviation: String,
+        explanation: String,
+    ): Long? {
+        val keyHolder = GeneratedKeyHolder()
+        val inserted = jdbcTemplate.update({ connection ->
+            connection.prepareStatement(
+                """
+                    INSERT INTO classification
+                        (rcaCaseId, creatorId, classificationDimension, name, abbreviation, explanation, updated)
+                    SELECT ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP
+                    WHERE EXISTS (SELECT 1 FROM rcacase WHERE id = ?)
+                """.trimIndent(),
+                arrayOf("id"),
+            ).apply {
+                setLong(1, caseId)
+                setLong(2, creatorId)
+                setInt(3, type)
+                setString(4, name)
+                setString(5, abbreviation)
+                setString(6, explanation)
+                setLong(7, caseId)
+            }
+        }, keyHolder)
+        return if (inserted == 1) keyHolder.key?.toLong() else null
+    }
+
+    @Transactional(transactionManager = "mainDbTransactionManager")
+    fun update(
+        caseId: Long,
+        classificationId: Long,
+        type: Int,
+        name: String,
+        abbreviation: String,
+        explanation: String,
+    ): Int =
+        jdbcTemplate.update(
+            """
+                UPDATE classification
+                SET classificationDimension = ?, name = ?, abbreviation = ?, explanation = ?,
+                    updated = CURRENT_TIMESTAMP
+                WHERE id = ? AND rcaCaseId = ?
+            """.trimIndent(),
+            type,
+            name,
+            abbreviation,
+            explanation,
+            classificationId,
+            caseId,
+        )
+
+    @Transactional(transactionManager = "mainDbTransactionManager")
+    fun delete(caseId: Long, classificationId: Long): Int =
+        jdbcTemplate.update(
+            "DELETE FROM classification WHERE id = ? AND rcaCaseId = ?",
+            classificationId,
+            caseId,
+        )
+
     fun findById(id: Long): Classification? =
         jdbcTemplate.query(
             """

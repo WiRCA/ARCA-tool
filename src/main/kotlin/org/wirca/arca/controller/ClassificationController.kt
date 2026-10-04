@@ -1,0 +1,102 @@
+package org.wirca.arca.controller
+
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.http.HttpStatus
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.stereotype.Controller
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseBody
+import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.rca.ClassificationRepository
+import org.wirca.arca.user.UserRepository
+
+@Controller
+class ClassificationController(
+    private val classificationRepository: ClassificationRepository,
+    private val userRepository: UserRepository,
+) {
+    @GetMapping("/ClassificationController/createClassification")
+    @ResponseBody
+    fun createClassification(
+        @RequestParam rcaCaseId: Long,
+        @RequestParam type: Int,
+        @RequestParam name: String,
+        @RequestParam abbreviation: String,
+        @RequestParam explanation: String,
+    ): Map<String, Any> {
+        val userId = requireCaseOwner(rcaCaseId)
+        if (!isValidType(type)) {
+            return error("Invalid classification type")
+        }
+        if (name.isBlank()) {
+            return error("Classification name is required")
+        }
+        val id = classificationRepository.create(rcaCaseId, userId, type, name, abbreviation, explanation)
+            ?: return error("Invalid RCA case")
+        return mapOf("success" to true, "id" to id)
+    }
+
+    @GetMapping("/ClassificationController/editClassification")
+    @ResponseBody
+    fun editClassification(
+        @RequestParam rcaCaseId: Long,
+        @RequestParam classificationId: Long,
+        @RequestParam type: Int,
+        @RequestParam name: String,
+        @RequestParam abbreviation: String,
+        @RequestParam explanation: String,
+    ): Map<String, Any> {
+        requireCaseOwner(rcaCaseId)
+        if (!isValidType(type)) {
+            return error("Invalid classification type")
+        }
+        if (name.isBlank()) {
+            return error("Classification name is required")
+        }
+        if (classificationRepository.update(rcaCaseId, classificationId, type, name, abbreviation, explanation) != 1) {
+            return error("Invalid classification ID")
+        }
+        return mapOf("success" to true)
+    }
+
+    @GetMapping("/ClassificationController/removeClassification")
+    @ResponseBody
+    fun removeClassification(
+        @RequestParam rcaCaseId: Long,
+        @RequestParam classificationId: Long,
+    ): Map<String, Any> {
+        requireCaseOwner(rcaCaseId)
+        return try {
+            if (classificationRepository.delete(rcaCaseId, classificationId) != 1) {
+                error("Invalid classification ID")
+            } else {
+                mapOf("success" to true)
+            }
+        } catch (_: DataIntegrityViolationException) {
+            error("The classification is in use.")
+        }
+    }
+
+    private fun requireCaseOwner(caseId: Long): Long {
+        val authentication = SecurityContextHolder.getContext().authentication
+        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authentication required")
+        }
+        val user = userRepository.findByEmail(authentication.name).orElse(null)
+            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user not found")
+        val userId = user.id ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user has no id")
+        val access = classificationRepository.findCaseAccess(caseId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
+        if (access.ownerId != userId) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Only the case owner can edit classifications")
+        }
+        return userId
+    }
+
+    private fun isValidType(type: Int): Boolean =
+        type == 1 || type == 2
+
+    private fun error(message: String): Map<String, Any> =
+        mapOf("error" to message)
+}
