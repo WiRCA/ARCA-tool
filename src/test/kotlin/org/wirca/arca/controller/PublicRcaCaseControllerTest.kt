@@ -16,6 +16,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.web.csrf.CsrfToken
+import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.ui.ExtendedModelMap
 import org.springframework.ui.Model
 import org.springframework.web.server.ResponseStatusException
@@ -183,6 +185,52 @@ class PublicRcaCaseControllerTest {
         val view = controller.show("private-hash", ExtendedModelMap(), csrfRequest())
 
         assertEquals("redirect:/", view)
+    }
+
+    @Test
+    fun `anonymous private case access saves only the case hash for login return`() {
+        SecurityContextHolder.clearContext()
+        val repository = mock(RcaCaseRepository::class.java)
+        `when`(repository.getRcaCase("private-hash")).thenReturn(
+            RcaCase(id = 11L, caseName = "Private", URLHash = "private-hash", ownerId = 2L),
+        )
+        val request = MockHttpServletRequest()
+
+        val view = publicController(repository, mock(UserRepository::class.java))
+            .show("private-hash", ExtendedModelMap(), request)
+
+        assertEquals("redirect:/", view)
+        assertEquals(
+            "private-hash",
+            request.getSession(false)!!.getAttribute(org.wirca.arca.config.PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH),
+        )
+    }
+
+    @Test
+    fun `login success returns to encoded local case path or signed in home`() {
+        val handler = org.wirca.arca.config.PrivateCaseLoginSuccessHandler()
+        val authentication = UsernamePasswordAuthenticationToken("user@example.com", null)
+        val request = MockHttpServletRequest().apply {
+            contextPath = "/arca"
+            getSession(true)!!.setAttribute(
+                org.wirca.arca.config.PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH,
+                "https://example.org/path",
+            )
+        }
+        val response = MockHttpServletResponse()
+
+        handler.onAuthenticationSuccess(request, response, authentication)
+
+        assertEquals("/arca/https:%2F%2Fexample.org%2Fpath", response.redirectedUrl)
+        assertEquals(
+            null,
+            request.getSession(false)!!.getAttribute(org.wirca.arca.config.PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH),
+        )
+
+        val noCaseRequest = MockHttpServletRequest().apply { contextPath = "/arca" }
+        val noCaseResponse = MockHttpServletResponse()
+        handler.onAuthenticationSuccess(noCaseRequest, noCaseResponse, authentication)
+        assertEquals("/arca/user", noCaseResponse.redirectedUrl)
     }
 
     @Test
@@ -468,7 +516,7 @@ class PublicRcaCaseControllerTest {
     )
 
     private fun csrfRequest(token: CsrfToken? = null): HttpServletRequest =
-        mock(HttpServletRequest::class.java).also { request ->
-            `when`(request.getAttribute("_csrf")).thenReturn(token)
+        MockHttpServletRequest().also { request ->
+            if (token != null) request.setAttribute("_csrf", token)
         }
 }

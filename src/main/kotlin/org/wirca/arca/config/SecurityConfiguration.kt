@@ -87,6 +87,7 @@ class SecurityConfiguration {
                     "/stylesheets/**",
                     "/javascripts/**",
                     "/images/**",
+                    "/public/**",
                     "/{urlHash}",
                     "/{urlHash}/**",
                 ).permitAll()
@@ -96,6 +97,7 @@ class SecurityConfiguration {
                 loginConfigurer
                     .loginPage("/")
                     .loginProcessingUrl("/login")
+                    .successHandler(PrivateCaseLoginSuccessHandler())
             }
             .logout { logoutConfigurer ->
                 logoutConfigurer

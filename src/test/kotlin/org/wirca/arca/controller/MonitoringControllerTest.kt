@@ -9,6 +9,11 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.ui.ExtendedModelMap
 import org.wirca.arca.rca.StatusOfCause
 import org.wirca.arca.rca.StatusOfCorrection
@@ -72,6 +77,25 @@ class MonitoringControllerTest {
 
         assertTrue(controller.legacyChangeCauseStatus(4L, "FIXED"))
         assertTrue(controller.legacyChangeCorrectionStatus(5L, "IMPLEMENTED"))
+    }
+
+    @Test
+    fun `legacy monitoring csv URL selects the existing csv export response`() {
+        val repository = mock(MonitoringRepository::class.java)
+        `when`(repository.findCauses(emptySet(), emptyList())).thenReturn(emptyList())
+        val mvc = MockMvcBuilders.standaloneSetup(
+            MonitoringController(repository, mock(UserRepository::class.java), mock(RcaCaseRepository::class.java)),
+        ).build()
+
+        mvc.perform(
+            get("/MonitoringController/causesAndCorrections")
+                .param("csvExport", "true")
+                .param("whatToShow", "causes"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("arca-monitoring.csv")))
+            .andExpect(content().contentType("text/csv"))
+            .andExpect(content().string("Cause name;Related case;Status;Score\n"))
     }
 
     private fun controller() = MonitoringController(

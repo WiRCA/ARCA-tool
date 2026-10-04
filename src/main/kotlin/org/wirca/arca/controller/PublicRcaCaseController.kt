@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.server.ResponseStatusException
 import jakarta.servlet.http.HttpServletRequest
+import org.wirca.arca.config.PrivateCaseLoginSuccessHandler
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseGraphBootstrapService
 import org.wirca.arca.rca.RcaCaseRepository
@@ -30,7 +31,11 @@ class PublicRcaCaseController(
 ) {
 
     @GetMapping("/{urlHash}")
-    fun show(@PathVariable urlHash: String, model: Model, request: HttpServletRequest): String {
+    fun show(
+        @PathVariable urlHash: String,
+        model: Model,
+        request: HttpServletRequest,
+    ): String {
         val cursorCaseId = repository.findIdByURLHash(urlHash)
         val eventCursorBeforeGraphLoad = cursorCaseId?.let(eventStream::latestEventId)
         val rcaCase = repository.getRcaCase(urlHash)
@@ -42,6 +47,7 @@ class PublicRcaCaseController(
             if (authentication != null && authentication.isAuthenticated && authentication.name != "anonymousUser") {
                 throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
             }
+            request.getSession(true).setAttribute(PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH, urlHash)
             return "redirect:/"
         }
 

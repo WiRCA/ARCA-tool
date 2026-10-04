@@ -77,7 +77,11 @@ class MonitoringController(
         return "MonitoringController/causesAndCorrections"
     }
 
-    @GetMapping("/monitoring/causes-and-corrections", params = ["csvExport=true"])
+    @GetMapping(
+        "/monitoring/causes-and-corrections",
+        "/MonitoringController/causesAndCorrections",
+        params = ["csvExport=true"],
+    )
     fun exportCsv(
         @RequestParam(defaultValue = "") whatToShow: String,
         @RequestParam(defaultValue = "") selectedCases: String,
