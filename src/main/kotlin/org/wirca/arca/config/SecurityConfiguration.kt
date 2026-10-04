@@ -70,6 +70,7 @@ class SecurityConfiguration {
                     "/CauseController/addRelation",
                     "/CauseController/deleteRelation",
                     "/CauseController/addCorrection",
+                    "/CauseController/getCorrections",
                     "/stylesheets/**",
                     "/javascripts/**",
                     "/images/**",

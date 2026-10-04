@@ -50,6 +50,21 @@ class CorrectionRepositoryTest {
     }
 
     @Test
+    fun `corrections for a cause include like state in id order`() {
+        jdbcTemplate.update("INSERT INTO correction (id, causeId, name, description, statusValue) VALUES (7, 4, 'Another fix', 'Second action', 1)")
+        jdbcTemplate.update("INSERT INTO correctionlikes (correctionId, userId) VALUES (5, 11), (5, 11), (7, 12)")
+
+        assertEquals(
+            listOf(
+                CorrectionSummary(5L, "Fix", "Description", 2, true),
+                CorrectionSummary(7L, "Another fix", "Second action", 1, false),
+            ),
+            repository.findByCauseId(4L, 11L),
+        )
+        assertEquals(emptyList<CorrectionSummary>(), repository.findByCauseId(999L, null))
+    }
+
+    @Test
     fun `likes are persisted once and state matches legacy response`() {
         assertEquals(CorrectionAccess(3L, 10L, false), repository.findAccess(5L))
         assertEquals(1, repository.addLike(5L, 11L))

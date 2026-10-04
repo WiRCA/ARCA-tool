@@ -3,6 +3,8 @@ package org.wirca.arca.controller
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Controller
+import org.springframework.ui.Model
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -20,6 +22,20 @@ class CorrectionController(
     private val userRepository: UserRepository,
     private val causeRepository: CauseRepository,
 ) {
+    @GetMapping("/CauseController/getCorrections")
+    fun getCorrections(@RequestParam causeId: Long, model: Model): String {
+        val access = causeRepository.findAccess(causeId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
+        val user = authenticatedUser()
+        val userId = user?.id
+        if (!access.isCasePublic && (userId == null || (access.caseOwnerId != userId && access.caseId !in user.caseIds))) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        }
+        model.addAttribute("corrections", correctionRepository.findByCauseId(causeId, userId))
+        model.addAttribute("canLikeCorrections", userId != null)
+        return "CorrectionController/getCorrections"
+    }
+
     @PostMapping("/CauseController/addCorrection")
     @ResponseBody
     fun addCorrection(

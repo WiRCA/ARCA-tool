@@ -1,5 +1,6 @@
 package org.wirca.arca.rca
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.support.GeneratedKeyHolder
@@ -13,8 +14,18 @@ data class CorrectionAccess(
 
 data class CorrectionLikeState(
     val count: Int,
+    @get:JsonProperty("hasliked")
     val hasLiked: Boolean,
+    @get:JsonProperty("isowner")
     val isOwner: Boolean,
+)
+
+data class CorrectionSummary(
+    val id: Long,
+    val name: String,
+    val description: String,
+    val likeCount: Int,
+    val hasLiked: Boolean,
 )
 
 @Repository
@@ -41,6 +52,30 @@ class CorrectionRepository(
         }, keyHolder)
         return if (inserted == 1) keyHolder.key?.toLong() else null
     }
+
+    fun findByCauseId(causeId: Long, userId: Long?): List<CorrectionSummary> =
+        jdbcTemplate.query(
+            """
+                SELECT x.id, x.name, x.description,
+                    (SELECT COUNT(*) FROM correctionlikes l WHERE l.correctionId = x.id) AS likeCount,
+                    EXISTS(
+                        SELECT 1 FROM correctionlikes l
+                        WHERE l.correctionId = x.id AND l.userId = ?
+                    ) AS hasLiked
+                FROM correction x
+                WHERE x.causeId = ?
+                ORDER BY x.id
+            """.trimIndent(),
+            arrayOf(userId, causeId),
+        ) { rs, _ ->
+            CorrectionSummary(
+                id = rs.getLong("id"),
+                name = rs.getString("name"),
+                description = rs.getString("description"),
+                likeCount = rs.getInt("likeCount"),
+                hasLiked = rs.getBoolean("hasLiked"),
+            )
+        }
 
     fun findAccess(correctionId: Long): CorrectionAccess? =
         jdbcTemplate.query(

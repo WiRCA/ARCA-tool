@@ -1,5 +1,6 @@
 package org.wirca.arca.controller
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -9,12 +10,14 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.ui.ExtendedModelMap
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CauseAccess
 import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.rca.CorrectionAccess
 import org.wirca.arca.rca.CorrectionLikeState
 import org.wirca.arca.rca.CorrectionRepository
+import org.wirca.arca.rca.CorrectionSummary
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import java.util.Optional
@@ -41,6 +44,18 @@ class CorrectionControllerTest {
 
         assertEquals(CorrectionLikeState(1, true, false), state)
         verify(repository).addLike(5L, 11L)
+    }
+
+    @Test
+    fun `correction like response declares legacy JSON field names`() {
+        assertEquals(
+            "hasliked",
+            CorrectionLikeState::class.java.getMethod("getHasLiked").getAnnotation(JsonProperty::class.java).value,
+        )
+        assertEquals(
+            "isowner",
+            CorrectionLikeState::class.java.getMethod("isOwner").getAnnotation(JsonProperty::class.java).value,
+        )
     }
 
     @Test
@@ -102,6 +117,42 @@ class CorrectionControllerTest {
         val exception = assertThrows<ResponseStatusException> {
             CorrectionController(corrections, users, causes)
                 .addCorrection(12L, "Improve process", "Document the revised procedure")
+        }
+
+        assertEquals(403, exception.statusCode.value())
+    }
+
+    @Test
+    fun `anonymous user can fetch corrections for public case`() {
+        val corrections = mock(CorrectionRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val causes = mock(CauseRepository::class.java)
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(corrections.findByCauseId(12L, null))
+            .thenReturn(listOf(CorrectionSummary(20L, "Fix", "Description", 0, false)))
+        SecurityContextHolder.clearContext()
+        val model = ExtendedModelMap()
+
+        val view = CorrectionController(corrections, users, causes).getCorrections(12L, model)
+
+        assertEquals("CorrectionController/getCorrections", view)
+        assertEquals(false, model.getAttribute("canLikeCorrections"))
+        assertEquals(listOf(CorrectionSummary(20L, "Fix", "Description", 0, false)), model.getAttribute("corrections"))
+    }
+
+    @Test
+    fun `user without membership cannot fetch private case corrections`() {
+        val corrections = mock(CorrectionRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val causes = mock(CauseRepository::class.java)
+        val visitor = User(id = 12L, email = "visitor@example.com", name = "Visitor", password = "hash")
+        `when`(users.findByEmail(visitor.email)).thenReturn(Optional.of(visitor))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 10L, false))
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
+
+        val exception = assertThrows<ResponseStatusException> {
+            CorrectionController(corrections, users, causes).getCorrections(12L, ExtendedModelMap())
         }
 
         assertEquals(403, exception.statusCode.value())
