@@ -11,6 +11,8 @@ data class IndexedCaseEvent(
     val data: Map<String, Any?>,
 )
 
+class StaleCaseEventCursorException : RuntimeException("Event cursor is outside the retained history")
+
 @Component
 class CaseEventStream {
     private val streams = ConcurrentHashMap<Long, EventBuffer>()
@@ -53,6 +55,10 @@ class CaseEventStream {
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
             lock.withLock {
                 while (true) {
+                    val oldestId = events.firstOrNull()?.id
+                    if (lastReceived > nextId - 1 || (oldestId != null && lastReceived < oldestId - 1)) {
+                        throw StaleCaseEventCursorException()
+                    }
                     val pending = events.filter { it.id > lastReceived }
                     if (pending.isNotEmpty()) {
                         return pending

@@ -85,6 +85,7 @@ class PublicRcaCaseControllerTest {
             classificationDimension = 2,
         )
 
+        `when`(repository.findIdByURLHash("public-hash")).thenReturn(10L)
         `when`(repository.getRcaCase("public-hash")).thenReturn(publicCase)
         `when`(repository.getClassificationsByCaseId(10L)).thenReturn(listOf(unusedClassification))
 

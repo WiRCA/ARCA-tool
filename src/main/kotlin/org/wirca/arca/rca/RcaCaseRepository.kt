@@ -167,6 +167,13 @@ open class RcaCaseRepository(
             intArrayOf(Types.VARCHAR)
         ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()?.also(::hydrateGraph)
 
+    fun findIdByURLHash(urlHash: String): Long? =
+        jdbcTemplate.query(
+            "SELECT id FROM rcacase WHERE URLHash = ?",
+            arrayOf(urlHash),
+            intArrayOf(Types.VARCHAR)
+        ) { rs: ResultSet, _: Int -> rs.getLong("id") }.firstOrNull()
+
     fun getClassificationsByCaseId(rcaCaseId: Long): List<Classification> =
         jdbcTemplate.query(
             "SELECT id, name, explanation, abbreviation, rcaCaseId, creatorId, updated, classificationDimension, cause_id FROM classification WHERE rcaCaseId=?",

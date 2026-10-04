@@ -33,6 +33,14 @@ data class CauseEventNode(
     val creatorId: Long?,
     val x: Int,
     val y: Int,
+    val isRootCause: Boolean = false,
+)
+
+private data class ChildParentLayout(
+    val caseId: Long,
+    val childCount: Int,
+    val x: Int,
+    val y: Int,
 )
 
 @Repository
@@ -68,19 +76,29 @@ class CauseRepository(
     fun createChild(parentCauseId: Long, name: String, creatorId: Long): Long {
         val parent = jdbcTemplate.query(
             """
-                SELECT rcaCaseId,
-                    (SELECT COUNT(*) FROM relation WHERE causeTo = cause.id) AS childCount
-                FROM cause
-                WHERE id = ?
+                SELECT c.rcaCaseId,
+                    (SELECT COUNT(*) FROM relation WHERE causeTo = c.id) AS childCount,
+                    c.xCoordinate, c.yCoordinate,
+                    CASE WHEN r.problemId = c.id THEN TRUE ELSE FALSE END AS isRootCause
+                FROM cause c
+                JOIN rcacase r ON r.id = c.rcaCaseId
+                WHERE c.id = ?
             """.trimIndent(),
-            { rs, _ -> rs.getLong("rcaCaseId") to rs.getInt("childCount") },
+            { rs, _ ->
+                ChildParentLayout(
+                    caseId = rs.getLong("rcaCaseId"),
+                    childCount = rs.getInt("childCount"),
+                    x = if (rs.getBoolean("isRootCause")) 0 else rs.getInt("xCoordinate"),
+                    y = if (rs.getBoolean("isRootCause")) 0 else rs.getInt("yCoordinate"),
+                )
+            },
             parentCauseId,
         ).firstOrNull() ?: throw NoSuchElementException("Parent cause $parentCauseId does not exist")
 
-        val childCountAfterInsert = parent.second + 1
+        val childCountAfterInsert = parent.childCount + 1
         val angle = childCountAfterInsert * PI * 0.25
-        val x = Math.round(150.0 * cos(angle)).toInt()
-        val y = Math.round(150.0 * sin(angle)).toInt()
+        val x = parent.x + Math.round(150.0 * cos(angle)).toInt()
+        val y = parent.y + Math.round(150.0 * sin(angle)).toInt()
         val updated = LocalDateTime.now()
         val keyHolder = GeneratedKeyHolder()
         jdbcTemplate.update({ connection ->
@@ -93,7 +111,7 @@ class CauseRepository(
             ).apply {
                 setString(1, name)
                 setLong(2, creatorId)
-                setLong(3, parent.first)
+                setLong(3, parent.caseId)
                 setObject(4, updated)
                 setInt(5, StatusOfCause.DETECTED.value)
                 setInt(6, x)
@@ -165,7 +183,13 @@ class CauseRepository(
 
     fun findEventNode(causeId: Long): CauseEventNode? =
         jdbcTemplate.query(
-            "SELECT id, name, creatorId, xCoordinate, yCoordinate FROM cause WHERE id = ?",
+            """
+                SELECT c.id, c.name, c.creatorId, c.xCoordinate, c.yCoordinate,
+                    CASE WHEN r.problemId = c.id THEN TRUE ELSE FALSE END AS isRootCause
+                FROM cause c
+                JOIN rcacase r ON r.id = c.rcaCaseId
+                WHERE c.id = ?
+            """.trimIndent(),
             { rs, _ ->
                 val creatorId = rs.getLong("creatorId").let { if (rs.wasNull()) null else it }
                 CauseEventNode(
@@ -174,6 +198,7 @@ class CauseRepository(
                     creatorId = creatorId,
                     x = rs.getInt("xCoordinate"),
                     y = rs.getInt("yCoordinate"),
+                    isRootCause = rs.getBoolean("isRootCause"),
                 )
             },
             causeId,

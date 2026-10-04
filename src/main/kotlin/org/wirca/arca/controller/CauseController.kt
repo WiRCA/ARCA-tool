@@ -43,6 +43,8 @@ class CauseController(
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Cause name must be between 1 and 255 characters")
         }
         val childId = causeRepository.createChild(causeId, trimmedName, userId)
+        val parent = causeRepository.findEventNode(causeId)
+            ?: error("Parent cause $causeId could not be loaded for its event")
         val child = causeRepository.findEventNode(childId)
             ?: error("Created cause $childId could not be loaded for its event")
         eventStream.publish(
@@ -53,8 +55,10 @@ class CauseController(
                 "causeFrom" to causeId.toString(),
                 "causeTo" to child.id.toString(),
                 "creatorId" to child.creatorId?.toString(),
-                "x" to child.x.toString(),
-                "y" to child.y.toString(),
+                "x" to (child.x - if (parent.isRootCause) 0 else parent.x).toString(),
+                "y" to (child.y - if (parent.isRootCause) 0 else parent.y).toString(),
+                "absoluteX" to child.x.toString(),
+                "absoluteY" to child.y.toString(),
                 "classify" to classify,
             ),
         )

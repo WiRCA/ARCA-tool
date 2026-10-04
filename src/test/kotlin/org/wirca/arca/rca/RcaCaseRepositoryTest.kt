@@ -78,12 +78,14 @@ class RcaCaseRepositoryTest {
 
         assertEquals(listOf(2L, 1L), cases.map { it.id })
         assertEquals("Second case", repository.getRcaCase("second-hash")?.caseName)
+        assertEquals(2L, repository.findIdByURLHash("second-hash"))
         assertEquals(100L, repository.findById(1L)?.importId)
         assertEquals(200L, repository.findById(1L)?.problem?.id)
         assertNull(repository.findById(2L)?.importId)
         assertNull(repository.findById(2L)?.problem)
         assertNull(repository.findById(999L))
         assertNull(repository.getRcaCase("missing-hash"))
+        assertNull(repository.findIdByURLHash("missing-hash"))
     }
 
     @Test

@@ -50,4 +50,14 @@ class CaseEventStreamTest {
         assertThrows<IllegalArgumentException> { stream.awaitEvents(1L, -1L, 0L) }
         assertThrows<IllegalArgumentException> { stream.awaitEvents(1L, 0L, -1L) }
     }
+
+    @Test
+    fun `retention gaps and future cursors are rejected for page resynchronization`() {
+        val stream = CaseEventStream()
+        repeat(201) { stream.publish(3L, mapOf("type" to "changed")) }
+
+        assertThrows<StaleCaseEventCursorException> { stream.awaitEvents(3L, 0L, 0L) }
+        assertEquals(3L, stream.awaitEvents(3L, 2L, 0L).first().id)
+        assertThrows<StaleCaseEventCursorException> { stream.awaitEvents(3L, 202L, 0L) }
+    }
 }

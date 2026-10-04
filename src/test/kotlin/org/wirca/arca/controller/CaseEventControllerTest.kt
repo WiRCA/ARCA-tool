@@ -65,4 +65,21 @@ class CaseEventControllerTest {
         }
         assertEquals(400, exception.statusCode.value())
     }
+
+    @Test
+    fun `stale event cursor returns gone so the graph client can reload`() {
+        val cases = mock(RcaCaseRepository::class.java)
+        val stream = CaseEventStream()
+        repeat(201) { stream.publish(5L, mapOf("type" to "changed")) }
+        `when`(cases.getRcaCase("public-case")).thenReturn(
+            RcaCase(id = 5L, caseName = "Public", URLHash = "public-case", isCasePublic = true),
+        )
+
+        val exception = assertThrows<ResponseStatusException> {
+            CaseEventController(cases, mock(UserRepository::class.java), stream)
+                .waitMessages("public-case", 0L).call()
+        }
+
+        assertEquals(410, exception.statusCode.value())
+    }
 }

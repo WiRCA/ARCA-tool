@@ -115,6 +115,15 @@ class CauseRepositoryTest {
     }
 
     @Test
+    fun `child layout coordinates include the persisted parent position`() {
+        val childId = repository.createChild(2L, "Nested cause", 7L)
+
+        assertEquals(3L, childId)
+        assertEquals(206, jdbcTemplate.queryForObject("SELECT xCoordinate FROM cause WHERE id = ?", Int::class.java, childId))
+        assertEquals(206, jdbcTemplate.queryForObject("SELECT yCoordinate FROM cause WHERE id = ?", Int::class.java, childId))
+    }
+
+    @Test
     fun `coordinates are persisted for an existing cause only`() {
         assertEquals(1, repository.updateCoordinates(2L, -25, 80))
         assertEquals(-25, jdbcTemplate.queryForObject("SELECT xCoordinate FROM cause WHERE id = 2", Int::class.java))

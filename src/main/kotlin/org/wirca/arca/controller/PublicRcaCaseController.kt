@@ -31,6 +31,8 @@ class PublicRcaCaseController(
 
     @GetMapping("/{urlHash}")
     fun show(@PathVariable urlHash: String, model: Model, request: HttpServletRequest): String {
+        val cursorCaseId = repository.findIdByURLHash(urlHash)
+        val eventCursorBeforeGraphLoad = cursorCaseId?.let(eventStream::latestEventId)
         val rcaCase = repository.getRcaCase(urlHash)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
 
@@ -54,12 +56,17 @@ class PublicRcaCaseController(
         val csrfToken = (request.getAttribute("_csrf") ?: request.getAttribute(CsrfToken::class.java.name)) as? CsrfToken
         model.addAttribute("csrfToken", csrfToken?.token)
         model.addAttribute("csrfHeaderName", csrfToken?.headerName ?: "X-CSRF-TOKEN")
+        val initialEventCursor = if (cursorCaseId == caseId) {
+            requireNotNull(eventCursorBeforeGraphLoad)
+        } else {
+            eventStream.latestEventId(caseId)
+        }
         model.addAttribute(
             "graphBootstrap",
             graphBootstrapService.build(
                 rcaCase = rcaCase,
                 currentUserId = authenticatedUserId,
-                initialEventCursor = eventStream.latestEventId(caseId),
+                initialEventCursor = initialEventCursor,
                 caseClassifications = repository.getClassificationsByCaseId(caseId),
             ),
         )

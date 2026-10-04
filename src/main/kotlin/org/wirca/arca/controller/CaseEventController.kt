@@ -33,7 +33,13 @@ class CaseEventController(
         }
         val caseId = rcaCase.id
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case has no id")
-        return Callable { eventStream.awaitEvents(caseId, lastReceived) }
+        return Callable {
+            try {
+                eventStream.awaitEvents(caseId, lastReceived)
+            } catch (_: StaleCaseEventCursorException) {
+                throw ResponseStatusException(HttpStatus.GONE, "Event history is no longer available; reload the case page")
+            }
+        }
     }
 
     private fun canAccessCase(rcaCase: org.wirca.arca.rca.RcaCase): Boolean {

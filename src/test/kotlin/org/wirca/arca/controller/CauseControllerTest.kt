@@ -60,6 +60,7 @@ class CauseControllerTest {
         `when`(users.findByEmail(user.email)).thenReturn(Optional.of(user))
         `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 10L, false))
         `when`(repository.createChild(12L, "New cause", 7L)).thenReturn(13L)
+        `when`(repository.findEventNode(12L)).thenReturn(org.wirca.arca.rca.CauseEventNode(12L, "Root", 10L, 100, 100, true))
         `when`(repository.findEventNode(13L)).thenReturn(org.wirca.arca.rca.CauseEventNode(13L, "New cause", 7L, 106, 106))
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
@@ -73,6 +74,10 @@ class CauseControllerTest {
             events.awaitEvents(3L, 0L, 0L).single().data["type"],
         )
         assertEquals("13", events.awaitEvents(3L, 0L, 0L).single().data["causeTo"])
+        assertEquals("106", events.awaitEvents(3L, 0L, 0L).single().data["x"])
+        assertEquals("106", events.awaitEvents(3L, 0L, 0L).single().data["y"])
+        assertEquals("106", events.awaitEvents(3L, 0L, 0L).single().data["absoluteX"])
+        assertEquals("106", events.awaitEvents(3L, 0L, 0L).single().data["absoluteY"])
     }
 
     @Test
