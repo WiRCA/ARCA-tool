@@ -3,6 +3,7 @@ package org.wirca.arca.controller
 import jakarta.servlet.http.HttpServletRequest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
@@ -10,6 +11,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.ui.ExtendedModelMap
 import org.wirca.arca.rca.StatusOfCause
+import org.wirca.arca.rca.StatusOfCorrection
 import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
@@ -54,6 +56,22 @@ class MonitoringControllerTest {
         MonitoringController(repository, users, mock(RcaCaseRepository::class.java)).causesAndCorrections(
             listOf("causes"), emptyList(), true, emptyList(), emptyList(), ExtendedModelMap(),
         )
+    }
+
+    @Test
+    fun `legacy status actions accept Play query parameter names and enum values`() {
+        val repository = mock(MonitoringRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val user = User(id = 9L, email = "owner@example.com", name = "Owner", password = "hash")
+        `when`(users.findByEmail(user.email)).thenReturn(Optional.of(user))
+        `when`(repository.updateCauseStatus(4L, StatusOfCause.FIXED, 9L)).thenReturn(1)
+        `when`(repository.updateCorrectionStatus(5L, StatusOfCorrection.IMPLEMENTED, 9L)).thenReturn(1)
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(user.email, null, emptyList())
+        val controller = MonitoringController(repository, users, mock(RcaCaseRepository::class.java))
+
+        assertTrue(controller.legacyChangeCauseStatus(4L, "FIXED"))
+        assertTrue(controller.legacyChangeCorrectionStatus(5L, "IMPLEMENTED"))
     }
 
     private fun controller() = MonitoringController(

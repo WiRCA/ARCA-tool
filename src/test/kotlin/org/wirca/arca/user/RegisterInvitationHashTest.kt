@@ -3,6 +3,8 @@ package org.wirca.arca.user
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import org.wirca.arca.rca.RcaCaseRepository
+import org.wirca.arca.rca.TutorialRcaCaseCreationService
 import java.security.MessageDigest
 import java.util.Base64
 
@@ -19,6 +21,8 @@ class RegisterInvitationHashTest {
         val controller = RegisterController(
             userRepository = mock(UserRepository::class.java),
             invitationRepository = mock(InvitationRepository::class.java),
+            rcaCaseRepository = mock(RcaCaseRepository::class.java),
+            tutorialCaseCreationService = mock(TutorialRcaCaseCreationService::class.java),
         )
 
         val result = RegisterController::class.java.getDeclaredMethod(

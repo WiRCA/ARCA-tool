@@ -67,7 +67,7 @@
             <div class="content">
               <div class="page-header">
                 <h1><th:block th:text="${pageHeader}"></th:block> <small th:text="${pageHeaderSmall}"></small>
-                    <a th:if="${session['authenticated'] == null}" id="register-link" class="btn primary pull-right" th:href="@{/register}" th:text="#{'register.title'}"></a>
+                    <a th:if="${session['authenticated'] == null && session.SPRING_SECURITY_CONTEXT == null}" id="register-link" class="btn primary pull-right" th:href="@{/register}" th:text="#{'register.title'}"></a>
                 </h1>
               </div>
               <div class="row">

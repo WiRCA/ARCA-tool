@@ -2,18 +2,28 @@ package org.wirca.arca.user
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
-import org.mockito.ArgumentCaptor
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.verify
+import org.mockito.Mockito.mockingDetails
 import org.mockito.Mockito.`when`
 import org.springframework.ui.ExtendedModelMap
+import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.web.bind.annotation.GetMapping
+import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rca.RcaCaseRepository
+import org.wirca.arca.rca.TutorialRcaCaseCreationService
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.Optional
 
 class RegisterInvitationAccessTest {
+    @AfterEach
+    fun clearSecurityContext() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext()
+    }
+
     @Test
     fun `legacy invitation URL remains mapped`() {
         val mappings = RegisterController::class.java
@@ -35,13 +45,18 @@ class RegisterInvitationAccessTest {
     fun `register transfers invited case access before consuming invitation`() {
         val users = mock(UserRepository::class.java)
         val invitations = mock(InvitationRepository::class.java)
-        val controller = RegisterController(users, invitations)
+        val cases = mock(RcaCaseRepository::class.java)
+        val tutorialCases = mock(TutorialRcaCaseCreationService::class.java)
+        val controller = RegisterController(users, invitations, cases, tutorialCases)
         val invitation = Invitation(id = 4L, hash = "A1B2C3D4E5", email = "invitee@example.com")
         invitation.addCase(15L)
         invitation.addCase(21L)
         `when`(invitations.findById(4L)).thenReturn(Optional.of(invitation))
         `when`(users.findByEmail("invitee@example.com")).thenReturn(Optional.empty())
+        `when`(cases.findById(21L)).thenReturn(RcaCase(id = 21L, URLHash = "invited-case"))
 
+        val request = MockHttpServletRequest()
+        val response = MockHttpServletResponse()
         val result = controller.register(
             UserRegistrationForm(
                 email = "invitee@example.com",
@@ -53,25 +68,76 @@ class RegisterInvitationAccessTest {
                 inviteHash = hashInvitation(invitation.hash),
             ),
             ExtendedModelMap(),
+            request,
+            response,
         )
 
-        val userCaptor = ArgumentCaptor.forClass(User::class.java)
-        verify(users).save(userCaptor.capture())
-        assertEquals(listOf(15L, 21L), userCaptor.value.caseIds.toList())
-        verify(invitations).delete(invitation)
-        assertEquals("redirect:/rcacases/21", result)
+        assertEquals(1, mockingDetails(users).invocations.count { it.method.name == "save" })
+        val savedUser = mockingDetails(users).invocations
+            .single { it.method.name == "save" }
+            .arguments[0] as User
+        assertEquals(listOf(15L, 21L), savedUser.caseIds.toList())
+        assertEquals(1, mockingDetails(invitations).invocations.count { it.method.name == "delete" })
+        assertEquals(1, mockingDetails(tutorialCases).invocations.count { it.method.name == "createFor" })
+        assertEquals(
+            "invitee@example.com",
+            mockingDetails(tutorialCases).invocations.single { it.method.name == "createFor" }.arguments[0].let { it as User }.email,
+        )
+        assertEquals("redirect:/invited-case", result)
+        assertEquals("invitee@example.com", request.getSession(false)?.getAttribute("SPRING_SECURITY_CONTEXT")
+            ?.let { it as org.springframework.security.core.context.SecurityContext }
+            ?.authentication?.name)
+    }
+
+    @Test
+    fun `successful registration generates tutorial and establishes a login session`() {
+        val users = mock(UserRepository::class.java)
+        val invitations = mock(InvitationRepository::class.java)
+        val cases = mock(RcaCaseRepository::class.java)
+        val tutorialCases = mock(TutorialRcaCaseCreationService::class.java)
+        `when`(users.findByEmail("new@example.com")).thenReturn(Optional.empty())
+        val request = MockHttpServletRequest()
+        request.getSession(true)
+        val response = MockHttpServletResponse()
+
+        val result = RegisterController(users, invitations, cases, tutorialCases).register(
+            UserRegistrationForm(
+                email = "new@example.com",
+                name = "New User",
+                password = "password",
+                passwordConfirmation = "password",
+            ),
+            ExtendedModelMap(),
+            request,
+            response,
+        )
+
+        assertEquals("redirect:/user", result)
+        assertEquals(
+            "new@example.com",
+            mockingDetails(tutorialCases).invocations.single { it.method.name == "createFor" }.arguments[0].let { it as User }.email,
+        )
+        val savedUser = mockingDetails(users).invocations.single { it.method.name == "save" }.arguments[0] as User
+        assertTrue(savedUser.password != "password")
+        assertEquals(
+            "new@example.com",
+            (request.getSession(false)?.getAttribute("SPRING_SECURITY_CONTEXT") as org.springframework.security.core.context.SecurityContext)
+                .authentication?.name,
+        )
     }
 
     @Test
     fun `registration does not consume invitation when hash is invalid`() {
         val users = mock(UserRepository::class.java)
         val invitations = mock(InvitationRepository::class.java)
+        val cases = mock(RcaCaseRepository::class.java)
+        val tutorialCases = mock(TutorialRcaCaseCreationService::class.java)
         val invitation = Invitation(id = 5L, hash = "A1B2C3D4E5", email = "invitee@example.com")
         invitation.addCase(15L)
         `when`(invitations.findById(5L)).thenReturn(Optional.of(invitation))
 
         val model = ExtendedModelMap()
-        val result = RegisterController(users, invitations).register(
+        val result = RegisterController(users, invitations, cases, tutorialCases).register(
             UserRegistrationForm(
                 email = "invitee@example.com",
                 password = "password",
@@ -80,12 +146,45 @@ class RegisterInvitationAccessTest {
                 inviteHash = "invalid",
             ),
             model,
+            MockHttpServletRequest(),
+            MockHttpServletResponse(),
         )
 
         assertEquals("RegisterController/registerUser", result)
         assertTrue(model.containsAttribute("error"))
-        verify(invitations, org.mockito.Mockito.never()).delete(invitation)
-        verify(users, org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any(User::class.java))
+        assertTrue(mockingDetails(invitations).invocations.none { it.method.name == "delete" })
+        assertTrue(mockingDetails(users).invocations.none { it.method.name == "save" })
+    }
+
+    @Test
+    fun `registration rejects invitation when hash is missing`() {
+        val users = mock(UserRepository::class.java)
+        val invitations = mock(InvitationRepository::class.java)
+        val cases = mock(RcaCaseRepository::class.java)
+        val tutorialCases = mock(TutorialRcaCaseCreationService::class.java)
+        val invitation = Invitation(id = 6L, hash = "A1B2C3D4E5", email = "invitee@example.com")
+        invitation.addCase(15L)
+        `when`(invitations.findById(6L)).thenReturn(Optional.of(invitation))
+
+        val model = ExtendedModelMap()
+        val result = RegisterController(users, invitations, cases, tutorialCases).register(
+            UserRegistrationForm(
+                email = "invitee@example.com",
+                password = "password",
+                passwordConfirmation = "password",
+                invitationId = 6L,
+                inviteHash = "",
+            ),
+            model,
+            MockHttpServletRequest(),
+            MockHttpServletResponse(),
+        )
+
+        assertEquals("RegisterController/registerUser", result)
+        assertTrue(model.containsAttribute("error"))
+        assertTrue(mockingDetails(invitations).invocations.none { it.method.name == "delete" })
+        assertTrue(mockingDetails(users).invocations.none { it.method.name == "save" })
+        assertTrue(mockingDetails(tutorialCases).invocations.none { it.method.name == "createFor" })
     }
 
     private fun hashInvitation(value: String): String {

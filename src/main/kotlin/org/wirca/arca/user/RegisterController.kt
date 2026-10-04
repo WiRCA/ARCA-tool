@@ -1,6 +1,12 @@
 package org.wirca.arca.user
 
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository
+import org.springframework.security.core.userdetails.User as SpringSecurityUser
 import org.springframework.stereotype.Controller
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.ui.Model
@@ -8,6 +14,8 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.wirca.arca.rca.TutorialRcaCaseCreationService
+import org.wirca.arca.rca.RcaCaseRepository
 import java.security.MessageDigest
 import java.util.Base64
 
@@ -15,6 +23,8 @@ import java.util.Base64
 class RegisterController(
     private val userRepository: UserRepository,
     private val invitationRepository: InvitationRepository,
+    private val rcaCaseRepository: RcaCaseRepository,
+    private val tutorialCaseCreationService: TutorialRcaCaseCreationService,
 ) {
 
     @GetMapping("/register")
@@ -58,6 +68,8 @@ class RegisterController(
     fun register(
         @ModelAttribute("form") form: UserRegistrationForm,
         model: Model,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
     ): String {
         val trimmedEmail = form.email.trim()
         val trimmedName = form.name.trim()
@@ -66,7 +78,7 @@ class RegisterController(
 
         val invitation = form.invitationId?.let { invitationRepository.findById(it).orElse(null) }
 
-        if (invitation != null && form.inviteHash.isNotBlank() && !matchesInvitationHash(invitation.hash, form.inviteHash)) {
+        if (invitation != null && !matchesInvitationHash(invitation.hash, form.inviteHash)) {
             model.addAttribute("error", "The invitation link is invalid.")
             return "RegisterController/registerUser"
         }
@@ -100,6 +112,7 @@ class RegisterController(
             password = password,
             caseIds = sortedSetOf()
         )
+        user.changePassword(password)
 
         if (invitation != null) {
             invitation.caseIds.forEach(user::addRcaCase)
@@ -110,12 +123,36 @@ class RegisterController(
             invitationRepository.delete(invitation)
         }
 
-        if (form.rcaCaseId != null && user.caseIds.contains(form.rcaCaseId)) {
-            return "redirect:/rcacases/${form.rcaCaseId}"
+        tutorialCaseCreationService.createFor(user)
+        authenticateNewUser(user, request, response)
+
+        val invitedCaseHash = form.rcaCaseId
+            ?.takeIf(user.caseIds::contains)
+            ?.let { rcaCaseRepository.findById(it)?.URLHash }
+        if (invitedCaseHash != null) {
+            return "redirect:/$invitedCaseHash"
         }
 
-        model.addAttribute("success", "Registration successful. Please sign in.")
-        return "RegisterController/registerUser"
+        return "redirect:/user"
+    }
+
+    private fun authenticateNewUser(user: User, request: HttpServletRequest, response: HttpServletResponse) {
+        if (request.getSession(false) != null) {
+            request.changeSessionId()
+        }
+        val principal = SpringSecurityUser.withUsername(user.email)
+            .password(user.password)
+            .authorities(SimpleGrantedAuthority("ROLE_USER"))
+            .build()
+        val authentication = UsernamePasswordAuthenticationToken(
+            principal,
+            null,
+            principal.authorities,
+        )
+        val context = SecurityContextHolder.createEmptyContext()
+        context.authentication = authentication
+        SecurityContextHolder.setContext(context)
+        HttpSessionSecurityContextRepository().saveContext(context, request, response)
     }
 
     private fun matchesInvitationHash(invitationHash: String, providedHash: String): Boolean {

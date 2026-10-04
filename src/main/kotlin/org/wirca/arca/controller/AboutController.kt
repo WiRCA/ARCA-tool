@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping
 @Controller
 class AboutController {
 
-    @GetMapping("/about")
+    @GetMapping("/about", "/AboutController/index")
     fun index(request: HttpServletRequest): String {
         request.getSession(false)?.setAttribute("activePage", "about")
         return "AboutController/index"

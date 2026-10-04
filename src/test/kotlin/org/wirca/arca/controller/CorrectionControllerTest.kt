@@ -47,6 +47,24 @@ class CorrectionControllerTest {
     }
 
     @Test
+    fun `legacy correction like action uses query-style id and same authorization`() {
+        val repository = mock(CorrectionRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val user = User(id = 11L, email = "member@example.com", name = "Member", password = "hash", caseIds = sortedSetOf(3L))
+        `when`(users.findByEmail(user.email)).thenReturn(Optional.of(user))
+        `when`(repository.findAccess(5L)).thenReturn(CorrectionAccess(3L, 10L, false))
+        `when`(repository.findLikeState(5L, 11L, 10L)).thenReturn(CorrectionLikeState(1, true, false))
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(user.email, null, emptyList())
+
+        val state = CorrectionController(repository, users, mock(CauseRepository::class.java), CaseEventStream())
+            .legacyLike(5L)
+
+        assertEquals(CorrectionLikeState(1, true, false), state)
+        verify(repository).addLike(5L, 11L)
+    }
+
+    @Test
     fun `correction like response declares legacy JSON field names`() {
         assertEquals(
             "hasliked",

@@ -73,6 +73,16 @@ class CorrectionController(
     fun dislike(@PathVariable correctionId: Long): CorrectionLikeState =
         updateLike(correctionId, add = false)
 
+    @PostMapping("/CorrectionController/like")
+    @ResponseBody
+    fun legacyLike(@RequestParam("correctionId") correctionId: Long): CorrectionLikeState =
+        updateLike(correctionId, add = true)
+
+    @PostMapping("/CorrectionController/dislike")
+    @ResponseBody
+    fun legacyDislike(@RequestParam("correctionId") correctionId: Long): CorrectionLikeState =
+        updateLike(correctionId, add = false)
+
     private fun updateLike(correctionId: Long, add: Boolean): CorrectionLikeState {
         val user = authenticatedUser()
             ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user not found")

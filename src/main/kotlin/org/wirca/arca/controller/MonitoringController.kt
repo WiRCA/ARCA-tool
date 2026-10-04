@@ -26,7 +26,7 @@ class MonitoringController(
     private val userRepository: UserRepository,
     private val rcaCaseRepository: RcaCaseRepository,
 ) {
-    @GetMapping("/monitoring")
+    @GetMapping("/monitoring", "/MonitoringController/index")
     fun index(request: HttpServletRequest, model: Model): String {
         request.getSession(false)?.setAttribute("activePage", "monitoring")
         model.addAttribute("causeStatuses", StatusOfCause.entries)
@@ -34,7 +34,7 @@ class MonitoringController(
         return "MonitoringController/index"
     }
 
-    @GetMapping("/monitoring/case-selecting")
+    @GetMapping("/monitoring/case-selecting", "/MonitoringController/rcaCaseSelecting")
     fun caseSelecting(@RequestParam(defaultValue = "") showCases: String, model: Model): String {
         val selected = showCases.csvValues()
         val currentUser = currentUser()
@@ -48,17 +48,17 @@ class MonitoringController(
         return "MonitoringController/caseSelecting"
     }
 
-    @GetMapping("/monitoring/dimension-diagram")
+    @GetMapping("/monitoring/dimension-diagram", "/MonitoringController/dimensionDiagram")
     @ResponseBody
     fun dimensionDiagram(@RequestParam(defaultValue = "") selectedCases: String): String =
         selectedRcaCases(selectedCases).let { ClassificationRelationMapData.fromCases(it).toJson() }
 
-    @GetMapping("/monitoring/classification-table")
+    @GetMapping("/monitoring/classification-table", "/MonitoringController/classificationTable")
     @ResponseBody
     fun classificationTable(@RequestParam(defaultValue = "") selectedCases: String): String =
         selectedRcaCases(selectedCases).let { ClassificationTableData.fromCases(it).toJson() }
 
-    @GetMapping("/monitoring/causes-and-corrections")
+    @GetMapping("/monitoring/causes-and-corrections", "/MonitoringController/causesAndCorrections")
     fun causesAndCorrections(
         @RequestParam(defaultValue = "") whatToShow: List<String>,
         @RequestParam(defaultValue = "") selectedCases: List<Long>,
@@ -109,7 +109,23 @@ class MonitoringController(
     }
 
     @PostMapping("/monitoring/causes/{causeId}/status")
-    fun changeCauseStatus(@PathVariable causeId: Long, @RequestParam status: Int): Boolean {
+    @ResponseBody
+    fun changeCauseStatus(@PathVariable causeId: Long, @RequestParam status: Int): Boolean =
+        updateCauseStatus(causeId, status)
+
+    @PostMapping("/MonitoringController/changeCauseStatus")
+    @ResponseBody
+    fun legacyChangeCauseStatus(
+        @RequestParam("causeId") causeId: Long,
+        @RequestParam("statusOfCause") statusOfCause: String,
+    ): Boolean =
+        updateCauseStatus(
+            causeId,
+            StatusOfCause.entries.firstOrNull { it.name == statusOfCause || it.value.toString() == statusOfCause }?.value
+                ?: return false,
+        )
+
+    private fun updateCauseStatus(causeId: Long, status: Int): Boolean {
         val user = currentUser() ?: return false
         val ownerId = user.id ?: return false
         val newStatus = StatusOfCause.entries.firstOrNull { it.value == status } ?: return false
@@ -117,7 +133,24 @@ class MonitoringController(
     }
 
     @PostMapping("/monitoring/corrections/{correctionId}/status")
-    fun changeCorrectionStatus(@PathVariable correctionId: Long, @RequestParam status: Int): Boolean {
+    @ResponseBody
+    fun changeCorrectionStatus(@PathVariable correctionId: Long, @RequestParam status: Int): Boolean =
+        updateCorrectionStatus(correctionId, status)
+
+    @PostMapping("/MonitoringController/changeCorrectionStatus")
+    @ResponseBody
+    fun legacyChangeCorrectionStatus(
+        @RequestParam("correctionId") correctionId: Long,
+        @RequestParam("statusOfCorrection") statusOfCorrection: String,
+    ): Boolean =
+        updateCorrectionStatus(
+            correctionId,
+            StatusOfCorrection.entries.firstOrNull {
+                it.name == statusOfCorrection || it.value.toString() == statusOfCorrection
+            }?.value ?: return false,
+        )
+
+    private fun updateCorrectionStatus(correctionId: Long, status: Int): Boolean {
         val user = currentUser() ?: return false
         val ownerId = user.id ?: return false
         val newStatus = StatusOfCorrection.entries.firstOrNull { it.value == status } ?: return false

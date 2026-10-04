@@ -171,7 +171,18 @@ class CauseController(
 
     @PostMapping("/causes/{causeId}/rename")
     @ResponseBody
-    fun renameCause(@PathVariable causeId: Long, @RequestParam name: String): Boolean {
+    fun renameCause(@PathVariable causeId: Long, @RequestParam name: String): Boolean =
+        renameCauseById(causeId, name)
+
+    @PostMapping("/CauseController/renameCause")
+    @ResponseBody
+    fun legacyRenameCause(
+        @RequestParam("causeId") causeId: Long,
+        @RequestParam("name") name: String,
+    ): Boolean =
+        renameCauseById(causeId, name)
+
+    private fun renameCauseById(causeId: Long, name: String): Boolean {
         val authentication = SecurityContextHolder.getContext().authentication
         if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")
