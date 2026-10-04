@@ -34,7 +34,9 @@ class RcaCaseCreationService(
         val caseId = rcaCase.id ?: error("Creating RCA case returned no generated id")
         val problemName = form.problemName.trim().ifEmpty { rcaCase.caseName }
         val problem = causeRepository.createRoot(caseId, problemName, ownerId)
+        problem.rcaCase = rcaCase
         rcaCase.problem = problem
+        rcaCase.causes.add(problem)
         rcaCaseRepository.update(rcaCase)
         if (creator.addRcaCase(caseId)) {
             userRepository.save(creator)
