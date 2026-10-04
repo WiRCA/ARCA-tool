@@ -69,6 +69,7 @@ class SecurityConfiguration {
                     "/CauseController/nodeMoved",
                     "/CauseController/addRelation",
                     "/CauseController/deleteRelation",
+                    "/CauseController/addCorrection",
                     "/stylesheets/**",
                     "/javascripts/**",
                     "/images/**",

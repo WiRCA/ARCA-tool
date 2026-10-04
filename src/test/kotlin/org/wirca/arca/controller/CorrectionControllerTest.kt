@@ -10,6 +10,8 @@ import org.mockito.Mockito.`when`
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.rca.CauseAccess
+import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.rca.CorrectionAccess
 import org.wirca.arca.rca.CorrectionLikeState
 import org.wirca.arca.rca.CorrectionRepository
@@ -26,6 +28,7 @@ class CorrectionControllerTest {
     @Test
     fun `shared case participant can like correction and receives legacy response fields`() {
         val repository = mock(CorrectionRepository::class.java)
+        val causes = mock(CauseRepository::class.java)
         val users = mock(UserRepository::class.java)
         val user = User(id = 11L, email = "member@example.com", name = "Member", password = "hash", caseIds = sortedSetOf(3L))
         `when`(users.findByEmail(user.email)).thenReturn(Optional.of(user))
@@ -34,7 +37,7 @@ class CorrectionControllerTest {
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
 
-        val state = CorrectionController(repository, users).like(5L)
+        val state = CorrectionController(repository, users, causes).like(5L)
 
         assertEquals(CorrectionLikeState(1, true, false), state)
         verify(repository).addLike(5L, 11L)
@@ -46,7 +49,59 @@ class CorrectionControllerTest {
         val repository = mock(CorrectionRepository::class.java)
 
         val exception = assertThrows<ResponseStatusException> {
-            CorrectionController(repository, mock(UserRepository::class.java)).like(5L)
+            CorrectionController(repository, mock(UserRepository::class.java), mock(CauseRepository::class.java)).like(5L)
+        }
+
+        assertEquals(403, exception.statusCode.value())
+    }
+
+    @Test
+    fun `case member can add corrective action`() {
+        val corrections = mock(CorrectionRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val causes = mock(CauseRepository::class.java)
+        val member = User(id = 11L, email = "member@example.com", name = "Member", password = "hash", caseIds = sortedSetOf(3L))
+        `when`(users.findByEmail(member.email)).thenReturn(Optional.of(member))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 10L, false))
+        `when`(corrections.createForCause(12L, "Improve process", "Document the revised procedure")).thenReturn(8L)
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(member.email, null, emptyList())
+
+        CorrectionController(corrections, users, causes)
+            .addCorrection(12L, "Improve process", "Document the revised procedure")
+
+        verify(corrections).createForCause(12L, "Improve process", "Document the revised procedure")
+    }
+
+    @Test
+    fun `anonymous user may add corrective action to public case`() {
+        val corrections = mock(CorrectionRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val causes = mock(CauseRepository::class.java)
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(corrections.createForCause(12L, "Improve process", "Document the revised procedure")).thenReturn(8L)
+        SecurityContextHolder.clearContext()
+
+        CorrectionController(corrections, users, causes)
+            .addCorrection(12L, "Improve process", "Document the revised procedure")
+
+        verify(corrections).createForCause(12L, "Improve process", "Document the revised procedure")
+    }
+
+    @Test
+    fun `visitor cannot add corrective action to private case`() {
+        val corrections = mock(CorrectionRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val causes = mock(CauseRepository::class.java)
+        val visitor = User(id = 12L, email = "visitor@example.com", name = "Visitor", password = "hash")
+        `when`(users.findByEmail(visitor.email)).thenReturn(Optional.of(visitor))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 10L, false))
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
+
+        val exception = assertThrows<ResponseStatusException> {
+            CorrectionController(corrections, users, causes)
+                .addCorrection(12L, "Improve process", "Document the revised procedure")
         }
 
         assertEquals(403, exception.statusCode.value())

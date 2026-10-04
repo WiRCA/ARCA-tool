@@ -5,17 +5,43 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.rca.CorrectionLikeState
 import org.wirca.arca.rca.CorrectionRepository
+import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 
 @Controller
 class CorrectionController(
     private val correctionRepository: CorrectionRepository,
     private val userRepository: UserRepository,
+    private val causeRepository: CauseRepository,
 ) {
+    @PostMapping("/CauseController/addCorrection")
+    @ResponseBody
+    fun addCorrection(
+        @RequestParam("toId") causeId: Long,
+        @RequestParam name: String,
+        @RequestParam description: String,
+    ) {
+        val access = causeRepository.findAccess(causeId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
+        val user = authenticatedUser()
+        val userId = user?.id
+        if (!access.isCasePublic && (userId == null || (access.caseOwnerId != userId && access.caseId !in user.caseIds))) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        }
+        if (name.isBlank() || name.length > 255 || description.isBlank()) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Correction name and description are required")
+        }
+        if (correctionRepository.createForCause(causeId, name, description) == null) {
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
+        }
+    }
+
     @PostMapping("/corrections/{correctionId}/like")
     @ResponseBody
     fun like(@PathVariable correctionId: Long): CorrectionLikeState =
@@ -27,11 +53,7 @@ class CorrectionController(
         updateLike(correctionId, add = false)
 
     private fun updateLike(correctionId: Long, add: Boolean): CorrectionLikeState {
-        val authentication = SecurityContextHolder.getContext().authentication
-        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authentication required")
-        }
-        val user = userRepository.findByEmail(authentication.name).orElse(null)
+        val user = authenticatedUser()
             ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user not found")
         val userId = user.id ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user has no id")
         val access = correctionRepository.findAccess(correctionId)
@@ -47,5 +69,13 @@ class CorrectionController(
         }
         return correctionRepository.findLikeState(correctionId, userId, access.caseOwnerId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Correction not found")
+    }
+
+    private fun authenticatedUser(): User? {
+        val authentication = SecurityContextHolder.getContext().authentication
+        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
+            return null
+        }
+        return userRepository.findByEmail(authentication.name).orElse(null)
     }
 }

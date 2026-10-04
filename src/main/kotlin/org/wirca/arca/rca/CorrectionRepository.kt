@@ -2,6 +2,7 @@ package org.wirca.arca.rca
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 
 data class CorrectionAccess(
@@ -20,6 +21,27 @@ data class CorrectionLikeState(
 class CorrectionRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
 ) {
+    fun createForCause(causeId: Long, name: String, description: String): Long? {
+        val keyHolder = GeneratedKeyHolder()
+        val inserted = jdbcTemplate.update({ connection ->
+            connection.prepareStatement(
+                """
+                    INSERT INTO correction (causeId, name, description, statusValue)
+                    SELECT ?, ?, ?, ?
+                    WHERE EXISTS (SELECT 1 FROM cause WHERE id = ?)
+                """.trimIndent(),
+                arrayOf("id"),
+            ).apply {
+                setLong(1, causeId)
+                setString(2, name)
+                setString(3, description)
+                setInt(4, StatusOfCorrection.IDEA.value)
+                setLong(5, causeId)
+            }
+        }, keyHolder)
+        return if (inserted == 1) keyHolder.key?.toLong() else null
+    }
+
     fun findAccess(correctionId: Long): CorrectionAccess? =
         jdbcTemplate.query(
             """
