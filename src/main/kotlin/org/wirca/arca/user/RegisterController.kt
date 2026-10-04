@@ -156,10 +156,26 @@ class RegisterController(
     }
 
     private fun matchesInvitationHash(invitationHash: String, providedHash: String): Boolean {
-        val digest = MessageDigest.getInstance("SHA-256")
-        val hashBytes = digest.digest(invitationHash.toByteArray(Charsets.UTF_8))
-        val digestHex = hashBytes.joinToString("") { "%02x".format(it) }
-        val base64 = Base64.getEncoder().encodeToString(digestHex.toByteArray(Charsets.UTF_8))
-        return base64 == providedHash
+        if (providedHash.isBlank()) {
+            return false
+        }
+
+        val providedBytes = providedHash.toByteArray(Charsets.UTF_8)
+        val sha256Matches = MessageDigest.isEqual(
+            encodeInvitationDigest(invitationHash, "SHA-256"),
+            providedBytes,
+        )
+        val sha1Matches = MessageDigest.isEqual(
+            encodeInvitationDigest(invitationHash, "SHA-1"),
+            providedBytes,
+        )
+        return sha256Matches || sha1Matches
+    }
+
+    private fun encodeInvitationDigest(invitationHash: String, algorithm: String): ByteArray {
+        val digestHex = MessageDigest.getInstance(algorithm)
+            .digest(invitationHash.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        return Base64.getEncoder().encode(digestHex.toByteArray(Charsets.UTF_8))
     }
 }

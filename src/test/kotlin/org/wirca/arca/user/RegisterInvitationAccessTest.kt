@@ -90,6 +90,39 @@ class RegisterInvitationAccessTest {
     }
 
     @Test
+    fun `registration accepts a legacy sha1 invitation hash`() {
+        val users = mock(UserRepository::class.java)
+        val invitations = mock(InvitationRepository::class.java)
+        val cases = mock(RcaCaseRepository::class.java)
+        val tutorialCases = mock(TutorialRcaCaseCreationService::class.java)
+        val invitation = Invitation(id = 7L, hash = "A1B2C3D4E5", email = "invitee@example.com")
+        invitation.addCase(15L)
+        `when`(invitations.findById(7L)).thenReturn(Optional.of(invitation))
+        `when`(users.findByEmail("invitee@example.com")).thenReturn(Optional.empty())
+
+        val result = RegisterController(users, invitations, cases, tutorialCases).register(
+            UserRegistrationForm(
+                email = "invitee@example.com",
+                password = "password",
+                passwordConfirmation = "password",
+                invitationId = 7L,
+                inviteHash = hashInvitation(invitation.hash, "SHA-1"),
+            ),
+            ExtendedModelMap(),
+            MockHttpServletRequest(),
+            MockHttpServletResponse(),
+        )
+
+        assertEquals("redirect:/user", result)
+        assertEquals(1, mockingDetails(users).invocations.count { it.method.name == "save" })
+        val savedUser = mockingDetails(users).invocations
+            .single { it.method.name == "save" }
+            .arguments[0] as User
+        assertEquals(listOf(15L), savedUser.caseIds.toList())
+        assertEquals(1, mockingDetails(invitations).invocations.count { it.method.name == "delete" })
+    }
+
+    @Test
     fun `successful registration generates tutorial and establishes a login session`() {
         val users = mock(UserRepository::class.java)
         val invitations = mock(InvitationRepository::class.java)
@@ -187,8 +220,8 @@ class RegisterInvitationAccessTest {
         assertTrue(mockingDetails(tutorialCases).invocations.none { it.method.name == "createFor" })
     }
 
-    private fun hashInvitation(value: String): String {
-        val digestHex = MessageDigest.getInstance("SHA-256")
+    private fun hashInvitation(value: String, algorithm: String = "SHA-256"): String {
+        val digestHex = MessageDigest.getInstance(algorithm)
             .digest(value.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
         return Base64.getEncoder().encodeToString(digestHex.toByteArray(Charsets.UTF_8))
