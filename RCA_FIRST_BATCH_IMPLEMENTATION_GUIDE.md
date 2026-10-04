@@ -16,6 +16,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - Production/test migration parity is checked for the current RCA schema slice.
 - Cause relations and classification pairs have deterministic ID ordering through JPA ordering annotations and explicit Kotlin traversal/accessor methods.
 - Classification-table and dimension-diagram Spring MVC route shells, view templates, JSON model generation, and access checks are implemented.
+- Public/private RCA case CSV export now preserves the legacy `/{URLHash}/csv` route, localized column headings, cause ordering, child IDs, and relation IDs.
 - `RcaCaseRepository` hydrates persisted causes, relations, classification-pair memberships, likes, and root-cause references for case lookups.
 - Correction, comment, correction-like, and comment-type/status models are active Kotlin models, and correction/comment state is hydrated from the legacy tables.
 - `RelationRepository` provides explicit `maindb` JDBC create/delete operations and keeps both in-memory relation collections synchronized.

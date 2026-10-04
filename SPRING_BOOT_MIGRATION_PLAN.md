@@ -36,6 +36,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] Schema-backed tests for `RcaCaseRepository`, cause-tree behavior, classification graph membership, and production/test migration parity.
 - [x] Deterministic cause-relation and classification-pair ordering, with focused graph regression tests.
 - [x] Spring MVC route and initial Thymeleaf view migration for classification table and dimension diagram, including public/private case access checks.
+- [x] Public/private RCA case CSV export at `/{URLHash}/csv`, preserving the legacy semicolon-separated case/cause structure.
 - [x] `RcaCaseRepository` graph hydration for persisted causes, relations, classification-pair memberships, likes, and root-cause references.
 - [x] Correction and comment Kotlin models plus persisted correction/comment/like hydration.
 - [x] Dedicated JDBC relation create/delete boundary preserving legacy `causeFrom=child` and `causeTo=parent` direction.
@@ -53,6 +54,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [ ] Share-management AJAX UI remains deferred because its retained JavaScript has no corresponding legacy controller action in the checked-in Play application.
 - [ ] `RcaCaseRepository` has focused schema-backed coverage for its current methods; broader parity coverage is still needed as additional RCA behavior is migrated.
 - [ ] Route and template parity is complete for the initial flows plus classification-table and dimension-diagram route shells; browser-level parity remains to be verified.
+- [ ] Remaining legacy case-controller routes, including live event polling and RCA graph mutations, still need Spring replacements.
 - [ ] The legacy Play application remains in the repository as a reference and has not been retired.
 
 ### Skipped or deferred

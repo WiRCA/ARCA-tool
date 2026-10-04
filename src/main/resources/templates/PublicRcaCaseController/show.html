@@ -27,11 +27,13 @@
 
     <div style="margin-top: 16px;" th:if="${canManageCase}">
         <a class="btn primary" th:href="@{/rcacases/{id}/edit(id=${rcaCase.id})}">Edit case</a>
+        <a class="btn" th:href="@{/{urlHash}/csv(urlHash=${rcaCase.URLHash})}" th:text="#{rcaCase.csv.exportCSV}">Export CSV</a>
         <a class="btn" th:href="@{/rcacases}">Back to list</a>
     </div>
 
     <div style="margin-top: 16px;" th:unless="${canManageCase}">
         <a class="btn" th:href="@{/}">Back to home</a>
+        <a class="btn" th:href="@{/{urlHash}/csv(urlHash=${rcaCase.URLHash})}" th:text="#{rcaCase.csv.exportCSV}">Export CSV</a>
     </div>
 </div>
 </html>

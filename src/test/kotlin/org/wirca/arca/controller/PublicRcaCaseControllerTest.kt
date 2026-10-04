@@ -4,10 +4,13 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.AfterEach
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.http.HttpStatus
+import org.springframework.context.support.StaticMessageSource
+import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
@@ -30,6 +33,12 @@ import org.wirca.arca.user.UserRepository
 import java.util.Optional
 
 class PublicRcaCaseControllerTest {
+    @AfterEach
+    fun clearSecurityContext() {
+        SecurityContextHolder.clearContext()
+        LocaleContextHolder.resetLocaleContext()
+    }
+
 
     @Test
     fun `public RCA case is visible without authentication`() {
@@ -37,7 +46,7 @@ class PublicRcaCaseControllerTest {
 
         val repository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val controller = PublicRcaCaseController(repository, userRepository)
+        val controller = PublicRcaCaseController(repository, userRepository, StaticMessageSource())
 
         val publicCase = RcaCase(
             id = 10L,
@@ -63,12 +72,59 @@ class PublicRcaCaseControllerTest {
     }
 
     @Test
+    fun `public RCA case CSV is downloadable without authentication`() {
+        SecurityContextHolder.clearContext()
+        LocaleContextHolder.setLocale(java.util.Locale.ENGLISH)
+        val repository = mock(RcaCaseRepository::class.java)
+        val messageSource = StaticMessageSource().apply {
+            addMessage("rcaCase.csv.caseName", java.util.Locale.ENGLISH, "RCA case")
+            addMessage("rcaCase.csv.causeID", java.util.Locale.ENGLISH, "Cause ID")
+            addMessage("rcaCase.csv.causeName", java.util.Locale.ENGLISH, "Cause name")
+            addMessage("rcaCase.csv.causedById", java.util.Locale.ENGLISH, "Sub causes")
+            addMessage("rcaCase.csv.relations", java.util.Locale.ENGLISH, "Relations")
+        }
+        val rcaCase = RcaCase(
+            id = 10L,
+            caseName = "CSV case",
+            URLHash = "csv-case",
+            isCasePublic = true,
+            ownerId = 1L,
+        )
+        `when`(repository.getRcaCase("csv-case")).thenReturn(rcaCase)
+
+        val response = PublicRcaCaseController(repository, mock(UserRepository::class.java), messageSource)
+            .exportCsv("csv-case")
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals("attachment; filename=\"csv-case.csv\"", response.headers.getFirst("Content-Disposition"))
+        assertTrue(response.body!!.contains("\"RCA case\";\"CSV case\""))
+    }
+
+    @Test
+    fun `private RCA case CSV redirects anonymous visitors`() {
+        SecurityContextHolder.clearContext()
+        val repository = mock(RcaCaseRepository::class.java)
+        `when`(repository.getRcaCase("private-hash")).thenReturn(
+            RcaCase(id = 11L, caseName = "Private", URLHash = "private-hash", ownerId = 2L),
+        )
+
+        val response = PublicRcaCaseController(
+            repository,
+            mock(UserRepository::class.java),
+            StaticMessageSource(),
+        ).exportCsv("private-hash")
+
+        assertEquals(HttpStatus.FOUND, response.statusCode)
+        assertEquals("/", response.headers.location?.path)
+    }
+
+    @Test
     fun `private RCA case redirects anonymous visitors`() {
         SecurityContextHolder.clearContext()
 
         val repository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val controller = PublicRcaCaseController(repository, userRepository)
+        val controller = PublicRcaCaseController(repository, userRepository, StaticMessageSource())
 
         val privateCase = RcaCase(
             id = 11L,
@@ -95,7 +151,7 @@ class PublicRcaCaseControllerTest {
     fun `private RCA case is accessible to the owner`() {
         val repository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val controller = PublicRcaCaseController(repository, userRepository)
+        val controller = PublicRcaCaseController(repository, userRepository, StaticMessageSource())
 
         val owner = User(
             id = 2L,
