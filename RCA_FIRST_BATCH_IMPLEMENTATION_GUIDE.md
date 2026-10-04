@@ -34,6 +34,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - The legacy `/invitation/{invitationId}/{rcaCaseId}/{inviteHash}` email URL is preserved as an alias for the migrated registration form.
 - Legacy GET and POST `/CreateRCACase` routes now delegate to the same Spring controller paths used by the migrated case-creation form.
 - Cause renaming now has an explicit `maindb` JDBC write and Spring endpoint. It preserves legacy rules: case access is required, only the case owner or cause creator can rename, and the root cause cannot be renamed.
+- The `isMultinational` case field now round-trips through both case forms, the creation service, and the case edit/update flow.
 - Retained `user-index.js` references share-management AJAX endpoints that are not present in the legacy controller sources, so no undocumented replacement endpoint has been introduced.
 
 ### Remaining first-batch work

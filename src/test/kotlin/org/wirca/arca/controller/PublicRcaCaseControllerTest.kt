@@ -322,6 +322,34 @@ class PublicRcaCaseControllerTest {
     }
 
     @Test
+    fun `multinational flag is preserved by case edit form and update`() {
+        val repository = mock(RcaCaseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val owner = User(id = 9L, email = "owner@example.com", name = "Owner", password = "hash")
+        val rcaCase = RcaCase(
+            id = 52L,
+            caseName = "International case",
+            URLHash = "international",
+            ownerId = 9L,
+            isMultinational = true,
+        )
+        `when`(repository.findById(52L)).thenReturn(rcaCase)
+        `when`(users.findByEmail(owner.email)).thenReturn(Optional.of(owner))
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(owner.email, null, listOf(SimpleGrantedAuthority("ROLE_USER")))
+        val controller = RcaCaseController(repository, users, mock(InvitationRepository::class.java))
+
+        val editModel = ExtendedModelMap()
+        controller.edit(52L, editModel)
+        assertEquals(true, (editModel.getAttribute("form") as RcaCaseForm).isMultinational)
+
+        controller.updateCase(52L, RcaCaseForm(caseName = "International case", isMultinational = false), ExtendedModelMap())
+
+        assertEquals(false, rcaCase.isMultinational)
+        verify(repository).update(rcaCase)
+    }
+
+    @Test
     fun `create case fails when no authenticated user is present`() {
         SecurityContextHolder.clearContext()
 

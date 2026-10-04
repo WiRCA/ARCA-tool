@@ -7,6 +7,7 @@ data class RcaCaseForm(
     var companyName: String = "",
     var caseGoals: String = "",
     var companyProducts: String = "",
+    var isMultinational: Boolean = false,
     var caseType: RcaCaseType? = RcaCaseType.OTHER,
     var companySize: CompanySize? = CompanySize.MORE,
     var isCasePublic: Boolean = false,

@@ -24,6 +24,7 @@ class RcaCaseCreationService(
             description = form.description,
             companyName = form.companyName,
             companyProducts = form.companyProducts,
+            isMultinational = form.isMultinational,
             isCasePublic = form.isCasePublic,
             ownerId = ownerId,
             created = now,

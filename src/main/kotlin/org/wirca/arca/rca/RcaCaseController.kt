@@ -76,6 +76,7 @@ class RcaCaseController(
                 companyName = rcaCase.companyName,
                 caseGoals = rcaCase.caseGoals ?: "",
                 companyProducts = rcaCase.companyProducts,
+                isMultinational = rcaCase.isMultinational,
                 caseType = rcaCase.caseTypeValue,
                 companySize = rcaCase.companySizeValue,
                 isCasePublic = rcaCase.isCasePublic,
@@ -109,6 +110,7 @@ class RcaCaseController(
         current.description = form.description ?: ""
         current.companyName = form.companyName ?: ""
         current.companyProducts = form.companyProducts ?: ""
+        current.isMultinational = form.isMultinational
         current.isCasePublic = form.isCasePublic
         current.updated = LocalDateTime.now()
 

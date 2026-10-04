@@ -40,6 +40,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] Legacy invitation URLs at `/invitation/{invitationId}/{rcaCaseId}/{inviteHash}` remain accepted alongside the Spring registration URL.
 - [x] Legacy GET/POST `/CreateRCACase` routes delegate to the Spring RCA creation flow.
 - [x] Cause rename persistence endpoint with legacy owner/creator/root-node authorization constraints.
+- [x] RCA case multinational flag now round-trips through create, edit, and persistence flows.
 - [x] `RcaCaseRepository` graph hydration for persisted causes, relations, classification-pair memberships, likes, and root-cause references.
 - [x] Correction and comment Kotlin models plus persisted correction/comment/like hydration.
 - [x] Dedicated JDBC relation create/delete boundary preserving legacy `causeFrom=child` and `causeTo=parent` direction.

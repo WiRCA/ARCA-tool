@@ -30,11 +30,12 @@ class RcaCaseCreationServiceTest {
         `when`(causes.createRoot(11L, "Initial problem", 7L)).thenReturn(root)
 
         val created = service.create(
-            RcaCaseForm(caseName = "Case", problemName = "Initial problem"),
+            RcaCaseForm(caseName = "Case", problemName = "Initial problem", isMultinational = true),
             user,
         )
 
         assertEquals(11L, created.id)
+        assertTrue(created.isMultinational)
         assertEquals(root, created.problem)
         assertTrue(user.canAccessCase(11L))
         verify(users).save(user)
