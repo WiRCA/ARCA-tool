@@ -1,0 +1,80 @@
+package org.wirca.arca.controller
+
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.rca.CauseAccess
+import org.wirca.arca.rca.CauseRepository
+import org.wirca.arca.user.User
+import org.wirca.arca.user.UserRepository
+import java.util.Optional
+
+class CauseControllerTest {
+    @AfterEach
+    fun clearSecurityContext() {
+        SecurityContextHolder.clearContext()
+    }
+
+    @Test
+    fun `cause creator can rename a shared-case cause`() {
+        val repository = mock(CauseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val user = User(
+            id = 7L,
+            email = "creator@example.com",
+            name = "Creator",
+            password = "hash",
+            caseIds = sortedSetOf(3L),
+        )
+        `when`(users.findByEmail(user.email)).thenReturn(Optional.of(user))
+        `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 7L, false))
+        `when`(repository.rename(12L, "New name", 7L)).thenReturn(1)
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(user.email, null, emptyList())
+
+        assertTrue(CauseController(repository, users).renameCause(12L, " New name "))
+        verify(repository).rename(12L, "New name", 7L)
+    }
+
+    @Test
+    fun `cannot rename causes in inaccessible private cases`() {
+        val repository = mock(CauseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val user = User(id = 8L, email = "visitor@example.com", name = "Visitor", password = "hash")
+        `when`(users.findByEmail(user.email)).thenReturn(Optional.of(user))
+        `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 8L, false))
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(user.email, null, emptyList())
+
+        val exception = assertThrows<ResponseStatusException> {
+            CauseController(repository, users).renameCause(12L, "New name")
+        }
+
+        assertEquals(403, exception.statusCode.value())
+    }
+
+    @Test
+    fun `root cause cannot be renamed`() {
+        val repository = mock(CauseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val owner = User(id = 10L, email = "owner@example.com", name = "Owner", password = "hash")
+        `when`(users.findByEmail(owner.email)).thenReturn(Optional.of(owner))
+        `when`(repository.findAccess(1L)).thenReturn(CauseAccess(3L, 10L, false, 10L, true))
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(owner.email, null, emptyList())
+
+        val exception = assertThrows<ResponseStatusException> {
+            CauseController(repository, users).renameCause(1L, "New root")
+        }
+
+        assertEquals(403, exception.statusCode.value())
+    }
+}
