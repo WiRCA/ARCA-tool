@@ -29,6 +29,7 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
 import java.sql.ResultSet
 
 @Repository
@@ -36,6 +37,41 @@ class ClassificationPairRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
     private val classificationRepository: ClassificationRepository,
 ) {
+    @Transactional(transactionManager = "mainDbTransactionManager")
+    fun replaceForCause(causeId: Long, classificationPairs: List<Pair<Long, Long>>): Boolean {
+        val caseId = jdbcTemplate.query(
+            "SELECT rcaCaseId FROM cause WHERE id = ?",
+            { rs, _ -> rs.getLong("rcaCaseId") },
+            causeId,
+        ).firstOrNull() ?: return false
+        val distinctPairs = classificationPairs.distinct()
+        val classificationIds = distinctPairs.flatMap { listOf(it.first, it.second) }.distinct()
+        if (classificationIds.isNotEmpty()) {
+            val placeholders = classificationIds.joinToString(",") { "?" }
+            val validCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM classification WHERE rcaCaseId = ? AND id IN ($placeholders)",
+                Int::class.java,
+                *(listOf(caseId) + classificationIds).toTypedArray(),
+            ) ?: 0
+            if (validCount != classificationIds.size) {
+                throw IllegalArgumentException("All classifications must belong to the cause's RCA case")
+            }
+        }
+
+        val pairIds = distinctPairs.map { (parentId, childId) ->
+            createFromIds(parentId, childId).id
+                ?: error("Creating classification pair $parentId:$childId returned no generated id")
+        }
+        jdbcTemplate.update("DELETE FROM cause_classificationpair WHERE cause_id = ?", causeId)
+        pairIds.forEach { pairId ->
+            jdbcTemplate.update(
+                "INSERT INTO cause_classificationpair (cause_id, classifications_id) VALUES (?, ?)",
+                causeId,
+                pairId,
+            )
+        }
+        return true
+    }
 
     /**
      * Finds or creates the pair from parent and child IDs.

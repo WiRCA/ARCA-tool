@@ -2,6 +2,7 @@ package org.wirca.arca.rca
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Test
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DriverManagerDataSource
@@ -40,6 +41,30 @@ class ClassificationGraphTest {
         )
 
         assertEquals(listOf(10L, 11L), pairRepository.findByCauseId(cause.id!!).map { it.id })
+    }
+
+    @Test
+    fun `replace cause classifications validates case ownership before replacing membership`() {
+        val jdbcTemplate = testJdbcTemplate()
+        val classificationRepository = ClassificationRepository(jdbcTemplate)
+        val pairRepository = ClassificationPairRepository(jdbcTemplate, classificationRepository)
+        insertClassification(jdbcTemplate, 1L, "Parent", 1)
+        insertClassification(jdbcTemplate, 2L, "Child", 1)
+        insertClassification(jdbcTemplate, 3L, "Other case", 2)
+        jdbcTemplate.update("UPDATE classification SET rcaCaseId = 2 WHERE id = 3")
+        jdbcTemplate.update("INSERT INTO cause (id, rcaCaseId) VALUES (20, 1)")
+        insertPair(jdbcTemplate, 10L, 1L, 2L)
+        jdbcTemplate.update("INSERT INTO cause_classificationpair (cause_id, classifications_id) VALUES (20, 10)")
+
+        assertTrue(pairRepository.replaceForCause(20L, listOf(1L to 2L, 1L to 2L)))
+        assertEquals(listOf(10L), pairRepository.findByCauseId(20L).map { it.id })
+        assertThrows<IllegalArgumentException> {
+            pairRepository.replaceForCause(20L, listOf(1L to 3L))
+        }
+        assertEquals(listOf(10L), pairRepository.findByCauseId(20L).map { it.id })
+        assertTrue(pairRepository.replaceForCause(20L, emptyList()))
+        assertEquals(emptyList<Long>(), pairRepository.findByCauseId(20L).map { it.id })
+        assertEquals(false, pairRepository.replaceForCause(999L, emptyList()))
     }
 
     @Test
@@ -171,6 +196,7 @@ class ClassificationGraphTest {
                 )
             """.trimIndent(),
         )
+        jdbcTemplate.execute("CREATE TABLE cause (id BIGINT PRIMARY KEY, rcaCaseId BIGINT NOT NULL)")
         return jdbcTemplate
     }
 }

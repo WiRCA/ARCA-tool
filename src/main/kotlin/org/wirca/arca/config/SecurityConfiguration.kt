@@ -71,6 +71,7 @@ class SecurityConfiguration {
                     "/CauseController/deleteRelation",
                     "/CauseController/addCorrection",
                     "/CauseController/getCorrections",
+                    "/CauseController/setClassifications",
                     "/stylesheets/**",
                     "/javascripts/**",
                     "/images/**",

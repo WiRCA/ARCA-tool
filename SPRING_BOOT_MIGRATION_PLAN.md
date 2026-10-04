@@ -47,6 +47,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] Legacy relation add/delete endpoints preserve direction, enforce same-case boundaries, and check case access.
 - [x] Graph corrective-action creation persists required fields and default status with public/private case access checks.
 - [x] Legacy graph corrective-action retrieval now renders escaped modal HTML with per-user like state.
+- [x] Legacy graph cause-classification replacement now parses classification pairs, validates same-case ownership, and atomically updates join-table membership.
 - [x] Legacy graph cause creation now persists the child, parent relation, initial status, and radial layout coordinates.
 - [x] Legacy graph cause deletion enforces root/owner/creator rules and removes owned dependent rows transactionally.
 - [x] Legacy `nodeMoved` persistence now updates cause coordinates after public/private case access checks.
@@ -68,7 +69,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [ ] `RcaCaseRepository` has focused schema-backed coverage for its current methods; broader parity coverage is still needed as additional RCA behavior is migrated.
 - [ ] Route and template parity is complete for the initial flows plus classification-table and dimension-diagram route shells; browser-level parity remains to be verified.
 - [ ] Remaining legacy case-controller routes, including live event polling and RCA graph mutations, still need Spring replacements.
-- [ ] Correction deletion and classification mutations remain unimplemented in the graph controller.
+- [ ] Correction deletion and case-level classification creation/edit/removal remain incomplete; live graph event publication is also outstanding.
 - [ ] Cause creation persists the `classify` request for compatibility only at the route boundary; the follow-up classification prompt depends on future live event/client wiring.
 - [ ] RCA graph-side AJAX client integration and event-stream updates remain incomplete.
 - [ ] Cause/correction like and relation actions currently persist and return legacy state but do not publish live graph events.
