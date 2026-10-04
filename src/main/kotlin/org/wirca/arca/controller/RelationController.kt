@@ -17,6 +17,7 @@ class RelationController(
     private val causeRepository: CauseRepository,
     private val relationRepository: RelationRepository,
     private val userRepository: UserRepository,
+    private val eventStream: CaseEventStream,
 ) {
     @PostMapping("/CauseController/addRelation")
     @ResponseBody
@@ -34,6 +35,10 @@ class RelationController(
         if (relationRepository.createByCauseIds(fromId, toId) != 1) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Relation could not be created")
         }
+        eventStream.publish(
+            fromAccess.caseId,
+            mapOf("type" to "addrelationevent", "causeFrom" to fromId.toString(), "causeTo" to toId.toString()),
+        )
     }
 
     @PostMapping("/CauseController/deleteRelation")
@@ -49,6 +54,10 @@ class RelationController(
         if (relationRepository.deleteByCauseIds(causeId, toId) != 1) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Relation not found")
         }
+        eventStream.publish(
+            fromAccess.caseId,
+            mapOf("type" to "deleterelationevent", "causeId" to causeId, "toId" to toId),
+        )
     }
 
     private fun requireSameCaseAccess(fromId: Long, toId: Long): Pair<CauseAccess, CauseAccess> {

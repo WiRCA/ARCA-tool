@@ -40,7 +40,7 @@ class CorrectionControllerTest {
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
 
-        val state = CorrectionController(repository, users, causes).like(5L)
+        val state = CorrectionController(repository, users, causes, CaseEventStream()).like(5L)
 
         assertEquals(CorrectionLikeState(1, true, false), state)
         verify(repository).addLike(5L, 11L)
@@ -64,7 +64,7 @@ class CorrectionControllerTest {
         val repository = mock(CorrectionRepository::class.java)
 
         val exception = assertThrows<ResponseStatusException> {
-            CorrectionController(repository, mock(UserRepository::class.java), mock(CauseRepository::class.java)).like(5L)
+            CorrectionController(repository, mock(UserRepository::class.java), mock(CauseRepository::class.java), CaseEventStream()).like(5L)
         }
 
         assertEquals(403, exception.statusCode.value())
@@ -82,7 +82,7 @@ class CorrectionControllerTest {
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(member.email, null, emptyList())
 
-        CorrectionController(corrections, users, causes)
+        CorrectionController(corrections, users, causes, CaseEventStream())
             .addCorrection(12L, "Improve process", "Document the revised procedure")
 
         verify(corrections).createForCause(12L, "Improve process", "Document the revised procedure")
@@ -97,7 +97,7 @@ class CorrectionControllerTest {
         `when`(corrections.createForCause(12L, "Improve process", "Document the revised procedure")).thenReturn(8L)
         SecurityContextHolder.clearContext()
 
-        CorrectionController(corrections, users, causes)
+        CorrectionController(corrections, users, causes, CaseEventStream())
             .addCorrection(12L, "Improve process", "Document the revised procedure")
 
         verify(corrections).createForCause(12L, "Improve process", "Document the revised procedure")
@@ -115,7 +115,7 @@ class CorrectionControllerTest {
             UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CorrectionController(corrections, users, causes)
+            CorrectionController(corrections, users, causes, CaseEventStream())
                 .addCorrection(12L, "Improve process", "Document the revised procedure")
         }
 
@@ -133,7 +133,7 @@ class CorrectionControllerTest {
         SecurityContextHolder.clearContext()
         val model = ExtendedModelMap()
 
-        val view = CorrectionController(corrections, users, causes).getCorrections(12L, model)
+        val view = CorrectionController(corrections, users, causes, CaseEventStream()).getCorrections(12L, model)
 
         assertEquals("CorrectionController/getCorrections", view)
         assertEquals(false, model.getAttribute("canLikeCorrections"))
@@ -152,7 +152,7 @@ class CorrectionControllerTest {
             UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CorrectionController(corrections, users, causes).getCorrections(12L, ExtendedModelMap())
+            CorrectionController(corrections, users, causes, CaseEventStream()).getCorrections(12L, ExtendedModelMap())
         }
 
         assertEquals(403, exception.statusCode.value())

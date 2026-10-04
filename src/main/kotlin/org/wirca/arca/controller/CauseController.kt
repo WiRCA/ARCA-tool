@@ -16,6 +16,7 @@ import org.wirca.arca.user.UserRepository
 class CauseController(
     private val causeRepository: CauseRepository,
     private val userRepository: UserRepository,
+    private val eventStream: CaseEventStream,
 ) {
     @PostMapping("/CauseController/addCause")
     @ResponseBody
@@ -41,7 +42,22 @@ class CauseController(
         if (trimmedName.isEmpty() || trimmedName.length > 255) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Cause name must be between 1 and 255 characters")
         }
-        causeRepository.createChild(causeId, trimmedName, userId)
+        val childId = causeRepository.createChild(causeId, trimmedName, userId)
+        val child = causeRepository.findEventNode(childId)
+            ?: error("Created cause $childId could not be loaded for its event")
+        eventStream.publish(
+            access.caseId,
+            mapOf(
+                "type" to "addcauseevent",
+                "text" to child.name.escapeForLegacyEvent(),
+                "causeFrom" to causeId.toString(),
+                "causeTo" to child.id.toString(),
+                "creatorId" to child.creatorId?.toString(),
+                "x" to child.x.toString(),
+                "y" to child.y.toString(),
+                "classify" to classify,
+            ),
+        )
     }
 
     @PostMapping("/CauseController/deleteCause")
@@ -63,9 +79,15 @@ class CauseController(
         if (access.isRootCause || (access.creatorId != userId && access.caseOwnerId != userId)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to delete this cause")
         }
+        val cause = causeRepository.findEventNode(causeId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
         if (!causeRepository.deleteCause(causeId, userId)) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Cause could not be deleted")
         }
+        eventStream.publish(
+            access.caseId,
+            mapOf("type" to "deletecauseevent", "text" to cause.name, "causeId" to causeId.toString()),
+        )
     }
 
     @PostMapping("/CauseController/like")
@@ -98,6 +120,10 @@ class CauseController(
         if (causeRepository.updateCoordinates(causeId, x, y) != 1) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
         }
+        eventStream.publish(
+            access.caseId,
+            mapOf("type" to "nodemovedevent", "causeId" to causeId.toString(), "x" to x.toString(), "y" to y.toString()),
+        )
     }
 
     private fun updateLike(causeId: Long, add: Boolean): CauseLikeState {
@@ -116,19 +142,27 @@ class CauseController(
         }
         val state = causeRepository.findLikeState(causeId, userId, access.caseOwnerId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
+        var changed = false
         if (add) {
             if (!state.isOwner && state.hasLiked) {
                 throw ResponseStatusException(HttpStatus.FORBIDDEN, "Cause is already liked")
             }
-            causeRepository.addLike(causeId, userId, allowDuplicate = state.isOwner)
+            changed = causeRepository.addLike(causeId, userId, allowDuplicate = state.isOwner) == 1
         } else {
             if (state.count == 0 || (!state.isOwner && !state.hasLiked)) {
                 throw ResponseStatusException(HttpStatus.FORBIDDEN, "User has not liked this cause")
             }
-            causeRepository.removeLike(causeId, userId)
+            changed = causeRepository.removeLike(causeId, userId) == 1
         }
-        return causeRepository.findLikeState(causeId, userId, access.caseOwnerId)
+        val updatedState = causeRepository.findLikeState(causeId, userId, access.caseOwnerId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
+        if (changed) {
+            eventStream.publish(
+                access.caseId,
+                mapOf("type" to "amountOfLikesEvent", "causeId" to causeId.toString(), "amountOfLikes" to updatedState.count.toString()),
+            )
+        }
+        return updatedState
     }
 
     @PostMapping("/causes/{causeId}/rename")
@@ -157,6 +191,13 @@ class CauseController(
         if (causeRepository.rename(causeId, trimmedName, userId) != 1) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Cause could not be renamed")
         }
+        eventStream.publish(
+            access.caseId,
+            mapOf("type" to "causeRenameEvent", "causeId" to causeId.toString(), "newName" to trimmedName.escapeForLegacyEvent()),
+        )
         return true
     }
+
+    private fun String.escapeForLegacyEvent(): String =
+        replace("&", "&amp;").replace(">", "&gt;").replace("<", "&lt;")
 }

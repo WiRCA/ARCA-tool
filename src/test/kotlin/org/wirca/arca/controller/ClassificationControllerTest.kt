@@ -12,7 +12,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.ClassificationCaseAccess
+import org.wirca.arca.rca.Classification
 import org.wirca.arca.rca.ClassificationRepository
+import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import java.util.Optional
@@ -29,12 +31,14 @@ class ClassificationControllerTest {
         val users = mock(UserRepository::class.java)
         val owner = setOwnerSession(classifications, users)
         `when`(classifications.create(3L, 10L, 1, "Process", "P", "Explanation")).thenReturn(25L)
+        val events = CaseEventStream()
 
-        val response = ClassificationController(classifications, users)
+        val response = ClassificationController(classifications, users, events)
             .createClassification(3L, 1, "Process", "P", "Explanation")
 
         assertEquals(mapOf("success" to true, "id" to 25L), response)
         verify(classifications).create(3L, owner.id!!, 1, "Process", "P", "Explanation")
+        assertEquals("addclassificationevent", events.awaitEvents(3L, 0L, 0L).single().data["type"])
     }
 
     @Test
@@ -48,7 +52,7 @@ class ClassificationControllerTest {
             UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            ClassificationController(classifications, users)
+            ClassificationController(classifications, users, CaseEventStream())
                 .createClassification(3L, 1, "Process", "P", "Explanation")
         }
 
@@ -64,7 +68,7 @@ class ClassificationControllerTest {
 
         assertEquals(
             mapOf("success" to true),
-            ClassificationController(classifications, users)
+            ClassificationController(classifications, users, CaseEventStream())
                 .editClassification(3L, 25L, 2, "Location", "L", "Explanation"),
         )
 
@@ -76,11 +80,22 @@ class ClassificationControllerTest {
         val classifications = mock(ClassificationRepository::class.java)
         val users = mock(UserRepository::class.java)
         setOwnerSession(classifications, users)
+        `when`(classifications.findById(25L)).thenReturn(
+            Classification(
+                id = 25L,
+                name = "Used",
+                explanation = "",
+                abbreviation = "",
+                rcaCase = RcaCase(id = 3L, caseName = "Case"),
+                creatorId = 10L,
+                classificationDimension = 1,
+            ),
+        )
         `when`(classifications.delete(3L, 25L)).thenThrow(DataIntegrityViolationException("referenced"))
 
         assertEquals(
             mapOf("error" to "The classification is in use."),
-            ClassificationController(classifications, users).removeClassification(3L, 25L),
+            ClassificationController(classifications, users, CaseEventStream()).removeClassification(3L, 25L),
         )
     }
 

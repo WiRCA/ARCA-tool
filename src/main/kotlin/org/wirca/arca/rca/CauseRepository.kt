@@ -24,6 +24,14 @@ data class CauseLikeState(
     val isOwner: Boolean,
 )
 
+data class CauseEventNode(
+    val id: Long,
+    val name: String,
+    val creatorId: Long?,
+    val x: Int,
+    val y: Int,
+)
+
 @Repository
 class CauseRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
@@ -151,6 +159,22 @@ class CauseRepository(
                 isRootCause = rs.getBoolean("isRootCause"),
             )
         }.firstOrNull()
+
+    fun findEventNode(causeId: Long): CauseEventNode? =
+        jdbcTemplate.query(
+            "SELECT id, name, creatorId, xCoordinate, yCoordinate FROM cause WHERE id = ?",
+            { rs, _ ->
+                val creatorId = rs.getLong("creatorId").let { if (rs.wasNull()) null else it }
+                CauseEventNode(
+                    id = rs.getLong("id"),
+                    name = rs.getString("name") ?: "",
+                    creatorId = creatorId,
+                    x = rs.getInt("xCoordinate"),
+                    y = rs.getInt("yCoordinate"),
+                )
+            },
+            causeId,
+        ).firstOrNull()
 
     fun rename(causeId: Long, name: String, userId: Long): Int =
         jdbcTemplate.update(

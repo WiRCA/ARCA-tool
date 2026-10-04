@@ -15,6 +15,7 @@ import org.wirca.arca.user.UserRepository
 class ClassificationController(
     private val classificationRepository: ClassificationRepository,
     private val userRepository: UserRepository,
+    private val eventStream: CaseEventStream,
 ) {
     @GetMapping("/ClassificationController/createClassification")
     @ResponseBody
@@ -34,6 +35,17 @@ class ClassificationController(
         }
         val id = classificationRepository.create(rcaCaseId, userId, type, name, abbreviation, explanation)
             ?: return error("Invalid RCA case")
+        eventStream.publish(
+            rcaCaseId,
+            mapOf(
+                "type" to "addclassificationevent",
+                "id" to id,
+                "name" to name,
+                "dimension" to type,
+                "abbreviation" to abbreviation,
+                "explanation" to explanation,
+            ),
+        )
         return mapOf("success" to true, "id" to id)
     }
 
@@ -57,6 +69,17 @@ class ClassificationController(
         if (classificationRepository.update(rcaCaseId, classificationId, type, name, abbreviation, explanation) != 1) {
             return error("Invalid classification ID")
         }
+        eventStream.publish(
+            rcaCaseId,
+            mapOf(
+                "type" to "editclassificationevent",
+                "id" to classificationId,
+                "name" to name,
+                "dimension" to type,
+                "abbreviation" to abbreviation,
+                "explanation" to explanation,
+            ),
+        )
         return mapOf("success" to true)
     }
 
@@ -67,10 +90,22 @@ class ClassificationController(
         @RequestParam classificationId: Long,
     ): Map<String, Any> {
         requireCaseOwner(rcaCaseId)
+        val classification = classificationRepository.findById(classificationId)
+        if (classification?.rcaCase?.id != rcaCaseId) {
+            return error("Invalid classification ID")
+        }
         return try {
             if (classificationRepository.delete(rcaCaseId, classificationId) != 1) {
                 error("Invalid classification ID")
             } else {
+                eventStream.publish(
+                    rcaCaseId,
+                    mapOf(
+                        "type" to "removeclassificationevent",
+                        "id" to classificationId,
+                        "dimension" to classification.classificationDimension,
+                    ),
+                )
                 mapOf("success" to true)
             }
         } catch (_: DataIntegrityViolationException) {

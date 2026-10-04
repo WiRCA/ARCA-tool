@@ -21,6 +21,7 @@ class CorrectionController(
     private val correctionRepository: CorrectionRepository,
     private val userRepository: UserRepository,
     private val causeRepository: CauseRepository,
+    private val eventStream: CaseEventStream,
 ) {
     @GetMapping("/CauseController/getCorrections")
     fun getCorrections(@RequestParam causeId: Long, model: Model): String {
@@ -56,6 +57,10 @@ class CorrectionController(
         if (correctionRepository.createForCause(causeId, name, description) == null) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
         }
+        eventStream.publish(
+            access.caseId,
+            mapOf("type" to "addcorrectionevent", "correctionTo" to causeId.toString(), "name" to name, "description" to description),
+        )
     }
 
     @PostMapping("/corrections/{correctionId}/like")

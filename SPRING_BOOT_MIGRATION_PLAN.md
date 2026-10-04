@@ -49,6 +49,8 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] Legacy graph corrective-action retrieval now renders escaped modal HTML with per-user like state.
 - [x] Legacy graph cause-classification replacement now parses classification pairs, validates same-case ownership, and atomically updates join-table membership.
 - [x] Case-level classification create/edit/remove routes now preserve owner-only authorization, legacy parameter/JSON contracts, and in-use deletion errors.
+- [x] Legacy case event polling path now provides bounded long polling with case-scoped sequence IDs and compatible `{id,data:{type,...}}` event envelopes.
+- [x] Cause create/delete/rename/like/move, relation add/delete, correction create, cause classification replacement, and classification CRUD publish the corresponding legacy event types.
 - [x] Legacy graph cause creation now persists the child, parent relation, initial status, and radial layout coordinates.
 - [x] Legacy graph cause deletion enforces root/owner/creator rules and removes owned dependent rows transactionally.
 - [x] Legacy `nodeMoved` persistence now updates cause coordinates after public/private case access checks.
@@ -69,13 +71,11 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [ ] Share-management AJAX UI remains deferred because its retained JavaScript has no corresponding legacy controller action in the checked-in Play application.
 - [ ] `RcaCaseRepository` has focused schema-backed coverage for its current methods; broader parity coverage is still needed as additional RCA behavior is migrated.
 - [ ] Route and template parity is complete for the initial flows plus classification-table and dimension-diagram route shells; browser-level parity remains to be verified.
-- [ ] Remaining legacy case-controller routes, including live event polling and RCA graph mutations, still need Spring replacements.
-- [ ] Correction deletion and live graph event publication remain incomplete.
-- [ ] Case-level classification updates persist, but add/edit/remove event publication and full browser verification remain outstanding.
-- [ ] Cause creation persists the `classify` request for compatibility only at the route boundary; the follow-up classification prompt depends on future live event/client wiring.
-- [ ] RCA graph-side AJAX client integration and event-stream updates remain incomplete.
-- [ ] Cause/correction like and relation actions currently persist and return legacy state but do not publish live graph events.
-- [ ] The migrated `nodeMoved` route preserves persistence and access behavior but does not yet publish a live graph event; legacy JavaScript/CSRF integration requires browser verification.
+- [ ] Correction deletion and any remaining legacy graph mutations still need Spring replacements.
+- [ ] Browser-level verification of event delivery and the interactive RCA graph remains outstanding.
+- [ ] Cause creation publishes the `classify` flag; automatically displaying the classification prompt depends on restoring the interactive graph client.
+- [ ] Event history is in-memory and process-local with a bounded 200-event window; cross-instance distribution and durable replay are not implemented.
+- [ ] Browser-level integration remains outstanding; the active Spring case template is still a case-details page rather than the legacy interactive graph.
 - [ ] The legacy Play application remains in the repository as a reference and has not been retired.
 
 ### Skipped or deferred

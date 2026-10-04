@@ -16,6 +16,7 @@ class CauseClassificationController(
     private val causeRepository: CauseRepository,
     private val classificationPairRepository: ClassificationPairRepository,
     private val userRepository: UserRepository,
+    private val eventStream: CaseEventStream,
 ) {
     @GetMapping("/CauseController/setClassifications")
     @ResponseBody
@@ -44,6 +45,12 @@ class CauseClassificationController(
         } catch (exception: IllegalArgumentException) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, exception.message)
         }
+        val classifications = classificationPairRepository.findByCauseId(causeId)
+            .map { listOf(it.parent.id, it.child.id) }
+        eventStream.publish(
+            access.caseId,
+            mapOf("type" to "causeclassificationevent", "causeId" to causeId, "classifications" to classifications),
+        )
         return mapOf("success" to true)
     }
 
