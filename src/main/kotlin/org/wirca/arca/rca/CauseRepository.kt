@@ -4,7 +4,11 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 data class CauseAccess(
     val caseId: Long,
@@ -47,6 +51,52 @@ class CauseRepository(
         val id = keyHolder.key?.toLong()
             ?: error("Creating root cause returned no generated id for RCA case $rcaCaseId")
         return Cause(id = id, name = name, creatorId = creatorId, updated = updated)
+    }
+
+    @Transactional(transactionManager = "mainDbTransactionManager")
+    fun createChild(parentCauseId: Long, name: String, creatorId: Long): Long {
+        val parent = jdbcTemplate.query(
+            """
+                SELECT rcaCaseId,
+                    (SELECT COUNT(*) FROM relation WHERE causeTo = cause.id) AS childCount
+                FROM cause
+                WHERE id = ?
+            """.trimIndent(),
+            { rs, _ -> rs.getLong("rcaCaseId") to rs.getInt("childCount") },
+            parentCauseId,
+        ).firstOrNull() ?: throw NoSuchElementException("Parent cause $parentCauseId does not exist")
+
+        val childCountAfterInsert = parent.second + 1
+        val angle = childCountAfterInsert * PI * 0.25
+        val x = Math.round(150.0 * cos(angle)).toInt()
+        val y = Math.round(150.0 * sin(angle)).toInt()
+        val updated = LocalDateTime.now()
+        val keyHolder = GeneratedKeyHolder()
+        jdbcTemplate.update({ connection ->
+            connection.prepareStatement(
+                """
+                    INSERT INTO cause (name, creatorId, rcaCaseId, updated, statusValue, xCoordinate, yCoordinate)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                """.trimIndent(),
+                arrayOf("id"),
+            ).apply {
+                setString(1, name)
+                setLong(2, creatorId)
+                setLong(3, parent.first)
+                setObject(4, updated)
+                setInt(5, StatusOfCause.DETECTED.value)
+                setInt(6, x)
+                setInt(7, y)
+            }
+        }, keyHolder)
+        val childId = keyHolder.key?.toLong()
+            ?: error("Creating child cause under $parentCauseId returned no generated id")
+        jdbcTemplate.update(
+            "INSERT INTO relation (causeFrom, causeTo) VALUES (?, ?)",
+            childId,
+            parentCauseId,
+        )
+        return childId
     }
 
     fun findAccess(causeId: Long): CauseAccess? =

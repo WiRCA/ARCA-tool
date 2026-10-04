@@ -17,6 +17,33 @@ class CauseController(
     private val causeRepository: CauseRepository,
     private val userRepository: UserRepository,
 ) {
+    @PostMapping("/CauseController/addCause")
+    @ResponseBody
+    fun addCause(
+        @RequestParam causeId: Long,
+        @RequestParam name: String,
+        @RequestParam(required = false, defaultValue = "false") classify: Boolean,
+    ) {
+        val authentication = SecurityContextHolder.getContext().authentication
+        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authentication required")
+        }
+        val user = userRepository.findByEmail(authentication.name).orElse(null)
+            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user not found")
+        val userId = user.id
+            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user has no id")
+        val access = causeRepository.findAccess(causeId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
+        if (!access.isCasePublic && access.caseOwnerId != userId && access.caseId !in user.caseIds) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        }
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty() || trimmedName.length > 255) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Cause name must be between 1 and 255 characters")
+        }
+        causeRepository.createChild(causeId, trimmedName, userId)
+    }
+
     @PostMapping("/CauseController/like")
     @ResponseBody
     fun like(@RequestParam causeId: Long): CauseLikeState = updateLike(causeId, add = true)

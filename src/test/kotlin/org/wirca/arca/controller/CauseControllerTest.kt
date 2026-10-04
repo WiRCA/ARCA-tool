@@ -46,6 +46,44 @@ class CauseControllerTest {
     }
 
     @Test
+    fun `case member can create cause through legacy request parameters`() {
+        val repository = mock(CauseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val user = User(
+            id = 7L,
+            email = "creator@example.com",
+            name = "Creator",
+            password = "hash",
+            caseIds = sortedSetOf(3L),
+        )
+        `when`(users.findByEmail(user.email)).thenReturn(Optional.of(user))
+        `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 10L, false))
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(user.email, null, emptyList())
+
+        CauseController(repository, users).addCause(12L, " New cause ", classify = true)
+
+        verify(repository).createChild(12L, "New cause", 7L)
+    }
+
+    @Test
+    fun `cannot create cause in inaccessible private case`() {
+        val repository = mock(CauseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val visitor = User(id = 8L, email = "visitor@example.com", name = "Visitor", password = "hash")
+        `when`(users.findByEmail(visitor.email)).thenReturn(Optional.of(visitor))
+        `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 10L, false))
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
+
+        val exception = assertThrows<ResponseStatusException> {
+            CauseController(repository, users).addCause(12L, "New cause", classify = false)
+        }
+
+        assertEquals(403, exception.statusCode.value())
+    }
+
+    @Test
     fun `public case coordinates can be updated without login`() {
         val repository = mock(CauseRepository::class.java)
         val users = mock(UserRepository::class.java)

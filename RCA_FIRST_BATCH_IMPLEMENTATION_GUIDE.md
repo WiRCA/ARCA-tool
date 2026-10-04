@@ -41,11 +41,12 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - Cause coordinates can now be persisted through the legacy `/CauseController/nodeMoved` AJAX path after validating case access. The legacy behavior allows updates to public cases without login; live event publication and browser/CSRF integration are still outstanding.
 - The legacy `/CauseController/addRelation` and `/CauseController/deleteRelation` AJAX actions now persist directed relations through `RelationRepository`. They preserve request parameter names, allow public-case operations, require access to private cases, reject self/cross-case relations, and delete one matching directed relation at a time.
 - The legacy `/CauseController/addCorrection` action now inserts the correction with its cause, required name/description, and default `IDEA` status, after checking access to the owning case.
+- The legacy `/CauseController/addCause` action now creates a child cause and directed child-to-parent relation atomically in `maindb`, initializes its legacy status/timestamp, and calculates the radial layout coordinates from the parent's child count. The legacy `classify` request parameter remains accepted; automatically opening the classification prompt depends on event-stream/client migration.
 - Retained `user-index.js` references share-management AJAX endpoints that are not present in the legacy controller sources, so no undocumented replacement endpoint has been introduced.
 
 ### Remaining first-batch work
 
-- Graph write parity remains open for cause creation/deletion, correction retrieval/deletion, classification updates, and live event publication for relations, likes, and other graph mutations.
+- Graph write parity remains open for cause deletion, correction retrieval/deletion, classification updates, and live event publication for cause creation, relations, likes, and other graph mutations.
 - Validate the current ordering behavior through browser-level classification-table and dimension-diagram UI flows, and verify migrated endpoints against the active browser scripts.
 - Finish field/nullability parity review for remaining entities and all schema migrations.
 
