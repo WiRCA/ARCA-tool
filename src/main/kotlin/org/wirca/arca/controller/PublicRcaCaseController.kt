@@ -6,12 +6,14 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.web.csrf.CsrfToken
 import org.springframework.context.MessageSource
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.server.ResponseStatusException
+import jakarta.servlet.http.HttpServletRequest
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseGraphBootstrapService
 import org.wirca.arca.rca.RcaCaseRepository
@@ -28,7 +30,7 @@ class PublicRcaCaseController(
 ) {
 
     @GetMapping("/{urlHash}")
-    fun show(@PathVariable urlHash: String, model: Model): String {
+    fun show(@PathVariable urlHash: String, model: Model, request: HttpServletRequest): String {
         val rcaCase = repository.getRcaCase(urlHash)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
 
@@ -48,6 +50,10 @@ class PublicRcaCaseController(
         val authenticatedUserId = caseUser?.id.takeIf {
             authentication != null && authentication.isAuthenticated && authentication.name != "anonymousUser"
         }
+        model.addAttribute("canInteractWithGraph", authenticatedUserId != null)
+        val csrfToken = (request.getAttribute("_csrf") ?: request.getAttribute(CsrfToken::class.java.name)) as? CsrfToken
+        model.addAttribute("csrfToken", csrfToken?.token)
+        model.addAttribute("csrfHeaderName", csrfToken?.headerName ?: "X-CSRF-TOKEN")
         model.addAttribute(
             "graphBootstrap",
             graphBootstrapService.build(

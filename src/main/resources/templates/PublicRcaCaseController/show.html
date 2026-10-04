@@ -43,11 +43,36 @@
         .arca-graph-status {
             margin: 0 0 0.5rem;
         }
+
+        .arca-graph-interactions {
+            margin-top: 1rem;
+        }
+
+        .arca-graph-interactions form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 0.5rem;
+            margin: 0.75rem 0;
+        }
+
+        .arca-graph-interactions label {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .arca-graph-mutation-status {
+            min-height: 1.5em;
+        }
     </style>
 </th:block>
 <th:block id="case-graph-scripts">
+    <meta name="csrf-token" th:content="${csrfToken}">
+    <meta name="csrf-header" th:content="${csrfHeaderName}">
     <script th:inline="javascript">
         window.arcaGraphBootstrap = /*[[${graphBootstrap.graphJson}]]*/ [];
+        window.arcaGraphCanInteract = /*[[${canInteractWithGraph}]]*/ false;
     </script>
     <script th:src="@{/javascripts/smalljit.js}" type="text/javascript"></script>
     <script th:src="@{/javascripts/commonvisualization.js}" type="text/javascript"></script>
@@ -62,7 +87,49 @@
             The graph is loading. Cause names are also listed below.
         </p>
         <div id="arca-cause-graph-canvas" class="arca-graph-canvas"
-             role="img" aria-label="Read-only visualization of causes in this case"></div>
+             role="img"
+             th:attr="aria-label=${canInteractWithGraph ? 'Interactive visualization of causes in this case' : 'Read-only visualization of causes in this case'}"></div>
+        <div class="arca-graph-interactions" th:if="${canInteractWithGraph}" aria-labelledby="graph-interactions-heading">
+            <h4 id="graph-interactions-heading">Cause graph actions</h4>
+            <p id="arca-graph-mutation-status" class="arca-graph-mutation-status" role="status" aria-live="polite"></p>
+
+            <form id="arca-add-cause-form">
+                <label for="arca-add-parent">Parent cause</label>
+                <select id="arca-add-parent" name="causeId" required></select>
+                <label for="arca-add-name">New cause name</label>
+                <input id="arca-add-name" name="name" type="text" maxlength="255" required>
+                <button type="submit">Add cause</button>
+            </form>
+
+            <form id="arca-rename-cause-form">
+                <label for="arca-selected-cause">Selected cause</label>
+                <select id="arca-selected-cause" name="causeId" required></select>
+                <p id="arca-selected-cause-summary" aria-live="polite">Choose a cause to see its likes.</p>
+                <label for="arca-rename-name">New name</label>
+                <input id="arca-rename-name" name="name" type="text" maxlength="255" required>
+                <button type="submit">Rename cause</button>
+                <button id="arca-delete-cause" type="button">Delete cause</button>
+                <button id="arca-like-cause" type="button">Like</button>
+                <button id="arca-dislike-cause" type="button">Dislike</button>
+            </form>
+
+            <form id="arca-add-relation-form">
+                <label for="arca-relation-from">Relation from</label>
+                <select id="arca-relation-from" name="fromId" required></select>
+                <label for="arca-relation-to">Relation to</label>
+                <select id="arca-relation-to" name="toID" required></select>
+                <button type="submit">Create relation</button>
+            </form>
+
+            <form id="arca-delete-relation-form">
+                <label for="arca-existing-relation">Existing relation</label>
+                <select id="arca-existing-relation" required></select>
+                <button type="submit">Delete relation</button>
+            </form>
+        </div>
+        <div th:unless="${canInteractWithGraph}">
+            <p>Sign in to use cause graph actions.</p>
+        </div>
         <h4>Causes</h4>
         <ul class="arca-cause-list" th:if="${!#lists.isEmpty(graphBootstrap.graphJson)}">
             <li th:each="cause : ${graphBootstrap.graphJson}" th:text="${cause.name}">Cause name</li>
