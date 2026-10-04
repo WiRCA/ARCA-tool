@@ -75,8 +75,22 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [ ] Browser-level verification of event delivery and the interactive RCA graph remains outstanding.
 - [ ] Cause creation publishes the `classify` flag; automatically displaying the classification prompt depends on restoring the interactive graph client.
 - [ ] Event history is in-memory and process-local with a bounded 200-event window; cross-instance distribution and durable replay are not implemented.
-- [ ] Browser-level integration remains outstanding; the active Spring case template is still a case-details page rather than the legacy interactive graph.
+- [ ] Graph-bootstrap data is not yet connected to the Spring case view; the active Spring case template is still a case-details page rather than the legacy interactive graph.
+- [ ] A typed graph-bootstrap projection builder is implemented and tested, including unused case classifications, but it is not yet wired to the case controller/template.
 - [ ] The legacy Play application remains in the repository as a reference and has not been retired.
+
+### Remaining migration execution plan (2026-10-04)
+
+The current Spring feature set is substantially implemented, but whole-application completion cannot be estimated reliably until route parity is inventoried. Execute the remaining work in dependency order, keeping each feature slice independently testable:
+
+1. **Close the route inventory.** The first pass found most explicit case, monitoring, registration, and RCA actions represented, but not full parity: Google sign-in (`POST /googleplus`) is absent; registration no longer generates the legacy tutorial case or auto-logs in; and several replacements use new action URLs rather than the Play catch-all URLs. Decide whether to restore, alias, or explicitly retire each behavior/path, then attach an acceptance test. `DimensionDiagramController.nameEdge` is not counted as a gap because the checked-in UI itself reports it unimplemented.
+2. **Restore the RCA graph bootstrap.** A typed, deterministic projection builder is now in place; wire it to the case controller using all case classifications from `maindb`, add the snapshot to the public/private case page, and migrate the legacy graph shell/assets without changing existing case access or CSV routes. Verify root/child/relation direction, classifications (including unused ones), likes, corrections, and safe text rendering. This is the prerequisite for browser event integration.
+3. **Wire graph interactions and live updates.** Connect the existing graph client to Spring-compatible URLs and the event poll endpoint. Verify every event type against its handler, authorization behavior for public/private cases, request methods/CSRF behavior, cursor initialization, reconnect and stale-cursor behavior, and edits by a second browser session. Add only mutations that exist in the legacy contract; correction deletion is not assumed to exist.
+4. **Finish discovered route/controller parity.** Decide the fate of Google sign-in, tutorial-case generation and registration auto-login; resolve legacy action URL compatibility; then migrate or explicitly defer the remaining concrete behavior with controller and repository tests. Preserve the separate `maindb`/`userdb` boundaries. Unsupported share-management JavaScript and actions proven unimplemented remain deferred unless product scope changes.
+5. **Complete schema/entity parity.** Compare every migrated model and repository query with production and test migrations and legacy Java behavior. Reconcile remaining nullability, ordering, and fixtures, and cover each persistence operation against the test database.
+6. **Run end-to-end acceptance and deployment readiness.** Exercise public/private access and the major user journeys with seeded PostgreSQL data; verify the legacy graph, classifications, dimensions, monitoring, CSV, and event behavior in a browser. Before multi-instance deployment, replace or explicitly accept the process-local event-stream limitation; document restart, retention, and cross-database failure/compensation policy.
+
+**Completion gate:** all in-scope legacy routes are migrated or explicitly deferred with rationale; active user-facing flows pass focused integration/browser tests; production/test schemas remain aligned; known operational limitations have explicit deployment decisions. Keep per-slice verification and commits, and do not claim percentage completion until route inventory establishes the remaining denominator.
 
 ### Skipped or deferred
 

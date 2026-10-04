@@ -52,9 +52,12 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 
 ### Remaining first-batch work
 
-- Graph write parity remains open for correction deletion and graph browser integration. Event transport exists but remains process-local and bounded.
+- The graph browser page/bootstrap is not yet migrated, so the event transport is not yet connected to the interactive UI. The current checked-in legacy routes/actions do not show a correction-deletion endpoint; do not add one unless the route inventory establishes a contract.
+- Initial route parity review found no graph bootstrap on the Spring case page, no Google sign-in mapping, and registration differences for tutorial-case generation/auto-login; several replacement actions also use new paths. These require an explicit migrate/alias/defer decision in the overall roadmap.
+- A typed, deterministic graph-bootstrap projection builder and focused tests now cover node/adjacency, classification-pair, like, correction, and cursor data. The case view/controller wiring remains the next step; supply all case classifications so unassigned tags remain available to the editor.
 - Validate the current ordering behavior through browser-level classification-table and dimension-diagram UI flows, and verify migrated endpoints against the active browser scripts.
 - Finish field/nullability parity review for remaining entities and all schema migrations.
+- Follow the dependency-ordered “Remaining migration execution plan” in `SPRING_BOOT_MIGRATION_PLAN.md`: route inventory, graph bootstrap, event/client integration, uncovered routes, schema parity, then browser/deployment acceptance.
 
 The next feature slice must be selected from these remaining items or explicitly moved to the controller/view phase; this guide no longer treats the already-completed user/auth work as unplanned code.
 
