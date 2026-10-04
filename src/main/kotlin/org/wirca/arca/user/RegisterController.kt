@@ -71,12 +71,22 @@ class RegisterController(
         request: HttpServletRequest,
         response: HttpServletResponse,
     ): String {
+        if (!adaptRegistrationParameters(form, request)) {
+            model.addAttribute("error", "The registration form contains conflicting or invalid fields.")
+            return "RegisterController/registerUser"
+        }
+
         val trimmedEmail = form.email.trim()
         val trimmedName = form.name.trim()
         val password = form.password
         val passwordConfirmation = form.passwordConfirmation
 
         val invitation = form.invitationId?.let { invitationRepository.findById(it).orElse(null) }
+
+        if (form.invitationId != null && invitation == null) {
+            model.addAttribute("error", "The invitation link is invalid.")
+            return "RegisterController/registerUser"
+        }
 
         if (invitation != null && !matchesInvitationHash(invitation.hash, form.inviteHash)) {
             model.addAttribute("error", "The invitation link is invalid.")
@@ -134,6 +144,48 @@ class RegisterController(
         }
 
         return "redirect:/user"
+    }
+
+    private fun adaptRegistrationParameters(form: UserRegistrationForm, request: HttpServletRequest): Boolean {
+        fun values(name: String): List<String>? =
+            request.getParameterValues(name)?.toList()
+
+        fun oneValue(name: String): String? {
+            val values = values(name) ?: return null
+            if (values.size != 1) {
+                throw IllegalArgumentException("Expected one value for $name")
+            }
+            return values.single()
+        }
+
+        fun compatibleValue(currentName: String, legacyName: String): String? {
+            val current = oneValue(currentName)
+            val legacy = oneValue(legacyName)
+            if (current != null && legacy != null && current != legacy) {
+                throw IllegalArgumentException("Conflicting values for $currentName")
+            }
+            return current ?: legacy
+        }
+
+        return try {
+            compatibleValue("name", "user.name")?.let { form.name = it }
+            compatibleValue("email", "user.email")?.let { form.email = it }
+            compatibleValue("password", "user.password")?.let { form.password = it }
+            compatibleValue("passwordConfirmation", "password2")?.let { form.passwordConfirmation = it }
+
+            oneValue("inviteHash")?.let { form.inviteHash = it }
+            oneValue("invitationId")?.let { raw ->
+                form.invitationId = raw.takeIf(String::isNotBlank)?.toLongOrNull()
+                    ?: if (raw.isBlank()) null else return false
+            }
+            oneValue("rcaCaseId")?.let { raw ->
+                form.rcaCaseId = raw.takeIf(String::isNotBlank)?.toLongOrNull()
+                    ?: if (raw.isBlank()) null else return false
+            }
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
     }
 
     private fun authenticateNewUser(user: User, request: HttpServletRequest, response: HttpServletResponse) {
