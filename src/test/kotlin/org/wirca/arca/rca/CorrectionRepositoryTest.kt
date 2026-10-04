@@ -44,6 +44,7 @@ class CorrectionRepositoryTest {
         assertEquals(CorrectionLikeState(3, true, true), repository.findLikeState(5L, 10L, 10L))
         assertEquals(1, repository.removeLike(5L, 11L))
         assertEquals(0, repository.removeLike(5L, 11L))
-        assertEquals(CorrectionLikeState(2, true, true), repository.findLikeState(5L, 10L, 10L))
+        assertEquals(1, repository.removeLike(5L, 10L))
+        assertEquals(CorrectionLikeState(1, true, true), repository.findLikeState(5L, 10L, 10L))
     }
 }

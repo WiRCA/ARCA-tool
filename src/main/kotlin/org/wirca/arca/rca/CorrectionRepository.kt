@@ -58,7 +58,15 @@ class CorrectionRepository(
 
     fun removeLike(correctionId: Long, userId: Long): Int =
         jdbcTemplate.update(
-            "DELETE FROM correctionlikes WHERE correctionId = ? AND userId = ?",
+            """
+                DELETE FROM correctionlikes
+                WHERE id = (
+                    SELECT id FROM correctionlikes
+                    WHERE correctionId = ? AND userId = ?
+                    ORDER BY id
+                    LIMIT 1
+                )
+            """.trimIndent(),
             correctionId,
             userId,
         )

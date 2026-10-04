@@ -12,6 +12,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CauseAccess
+import org.wirca.arca.rca.CauseLikeState
 import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
@@ -69,6 +70,24 @@ class CauseControllerTest {
         }
 
         assertEquals(403, exception.statusCode.value())
+    }
+
+    @Test
+    fun `case owner may add duplicate cause likes and receives legacy state`() {
+        val repository = mock(CauseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val owner = User(id = 10L, email = "owner@example.com", name = "Owner", password = "hash")
+        `when`(users.findByEmail(owner.email)).thenReturn(Optional.of(owner))
+        `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 7L, false))
+        `when`(repository.findLikeState(12L, 10L, 10L))
+            .thenReturn(CauseLikeState(1, true, true), CauseLikeState(2, true, true))
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(owner.email, null, emptyList())
+
+        val state = CauseController(repository, users).like(12L)
+
+        assertEquals(CauseLikeState(2, true, true), state)
+        verify(repository).addLike(12L, 10L, true)
     }
 
     @Test

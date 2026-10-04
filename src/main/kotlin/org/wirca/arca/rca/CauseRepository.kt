@@ -14,6 +14,12 @@ data class CauseAccess(
     val isRootCause: Boolean,
 )
 
+data class CauseLikeState(
+    val count: Int,
+    val hasLiked: Boolean,
+    val isOwner: Boolean,
+)
+
 @Repository
 class CauseRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
@@ -90,4 +96,54 @@ class CauseRepository(
             y,
             causeId,
         )
+
+    fun addLike(causeId: Long, userId: Long, allowDuplicate: Boolean = false): Int =
+        jdbcTemplate.update(
+            """
+                INSERT INTO causelikes (causeId, userId)
+                SELECT ?, ?
+                WHERE EXISTS (SELECT 1 FROM cause WHERE id = ?)
+                  AND (? = TRUE OR NOT EXISTS (
+                      SELECT 1 FROM causelikes WHERE causeId = ? AND userId = ?
+                  ))
+            """.trimIndent(),
+            causeId,
+            userId,
+            causeId,
+            allowDuplicate,
+            causeId,
+            userId,
+        )
+
+    fun removeLike(causeId: Long, userId: Long): Int =
+        jdbcTemplate.update(
+            """
+                DELETE FROM causelikes
+                WHERE id = (
+                    SELECT id FROM causelikes
+                    WHERE causeId = ? AND userId = ?
+                    ORDER BY id
+                    LIMIT 1
+                )
+            """.trimIndent(),
+            causeId,
+            userId,
+        )
+
+    fun findLikeState(causeId: Long, userId: Long, ownerId: Long): CauseLikeState? =
+        jdbcTemplate.query(
+            """
+                SELECT
+                    (SELECT COUNT(*) FROM causelikes WHERE causeId = ?) AS likeCount,
+                    EXISTS(SELECT 1 FROM causelikes WHERE causeId = ? AND userId = ?) AS hasLiked
+                FROM cause WHERE id = ?
+            """.trimIndent(),
+            arrayOf(causeId, causeId, userId, causeId),
+        ) { rs, _ ->
+            CauseLikeState(
+                count = rs.getInt("likeCount"),
+                hasLiked = rs.getBoolean("hasLiked"),
+                isOwner = userId == ownerId,
+            )
+        }.firstOrNull()
 }

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.rca.CauseLikeState
 import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.user.UserRepository
 
@@ -16,6 +17,14 @@ class CauseController(
     private val causeRepository: CauseRepository,
     private val userRepository: UserRepository,
 ) {
+    @PostMapping("/CauseController/like")
+    @ResponseBody
+    fun like(@RequestParam causeId: Long): CauseLikeState = updateLike(causeId, add = true)
+
+    @PostMapping("/CauseController/dislike")
+    @ResponseBody
+    fun dislike(@RequestParam causeId: Long): CauseLikeState = updateLike(causeId, add = false)
+
     @PostMapping("/CauseController/nodeMoved")
     @ResponseBody
     fun nodeMoved(
@@ -38,6 +47,37 @@ class CauseController(
         if (causeRepository.updateCoordinates(causeId, x, y) != 1) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
         }
+    }
+
+    private fun updateLike(causeId: Long, add: Boolean): CauseLikeState {
+        val authentication = SecurityContextHolder.getContext().authentication
+        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authentication required")
+        }
+        val user = userRepository.findByEmail(authentication.name).orElse(null)
+            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user not found")
+        val userId = user.id
+            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user has no id")
+        val access = causeRepository.findAccess(causeId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
+        if (!access.isCasePublic && access.caseOwnerId != userId && access.caseId !in user.caseIds) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        }
+        val state = causeRepository.findLikeState(causeId, userId, access.caseOwnerId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
+        if (add) {
+            if (!state.isOwner && state.hasLiked) {
+                throw ResponseStatusException(HttpStatus.FORBIDDEN, "Cause is already liked")
+            }
+            causeRepository.addLike(causeId, userId, allowDuplicate = state.isOwner)
+        } else {
+            if (state.count == 0 || (!state.isOwner && !state.hasLiked)) {
+                throw ResponseStatusException(HttpStatus.FORBIDDEN, "User has not liked this cause")
+            }
+            causeRepository.removeLike(causeId, userId)
+        }
+        return causeRepository.findLikeState(causeId, userId, access.caseOwnerId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
     }
 
     @PostMapping("/causes/{causeId}/rename")
