@@ -15,7 +15,7 @@ With Podman on macOS, initialize and start a Podman machine if one is not alread
 ```bash
 podman machine init
 podman machine start
-podman compose -f docker-compose.acceptance.yml up -d
+podman compose -f docker-compose.acceptance.yml up -d --wait
 ```
 
 If the default host port is occupied, set `ARCA_ACCEPTANCE_DB_PORT` before starting Compose and point `ARCA_MAINDB_URL` and `ARCA_USERDB_URL` at that same port when starting Spring.
@@ -29,10 +29,10 @@ The default database password (`arca-acceptance-only`) is for this loopback-only
 Run from the repository root. The acceptance profile defaults to connecting to the Compose service through `localhost:55432`:
 
 ```bash
-SPRING_PROFILES_ACTIVE=acceptance ./gradlew bootRun
+SPRING_PROFILES_ACTIVE=acceptance ./gradlew bootRun --args='--server.address=0.0.0.0'
 ```
 
-The app should be reachable at `http://localhost:8080/`. Playwright MCP (or another browser runner) must be able to reach that URL from its browser environment; if its browser runs remotely or in a separate container, expose/forward the app port through that environment rather than changing the database to a production endpoint.
+The app should be reachable at `http://localhost:8080/`. Binding to `0.0.0.0` lets a browser runner in a separate container reach the host app through the host's forwarded address; only use this on a trusted development machine/network, and configure the browser runner with the correct host URL. This does not expose PostgreSQL beyond loopback. Do not change the databases to a production endpoint.
 
 To override database addresses, usernames, or credentials, set `ARCA_MAINDB_URL`, `ARCA_USERDB_URL`, `ARCA_DB_USERNAME`, and `ARCA_DB_PASSWORD`. Do not put real credentials in the repository.
 
@@ -42,8 +42,10 @@ Stop the acceptance service while keeping its local test data:
 
 ```bash
 docker compose -f docker-compose.acceptance.yml down
+# or
+podman compose -f docker-compose.acceptance.yml down
 ```
 
-To discard and recreate only the acceptance database volume, use `down -v` with this same Compose file. This permanently removes acceptance data; do not run it against the existing `docker-compose.yml` stack or any non-test environment.
+To discard and recreate only the acceptance database volume, use `docker compose -f docker-compose.acceptance.yml down -v` (or `podman compose -f docker-compose.acceptance.yml down -v`). This permanently removes acceptance data; do not run it against the existing `docker-compose.yml` stack or any non-test environment.
 
 The existing `docker-compose.yml` and its `arca_postgres_data` volume are unchanged.

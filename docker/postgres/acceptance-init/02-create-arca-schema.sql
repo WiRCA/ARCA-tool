@@ -1,12 +1,12 @@
-CREATE SEQUENCE rcacase_seq;
-CREATE SEQUENCE cause_seq;
-CREATE SEQUENCE relation_seq;
-CREATE SEQUENCE correction_seq;
-CREATE SEQUENCE correctioncomments_seq;
-CREATE SEQUENCE classification_seq;
-CREATE SEQUENCE classificationpair_seq;
-CREATE SEQUENCE dimension_seq;
-CREATE SEQUENCE comment_seq;
+CREATE SEQUENCE rcacase_seq INCREMENT BY 50;
+CREATE SEQUENCE cause_seq INCREMENT BY 50;
+CREATE SEQUENCE relation_seq INCREMENT BY 50;
+CREATE SEQUENCE correction_seq INCREMENT BY 50;
+CREATE SEQUENCE correctioncomments_seq INCREMENT BY 50;
+CREATE SEQUENCE classification_seq INCREMENT BY 50;
+CREATE SEQUENCE classificationpair_seq INCREMENT BY 50;
+CREATE SEQUENCE dimension_seq INCREMENT BY 50;
+CREATE SEQUENCE comment_seq INCREMENT BY 50;
 
 CREATE TABLE rcacase (
     id BIGINT PRIMARY KEY DEFAULT nextval('rcacase_seq'),
