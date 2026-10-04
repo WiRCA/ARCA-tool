@@ -99,6 +99,40 @@ class CauseRepository(
         return childId
     }
 
+    @Transactional(transactionManager = "mainDbTransactionManager")
+    fun deleteCause(causeId: Long, userId: Long): Boolean {
+        val deletable = jdbcTemplate.query(
+            """
+                SELECT c.id
+                FROM cause c
+                JOIN rcacase r ON r.id = c.rcaCaseId
+                WHERE c.id = ?
+                  AND c.id <> COALESCE(r.problemId, -1)
+                  AND (c.creatorId = ? OR r.ownerId = ?)
+                FOR UPDATE
+            """.trimIndent(),
+            { rs, _ -> rs.getLong("id") },
+            causeId,
+            userId,
+            userId,
+        ).firstOrNull() ?: return false
+
+        jdbcTemplate.update("UPDATE classification SET cause_id = NULL WHERE cause_id = ?", deletable)
+        jdbcTemplate.update("DELETE FROM cause_classificationpair WHERE cause_id = ?", deletable)
+        jdbcTemplate.update("DELETE FROM causelikes WHERE causeId = ?", deletable)
+        jdbcTemplate.update(
+            "DELETE FROM correctioncomments WHERE correctionId IN (SELECT id FROM correction WHERE causeId = ?)",
+            deletable,
+        )
+        jdbcTemplate.update(
+            "DELETE FROM correctionlikes WHERE correctionId IN (SELECT id FROM correction WHERE causeId = ?)",
+            deletable,
+        )
+        jdbcTemplate.update("DELETE FROM correction WHERE causeId = ?", deletable)
+        jdbcTemplate.update("DELETE FROM relation WHERE causeFrom = ? OR causeTo = ?", deletable, deletable)
+        return jdbcTemplate.update("DELETE FROM cause WHERE id = ?", deletable) == 1
+    }
+
     fun findAccess(causeId: Long): CauseAccess? =
         jdbcTemplate.query(
             """

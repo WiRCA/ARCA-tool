@@ -146,6 +146,39 @@ class CauseControllerTest {
     }
 
     @Test
+    fun `cause owner can delete non-root cause`() {
+        val repository = mock(CauseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val owner = User(id = 10L, email = "owner@example.com", name = "Owner", password = "hash")
+        `when`(users.findByEmail(owner.email)).thenReturn(Optional.of(owner))
+        `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 7L, false))
+        `when`(repository.deleteCause(12L, 10L)).thenReturn(true)
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(owner.email, null, emptyList())
+
+        CauseController(repository, users).deleteCause(12L)
+
+        verify(repository).deleteCause(12L, 10L)
+    }
+
+    @Test
+    fun `cause creator cannot delete root cause`() {
+        val repository = mock(CauseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        val creator = User(id = 7L, email = "creator@example.com", name = "Creator", password = "hash")
+        `when`(users.findByEmail(creator.email)).thenReturn(Optional.of(creator))
+        `when`(repository.findAccess(1L)).thenReturn(CauseAccess(3L, 10L, false, 7L, true))
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(creator.email, null, emptyList())
+
+        val exception = assertThrows<ResponseStatusException> {
+            CauseController(repository, users).deleteCause(1L)
+        }
+
+        assertEquals(403, exception.statusCode.value())
+    }
+
+    @Test
     fun `root cause cannot be renamed`() {
         val repository = mock(CauseRepository::class.java)
         val users = mock(UserRepository::class.java)

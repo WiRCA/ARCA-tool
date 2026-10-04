@@ -44,6 +44,30 @@ class CauseController(
         causeRepository.createChild(causeId, trimmedName, userId)
     }
 
+    @PostMapping("/CauseController/deleteCause")
+    @ResponseBody
+    fun deleteCause(@RequestParam causeId: Long) {
+        val authentication = SecurityContextHolder.getContext().authentication
+        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authentication required")
+        }
+        val user = userRepository.findByEmail(authentication.name).orElse(null)
+            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user not found")
+        val userId = user.id
+            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user has no id")
+        val access = causeRepository.findAccess(causeId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
+        if (!access.isCasePublic && access.caseOwnerId != userId && access.caseId !in user.caseIds) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        }
+        if (access.isRootCause || (access.creatorId != userId && access.caseOwnerId != userId)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to delete this cause")
+        }
+        if (!causeRepository.deleteCause(causeId, userId)) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cause could not be deleted")
+        }
+    }
+
     @PostMapping("/CauseController/like")
     @ResponseBody
     fun like(@RequestParam causeId: Long): CauseLikeState = updateLike(causeId, add = true)
