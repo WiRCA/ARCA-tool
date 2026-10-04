@@ -45,6 +45,33 @@ class CauseControllerTest {
     }
 
     @Test
+    fun `public case coordinates can be updated without login`() {
+        val repository = mock(CauseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 7L, false))
+        `when`(repository.updateCoordinates(12L, -25, 80)).thenReturn(1)
+        SecurityContextHolder.clearContext()
+
+        CauseController(repository, users).nodeMoved(12L, -25, 80)
+
+        verify(repository).updateCoordinates(12L, -25, 80)
+    }
+
+    @Test
+    fun `private case coordinates require case access`() {
+        val repository = mock(CauseRepository::class.java)
+        val users = mock(UserRepository::class.java)
+        `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 7L, false))
+        SecurityContextHolder.clearContext()
+
+        val exception = assertThrows<ResponseStatusException> {
+            CauseController(repository, users).nodeMoved(12L, 4, 5)
+        }
+
+        assertEquals(403, exception.statusCode.value())
+    }
+
+    @Test
     fun `cannot rename causes in inaccessible private cases`() {
         val repository = mock(CauseRepository::class.java)
         val users = mock(UserRepository::class.java)

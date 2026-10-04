@@ -37,12 +37,13 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - The `isMultinational` case field now round-trips through both case forms, the creation service, and the case edit/update flow.
 - Root cause creation now supplies `cause.updated` (required by legacy migrations), initial status, and coordinates, and attaches the persisted root to the in-memory case graph.
 - Correction likes now have `maindb` JDBC add/remove operations and authenticated case-access checks. The response preserves the legacy like count, current-user-liked, and case-owner flags; non-owners' likes are idempotent, while case-owner likes retain the legacy duplicate-count behavior. Graph-side JavaScript/event wiring remains future work.
+- Cause coordinates can now be persisted through the legacy `/CauseController/nodeMoved` AJAX path after validating case access. The legacy behavior allows updates to public cases without login; live event publication and browser/CSRF integration are still outstanding.
 - Retained `user-index.js` references share-management AJAX endpoints that are not present in the legacy controller sources, so no undocumented replacement endpoint has been introduced.
 
 ### Remaining first-batch work
 
-- Relation writes and deletes now have a dedicated JDBC repository; relation reads are hydrated by `RcaCaseRepository`.
-- Validate the current ordering behavior through browser-level classification-table and dimension-diagram UI flows, and hydrate correction/comment state when those entities are migrated.
+- Graph write parity remains open for cause/correction creation and deletion, relation creation/deletion endpoint integration, likes, classifications, and corresponding event publication.
+- Validate the current ordering behavior through browser-level classification-table and dimension-diagram UI flows, and verify migrated endpoints against the active browser scripts.
 - Finish field/nullability parity review for remaining entities and all schema migrations.
 
 The next feature slice must be selected from these remaining items or explicitly moved to the controller/view phase; this guide no longer treats the already-completed user/auth work as unplanned code.

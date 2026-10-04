@@ -82,4 +82,12 @@ class CauseRepository(
             userId,
             userId,
         )
+
+    fun updateCoordinates(causeId: Long, x: Int, y: Int): Int =
+        jdbcTemplate.update(
+            "UPDATE cause SET xCoordinate = ?, yCoordinate = ? WHERE id = ?",
+            x,
+            y,
+            causeId,
+        )
 }

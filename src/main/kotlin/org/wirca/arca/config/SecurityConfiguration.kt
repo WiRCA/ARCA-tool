@@ -66,6 +66,7 @@ class SecurityConfiguration {
                     "/contact",
                     "/help",
                     "/monitoring",
+                    "/CauseController/nodeMoved",
                     "/stylesheets/**",
                     "/javascripts/**",
                     "/images/**",

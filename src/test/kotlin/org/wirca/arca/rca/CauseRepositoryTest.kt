@@ -78,4 +78,12 @@ class CauseRepositoryTest {
             jdbcTemplate.queryForObject("SELECT updated FROM cause WHERE id = ?", java.time.LocalDateTime::class.java, created.id),
         )
     }
+
+    @Test
+    fun `coordinates are persisted for an existing cause only`() {
+        assertEquals(1, repository.updateCoordinates(2L, -25, 80))
+        assertEquals(-25, jdbcTemplate.queryForObject("SELECT xCoordinate FROM cause WHERE id = 2", Int::class.java))
+        assertEquals(80, jdbcTemplate.queryForObject("SELECT yCoordinate FROM cause WHERE id = 2", Int::class.java))
+        assertEquals(0, repository.updateCoordinates(999L, 0, 0))
+    }
 }
