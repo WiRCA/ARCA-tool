@@ -42,6 +42,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] Cause rename persistence endpoint with legacy owner/creator/root-node authorization constraints.
 - [x] RCA case multinational flag now round-trips through create, edit, and persistence flows.
 - [x] Root-cause inserts now populate required `updated` and legacy status/coordinate columns; schema-backed tests cover the insert.
+- [x] Correction like/dislike persistence and access checks preserve the legacy response fields (`count`, `hasliked`, `isowner`).
 - [x] `RcaCaseRepository` graph hydration for persisted causes, relations, classification-pair memberships, likes, and root-cause references.
 - [x] Correction and comment Kotlin models plus persisted correction/comment/like hydration.
 - [x] Dedicated JDBC relation create/delete boundary preserving legacy `causeFrom=child` and `causeTo=parent` direction.
@@ -60,6 +61,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [ ] `RcaCaseRepository` has focused schema-backed coverage for its current methods; broader parity coverage is still needed as additional RCA behavior is migrated.
 - [ ] Route and template parity is complete for the initial flows plus classification-table and dimension-diagram route shells; browser-level parity remains to be verified.
 - [ ] Remaining legacy case-controller routes, including live event polling and RCA graph mutations, still need Spring replacements.
+- [ ] RCA graph-side AJAX client integration and event-stream updates remain incomplete.
 - [ ] The legacy Play application remains in the repository as a reference and has not been retired.
 
 ### Skipped or deferred
