@@ -21,10 +21,13 @@ import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CompanySize
 import org.wirca.arca.rca.Cause
 import org.wirca.arca.rca.CauseRepository
+import org.wirca.arca.rca.Classification
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseController
 import org.wirca.arca.rca.RcaCaseCreationService
 import org.wirca.arca.rca.RcaCaseForm
+import org.wirca.arca.rca.RcaCaseGraphBootstrapData
+import org.wirca.arca.rca.RcaCaseGraphBootstrapService
 import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.rca.RcaCaseType
 import org.wirca.arca.user.InvitationRepository
@@ -46,7 +49,10 @@ class PublicRcaCaseControllerTest {
 
         val repository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val controller = PublicRcaCaseController(repository, userRepository, StaticMessageSource())
+        val eventStream = CaseEventStream().apply {
+            publish(10L, mapOf("type" to "changed"))
+        }
+        val controller = publicController(repository, userRepository, eventStream = eventStream)
 
         val publicCase = RcaCase(
             id = 10L,
@@ -61,14 +67,40 @@ class PublicRcaCaseControllerTest {
             isCasePublic = true,
             ownerId = 1L,
         )
+        val root = Cause(id = 20L, name = "Root cause", rcaCase = publicCase)
+        publicCase.problem = root
+        publicCase.causes.add(root)
+        val unusedClassification = Classification(
+            id = 30L,
+            name = "Unused classification",
+            explanation = "Available but not yet assigned",
+            abbreviation = "UC",
+            rcaCase = publicCase,
+            creatorId = 1L,
+            classificationDimension = 2,
+        )
 
         `when`(repository.getRcaCase("public-hash")).thenReturn(publicCase)
+        `when`(repository.getClassificationsByCaseId(10L)).thenReturn(listOf(unusedClassification))
 
         val model: Model = ExtendedModelMap()
         val view = controller.show("public-hash", model)
 
         assertEquals("PublicRcaCaseController/show", view)
         assertEquals(publicCase, model.getAttribute("rcaCase"))
+        assertEquals(false, model.getAttribute("canManageCase"))
+        val graphBootstrap = model.getAttribute("graphBootstrap") as RcaCaseGraphBootstrapData
+        assertEquals(20L, graphBootstrap.rootNodeId)
+        assertEquals("20", graphBootstrap.graphJson.single().id)
+        assertTrue(graphBootstrap.graphJson.single().data.isRootNode)
+        assertEquals(1L, graphBootstrap.lastReceived)
+        assertEquals(30L, graphBootstrap.classifications.getValue("30").id)
+        assertEquals("Unused classification", graphBootstrap.classifications.getValue("30").title)
+        assertEquals(2, graphBootstrap.classifications.getValue("30").dimension)
+        assertEquals("UC", graphBootstrap.classifications.getValue("30").abbreviation)
+        assertEquals("Available but not yet assigned", graphBootstrap.classifications.getValue("30").explanation)
+        assertEquals(null, graphBootstrap.currentUser)
+        verify(repository).getClassificationsByCaseId(10L)
     }
 
     @Test
@@ -92,7 +124,7 @@ class PublicRcaCaseControllerTest {
         )
         `when`(repository.getRcaCase("csv-case")).thenReturn(rcaCase)
 
-        val response = PublicRcaCaseController(repository, mock(UserRepository::class.java), messageSource)
+        val response = publicController(repository, mock(UserRepository::class.java), messageSource)
             .exportCsv("csv-case")
 
         assertEquals(HttpStatus.OK, response.statusCode)
@@ -108,11 +140,8 @@ class PublicRcaCaseControllerTest {
             RcaCase(id = 11L, caseName = "Private", URLHash = "private-hash", ownerId = 2L),
         )
 
-        val response = PublicRcaCaseController(
-            repository,
-            mock(UserRepository::class.java),
-            StaticMessageSource(),
-        ).exportCsv("private-hash")
+        val response = publicController(repository, mock(UserRepository::class.java))
+            .exportCsv("private-hash")
 
         assertEquals(HttpStatus.FOUND, response.statusCode)
         assertEquals("/", response.headers.location?.path)
@@ -124,7 +153,7 @@ class PublicRcaCaseControllerTest {
 
         val repository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val controller = PublicRcaCaseController(repository, userRepository, StaticMessageSource())
+        val controller = publicController(repository, userRepository)
 
         val privateCase = RcaCase(
             id = 11L,
@@ -151,7 +180,7 @@ class PublicRcaCaseControllerTest {
     fun `private RCA case is accessible to the owner`() {
         val repository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val controller = PublicRcaCaseController(repository, userRepository, StaticMessageSource())
+        val controller = publicController(repository, userRepository)
 
         val owner = User(
             id = 2L,
@@ -189,6 +218,11 @@ class PublicRcaCaseControllerTest {
 
         assertEquals("PublicRcaCaseController/show", view)
         assertEquals(privateCase, model.getAttribute("rcaCase"))
+        assertEquals(true, model.getAttribute("canManageCase"))
+        assertEquals(
+            2L,
+            (model.getAttribute("graphBootstrap") as RcaCaseGraphBootstrapData).currentUser,
+        )
     }
 
     @Test
@@ -409,4 +443,17 @@ class PublicRcaCaseControllerTest {
         assertEquals(HttpStatus.UNAUTHORIZED, exception.statusCode)
         SecurityContextHolder.clearContext()
     }
+
+    private fun publicController(
+        repository: RcaCaseRepository,
+        userRepository: UserRepository,
+        messageSource: StaticMessageSource = StaticMessageSource(),
+        eventStream: CaseEventStream = CaseEventStream(),
+    ) = PublicRcaCaseController(
+        repository,
+        userRepository,
+        messageSource,
+        RcaCaseGraphBootstrapService(),
+        eventStream,
+    )
 }
