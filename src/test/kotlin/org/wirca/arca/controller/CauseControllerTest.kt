@@ -16,6 +16,7 @@ import org.wirca.arca.rca.CauseLikeState
 import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
+import tools.jackson.databind.ObjectMapper
 import java.util.Optional
 
 class CauseControllerTest {
@@ -134,6 +135,18 @@ class CauseControllerTest {
 
         assertEquals(CauseLikeState(2, true, true), state)
         verify(repository).addLike(12L, 10L, true)
+    }
+
+    @Test
+    fun `cause like response preserves legacy JSON property names`() {
+        val json = ObjectMapper().writeValueAsString(CauseLikeState(2, true, false))
+        val response = ObjectMapper().readTree(json)
+
+        assertEquals(2, response.get("count").asInt())
+        assertEquals(true, response.get("hasliked").asBoolean())
+        assertEquals(false, response.get("isowner").asBoolean())
+        assertEquals(null, response.get("hasLiked"))
+        assertEquals(null, response.get("isOwner"))
     }
 
     @Test

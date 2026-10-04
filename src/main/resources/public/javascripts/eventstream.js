@@ -225,18 +225,18 @@ function insertClassificationHandler(data) {
     select.each(function (i, e) {
         e = $(e);
         if (e.find('option[value="' + data.id + '"]').length != 0) { return false; }
-        e.append('<option value="' + data.id + '">' + data.name + '</option>');
+        e.append($('<option>').val(data.id).text(data.name));
     });
 
     if (data.dimension == 2) {
         // Add the tag area if it doesn't exist already
         if ($('#addTagArea-' + data.id).length == 0) {
-            $('#tagAreaLeft').append('<div id="addTagArea-' + data.id + '">' + data.name + '</div>');
-            $('#addTagArea-' + data.id).click(addTagArea);
+            $('<div>').attr('id', 'addTagArea-' + data.id).text(data.name)
+                .appendTo('#tagAreaLeft').click(addTagArea);
         }
     } else {
-        $('#tagAreaRight').append('<div id="addTag-' + data.id + '">' + data.name + '</div>');
-        $('#addTag-' + data.id).click(addTag);
+        $('<div>').attr('id', 'addTag-' + data.id).text(data.name)
+            .appendTo('#tagAreaRight').click(addTag);
     }
 }
 

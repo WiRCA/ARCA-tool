@@ -90,8 +90,6 @@ function populateTagEditor() {
  * @param batch whether or not the function is being run in batch mode (ie. while populating the tag editor)
  */
 function addTagArea(e, batch) {
-    // TODO: Test for potential XSS - is this escaped and if it is, where?
-
     // Check if we have a jQuery object or a numeric ID
     var id;
     if (e.hasOwnProperty('target')) {
@@ -102,13 +100,17 @@ function addTagArea(e, batch) {
 
     // Create the tag area for the relevant classification ID
     var name = arca.classifications[id].title;
-    $('#tagAreaMiddle').append(
-        '<div id="tagArea-' + id + '" class="tagAreaSection">' +
-        '<span class="tagAreaTitle">' + name + '</span>' +
-        '<a href="javascript:removeTagArea(' + id + ')" class="removeTagArea">X</a>' +
-        '<input class="childTags" id="childTags-' + id + '" name="childTags-' + id + '" />' +
-        '</div>'
-    );
+    var tagArea = $('<div>').attr('id', 'tagArea-' + id).addClass('tagAreaSection');
+    $('<span>').addClass('tagAreaTitle').text(name).appendTo(tagArea);
+    $('<a>').attr('href', '#').addClass('removeTagArea').text('X')
+        .click(function (event) {
+            event.preventDefault();
+            removeTagArea(id);
+        })
+        .appendTo(tagArea);
+    $('<input>').addClass('childTags').attr('id', 'childTags-' + id)
+        .attr('name', 'childTags-' + id).appendTo(tagArea);
+    $('#tagAreaMiddle').append(tagArea);
     $('#tagArea-' + id).click(selectTagArea);
 
     // Enable tag input on the element
@@ -228,7 +230,8 @@ function updateTagMenu() {
 
     // Append the items to the tag menu
     for (i = 0; i < filtered.length; i++) {
-        $('#tagAreaRight').append('<div id="addTag-' + filtered[i].id + '">' + filtered[i].title + '</div>');
+        $('<div>').attr('id', 'addTag-' + filtered[i].id).text(filtered[i].title)
+            .appendTo('#tagAreaRight');
     }
 
     // Add click handlers to all of them
