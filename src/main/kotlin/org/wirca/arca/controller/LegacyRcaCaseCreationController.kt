@@ -4,10 +4,10 @@ import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.util.MultiValueMap
 import org.wirca.arca.rca.RcaCaseController
-import org.wirca.arca.rca.RcaCaseForm
 
 @Controller
 class LegacyRcaCaseCreationController(
@@ -19,7 +19,7 @@ class LegacyRcaCaseCreationController(
 
     @PostMapping("/CreateRCACase")
     fun create(
-        @ModelAttribute("form") form: RcaCaseForm,
+        @RequestParam parameters: MultiValueMap<String, String>,
         model: Model,
-    ): String = rcaCaseController.createCase(form, model)
+    ): String = rcaCaseController.createCase(LegacyRcaCaseFormAdapter.toForm(parameters), model)
 }

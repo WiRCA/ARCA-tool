@@ -22,7 +22,7 @@ class LegacyRouteCompatibilityTest {
         ).getAnnotation(GetMapping::class.java).value
         val postPath = controller.getMethod(
             "create",
-            org.wirca.arca.rca.RcaCaseForm::class.java,
+            org.springframework.util.MultiValueMap::class.java,
             org.springframework.ui.Model::class.java,
         ).getAnnotation(PostMapping::class.java).value
 
