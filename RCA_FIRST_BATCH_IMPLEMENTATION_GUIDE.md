@@ -32,6 +32,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - `RcaCaseCreationService` now coordinates case creation, initial root-problem creation, case linkage, and creator membership synchronization across the two repositories. The operation intentionally uses ordered explicit writes rather than pretending the two datasource transactions are atomic.
 - Invitation-based registration now transfers all invitation case IDs through `User.addRcaCase`, saves the user, and deletes the invitation inside the `userTransactionManager` transaction. Invalid invitation hashes leave both records untouched.
 - The legacy `/invitation/{invitationId}/{rcaCaseId}/{inviteHash}` email URL is preserved as an alias for the migrated registration form.
+- Legacy GET and POST `/CreateRCACase` routes now delegate to the same Spring controller paths used by the migrated case-creation form.
 - Retained `user-index.js` references share-management AJAX endpoints that are not present in the legacy controller sources, so no undocumented replacement endpoint has been introduced.
 
 ### Remaining first-batch work
