@@ -24,7 +24,10 @@ class RegisterController(
         return "RegisterController/registerUser"
     }
 
-    @GetMapping("/register/{invitationId}/{rcaCaseId}/{inviteHash}")
+    @GetMapping(
+        "/register/{invitationId}/{rcaCaseId}/{inviteHash}",
+        "/invitation/{invitationId}/{rcaCaseId}/{inviteHash}",
+    )
     fun showInviteRegistration(
         @PathVariable invitationId: Long,
         @PathVariable rcaCaseId: Long,

@@ -8,11 +8,29 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.ui.ExtendedModelMap
+import org.springframework.web.bind.annotation.GetMapping
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.Optional
 
 class RegisterInvitationAccessTest {
+    @Test
+    fun `legacy invitation URL remains mapped`() {
+        val mappings = RegisterController::class.java
+            .getMethod(
+                "showInviteRegistration",
+                Long::class.javaPrimitiveType,
+                Long::class.javaPrimitiveType,
+                String::class.java,
+                jakarta.servlet.http.HttpServletRequest::class.java,
+                org.springframework.ui.Model::class.java,
+            )
+            .getAnnotation(GetMapping::class.java)
+            .value
+
+        assertTrue(mappings.contains("/invitation/{invitationId}/{rcaCaseId}/{inviteHash}"))
+    }
+
     @Test
     fun `register transfers invited case access before consuming invitation`() {
         val users = mock(UserRepository::class.java)

@@ -37,6 +37,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] Deterministic cause-relation and classification-pair ordering, with focused graph regression tests.
 - [x] Spring MVC route and initial Thymeleaf view migration for classification table and dimension diagram, including public/private case access checks.
 - [x] Public/private RCA case CSV export at `/{URLHash}/csv`, preserving the legacy semicolon-separated case/cause structure.
+- [x] Legacy invitation URLs at `/invitation/{invitationId}/{rcaCaseId}/{inviteHash}` remain accepted alongside the Spring registration URL.
 - [x] `RcaCaseRepository` graph hydration for persisted causes, relations, classification-pair memberships, likes, and root-cause references.
 - [x] Correction and comment Kotlin models plus persisted correction/comment/like hydration.
 - [x] Dedicated JDBC relation create/delete boundary preserving legacy `causeFrom=child` and `causeTo=parent` direction.
