@@ -75,7 +75,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [ ] `RcaCaseRepository` has focused schema-backed coverage for its current methods; broader parity coverage is still needed as additional RCA behavior is migrated.
 - [ ] Route inventory is complete, but route parity remains open for invited legacy registration POSTs that omit the invitation hash, missing legacy controller actions, and selective catch-all compatibility aliases (see route inventory). Browser-level parity also remains to be verified.
 - [ ] Cause classification and correction editing controls are not yet present in the graph UI; correction deletion is not a checked-in legacy route.
-- [ ] Browser-level verification of event delivery and the interactive RCA graph remains outstanding.
+- [ ] Browser-level verification of event delivery and the interactive RCA graph remains outstanding. A separate local acceptance Compose stack and `acceptance` Spring profile are documented in `ACCEPTANCE_TESTING.md`; actual browser/PostgreSQL acceptance still requires starting the container runtime and using a browser runner that can reach the app.
 - [ ] Cause creation publishes the `classify` flag; the initial interactive client currently passes `classify=false`, and classification editing remains deferred.
 - [ ] Event history is in-memory and process-local with a bounded 200-event window; cross-instance distribution and durable replay are not implemented.
 - [x] The case page renders its typed ForceDirected graph and semantic cause-list fallback with safe text. Authenticated viewers have CSRF-protected cause create/rename/delete, likes, relation create/delete, and non-root drag/move controls; successful mutations reload the page.

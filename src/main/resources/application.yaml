@@ -4,12 +4,12 @@ spring:
 
   datasource:
     maindb:
-      url: jdbc:postgresql://localhost:3306/arca_db
-      username: root
-      password: password
+      url: ${ARCA_MAINDB_URL:jdbc:postgresql://localhost:3306/arca_db}
+      username: ${ARCA_DB_USERNAME:root}
+      password: ${ARCA_DB_PASSWORD:password}
       driverClassName: org.postgresql.Driver
     userdb:
-      url: jdbc:postgresql://localhost:3306/user_db
-      username: root
-      password: password
+      url: ${ARCA_USERDB_URL:jdbc:postgresql://localhost:3306/user_db}
+      username: ${ARCA_DB_USERNAME:root}
+      password: ${ARCA_DB_PASSWORD:password}
       driverClassName: org.postgresql.Driver

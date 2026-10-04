@@ -77,6 +77,8 @@ class PersistenceConfiguration {
                 mapOf(
                     "hibernate.hbm2ddl.auto" to "none",
                     "hibernate.format_sql" to "true",
+                    "hibernate.physical_naming_strategy" to
+                        "org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl",
                 )
             )
         }
@@ -116,6 +118,8 @@ class PersistenceConfiguration {
                 mapOf(
                     "hibernate.hbm2ddl.auto" to "none",
                     "hibernate.format_sql" to "true",
+                    "hibernate.physical_naming_strategy" to
+                        "org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl",
                 )
             )
         }

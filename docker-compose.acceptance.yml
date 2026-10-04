@@ -1,0 +1,21 @@
+services:
+  postgres-acceptance:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: arca_acceptance
+      POSTGRES_PASSWORD: ${ARCA_DB_PASSWORD:-arca-acceptance-only}
+      POSTGRES_DB: arca_db
+    ports:
+      - "127.0.0.1:${ARCA_ACCEPTANCE_DB_PORT:-55432}:5432"
+    volumes:
+      - arca_acceptance_postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/acceptance-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arca_acceptance -d arca_db && pg_isready -U arca_acceptance -d user_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  arca_acceptance_postgres_data:
