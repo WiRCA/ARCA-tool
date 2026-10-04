@@ -160,15 +160,14 @@ class RcaCaseController(
 
         val invitedUser = userRepository.findByEmail(normalizedEmail).orElse(null)
         if (invitedUser != null) {
-            if (!invitedUser.caseIds.contains(rcaCase.id)) {
-                invitedUser.caseIds.add(rcaCase.id!!)
+            if (invitedUser.addRcaCase(rcaCase.id!!)) {
                 userRepository.save(invitedUser)
             }
             redirectAttributes.addFlashAttribute("success", "${normalizedEmail} now has access to this case.")
         } else {
             val invitation = invitationRepository.findByEmail(normalizedEmail)
                 .orElseGet { Invitation(email = normalizedEmail) }
-            invitation.caseIds.add(rcaCase.id!!)
+            invitation.addCase(rcaCase.id!!)
             invitationRepository.save(invitation)
             redirectAttributes.addFlashAttribute("success", "An invitation was created for ${normalizedEmail}.")
         }

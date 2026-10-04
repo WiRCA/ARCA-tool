@@ -2,6 +2,7 @@ package org.wirca.arca.user
 
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Controller
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
@@ -50,6 +51,7 @@ class RegisterController(
     }
 
     @PostMapping("/register")
+    @Transactional(transactionManager = "userTransactionManager")
     fun register(
         @ModelAttribute("form") form: UserRegistrationForm,
         model: Model,
@@ -97,11 +99,13 @@ class RegisterController(
         )
 
         if (invitation != null) {
-            user.caseIds.addAll(invitation.caseIds)
-            invitationRepository.delete(invitation)
+            invitation.caseIds.forEach(user::addRcaCase)
         }
 
         userRepository.save(user)
+        if (invitation != null) {
+            invitationRepository.delete(invitation)
+        }
 
         if (form.rcaCaseId != null && user.caseIds.contains(form.rcaCaseId)) {
             return "redirect:/rcacases/${form.rcaCaseId}"
