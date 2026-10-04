@@ -1,6 +1,7 @@
 package org.wirca.arca.rca
 
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -18,6 +19,9 @@ class SchemaContractTest {
             "cause",
             "relation",
             "causelikes",
+            "correction",
+            "correctionlikes",
+            "correctioncomments",
             "classification",
             "classificationpair",
             "cause_classificationpair",
@@ -35,6 +39,19 @@ class SchemaContractTest {
         assertTrue(production.contains("`causeTo`"))
         assertTrue(test.contains("`causeFrom`"))
         assertTrue(test.contains("`causeTo`"))
+        assertTrue(production.contains("statusValue SMALLINT"))
+        assertTrue(production.contains("xCoordinate INT"))
+        assertTrue(production.contains("yCoordinate INT"))
+        assertTrue(production.contains("`comment` TEXT NOT NULL"))
+        assertTrue(production.contains("`description` TEXT NOT NULL"))
+    }
+
+    @Test
+    fun `production and test RCA migrations differ only by database names`() {
+        assertEquals(
+            normalizeDatabaseNames(migrationText("production")),
+            normalizeDatabaseNames(migrationText("test")),
+        )
     }
 
     @Test
@@ -60,4 +77,11 @@ class SchemaContractTest {
 
     private fun migrationDirectory(environment: String): Path =
         Path.of("db", "migrate", environment)
+
+    private fun normalizeDatabaseNames(text: String): String =
+        text.replace("arcatooluser", "testuser")
+            .replace("wircatestuser", "testuser")
+            .replace("arcatool", "testdb")
+            .replace("wircatest", "testdb")
+            .replace("\r\n", "\n")
 }

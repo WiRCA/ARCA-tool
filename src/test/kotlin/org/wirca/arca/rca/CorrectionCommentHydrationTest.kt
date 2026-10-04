@@ -17,15 +17,15 @@ class CorrectionCommentHydrationTest {
             username = "sa"
             password = ""
         })
-        jdbc.execute("CREATE TABLE rcacase (id BIGINT PRIMARY KEY, URLHash VARCHAR(255), importId BIGINT, problemId BIGINT, ownerId BIGINT, name VARCHAR(255), companyName VARCHAR(255), caseTypeValue INT, companySizeValue INT, isMultinational BOOLEAN, isCasePublic BOOLEAN, caseGoals VARCHAR(255), companyProducts VARCHAR(255), description VARCHAR(255), created TIMESTAMP, updated TIMESTAMP)")
-        jdbc.execute("CREATE TABLE cause (id BIGINT PRIMARY KEY, name VARCHAR(255), creatorId BIGINT, rcaCaseId BIGINT, updated TIMESTAMP, statusValue INT, xCoordinate INT, yCoordinate INT)")
+        jdbc.execute("CREATE TABLE rcacase (id BIGINT PRIMARY KEY, URLHash VARCHAR(255), importId BIGINT, problemId BIGINT, ownerId BIGINT, name VARCHAR(255), companyName VARCHAR(255), caseTypeValue SMALLINT, companySizeValue SMALLINT, isMultinational BOOLEAN, isCasePublic BOOLEAN, caseGoals TEXT NOT NULL, companyProducts TEXT NOT NULL, description TEXT NOT NULL, created TIMESTAMP NOT NULL, updated TIMESTAMP NOT NULL)")
+        jdbc.execute("CREATE TABLE cause (id BIGINT PRIMARY KEY, name VARCHAR(255), creatorId BIGINT, rcaCaseId BIGINT, updated TIMESTAMP, statusValue SMALLINT, xCoordinate INT, yCoordinate INT)")
         jdbc.execute("CREATE TABLE relation (id BIGINT PRIMARY KEY, causeFrom BIGINT, causeTo BIGINT)")
         jdbc.execute("CREATE TABLE causelikes (id BIGINT PRIMARY KEY, causeId BIGINT, userId BIGINT)")
         jdbc.execute("CREATE TABLE classification (id BIGINT PRIMARY KEY, name VARCHAR(255), explanation VARCHAR(255), abbreviation VARCHAR(255), rcaCaseId BIGINT, creatorId BIGINT, updated TIMESTAMP, classificationDimension INT, cause_id BIGINT)")
         jdbc.execute("CREATE TABLE classificationpair (id BIGINT PRIMARY KEY, parent_id BIGINT, child_id BIGINT)")
         jdbc.execute("CREATE TABLE cause_classificationpair (cause_id BIGINT, classifications_id BIGINT)")
-        jdbc.execute("CREATE TABLE correction (id BIGINT PRIMARY KEY, causeId BIGINT NOT NULL, name VARCHAR(255) NOT NULL, description VARCHAR(255) NOT NULL, statusValue INT NOT NULL)")
-        jdbc.execute("CREATE TABLE correctioncomments (id BIGINT PRIMARY KEY, correctionId BIGINT, userId BIGINT, comment VARCHAR(255), tag INT, created TIMESTAMP, updated TIMESTAMP)")
+        jdbc.execute("CREATE TABLE correction (id BIGINT PRIMARY KEY, causeId BIGINT NOT NULL, name VARCHAR(255) NOT NULL, description TEXT NOT NULL, statusValue SMALLINT NOT NULL)")
+        jdbc.execute("CREATE TABLE correctioncomments (id BIGINT PRIMARY KEY, correctionId BIGINT, userId BIGINT, comment TEXT NOT NULL, tag SMALLINT, created TIMESTAMP, updated TIMESTAMP)")
         jdbc.execute("CREATE TABLE correctionlikes (id BIGINT PRIMARY KEY, correctionId BIGINT, userId BIGINT)")
 
         val timestamp = LocalDateTime.of(2026, 9, 19, 17, 0)

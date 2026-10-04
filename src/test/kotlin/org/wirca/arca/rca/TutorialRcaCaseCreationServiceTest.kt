@@ -70,6 +70,21 @@ class TutorialRcaCaseCreationServiceTest {
             8,
             mockingDetails(classifications).invocations.count { it.method.name == "create" },
         )
+        assertEquals(
+            listOf(
+                ClassificationDimensionId.WHERE,
+                ClassificationDimensionId.WHERE,
+                ClassificationDimensionId.WHERE,
+                ClassificationDimensionId.WHAT,
+                ClassificationDimensionId.WHAT,
+                ClassificationDimensionId.WHAT,
+                ClassificationDimensionId.WHAT,
+                ClassificationDimensionId.WHAT,
+            ).map { it.dimensionId },
+            mockingDetails(classifications).invocations
+                .filter { it.method.name == "create" }
+                .map { it.arguments[2] as Int },
+        )
         verify(relations).createByCauseIds(103L, 104L)
         verify(corrections).createForCause(109L, "Tutorial idea 1", "Description for the first idea")
         verify(corrections).createForCause(109L, "Tutorial idea 2", "Description for the second idea")

@@ -23,7 +23,7 @@ class Comment(
     @Column(name = "userId", nullable = false)
     var creatorId: Long,
 
-    @Column(name = "comment", nullable = false)
+    @Column(name = "comment", nullable = false, columnDefinition = "text")
     var comment: String,
 
     @Column(name = "tag", nullable = false)

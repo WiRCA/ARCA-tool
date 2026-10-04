@@ -1,6 +1,7 @@
 package org.wirca.arca.rca
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.springframework.jdbc.core.JdbcTemplate
@@ -47,6 +48,21 @@ class RcaCaseRepositoryTest {
         assertEquals(42L, loaded?.ownerId)
         assertEquals(created, loaded?.created)
         assertEquals(updated, loaded?.updated)
+    }
+
+    @Test
+    fun `save supplies the required created timestamp when bypassing JPA callbacks`() {
+        val jdbcTemplate = testJdbcTemplate()
+        val rcaCase = RcaCase(caseName = "Timestamp case", URLHash = "timestamp-case")
+
+        RcaCaseRepository(jdbcTemplate).save(rcaCase)
+
+        assertNotNull(rcaCase.created)
+        assertNotNull(jdbcTemplate.queryForObject(
+            "SELECT created FROM rcacase WHERE id = ?",
+            java.sql.Timestamp::class.java,
+            rcaCase.id,
+        ))
     }
 
     @Test
@@ -110,7 +126,7 @@ class RcaCaseRepositoryTest {
             problem = Cause(id = 701L)
             caseTypeValue = RcaCaseType.OTHER
             companySizeValue = CompanySize.MORE
-            caseGoals = null
+            caseGoals = ""
             description = "Updated description"
             isMultinational = true
             companyName = "Updated Ltd"
@@ -192,20 +208,20 @@ class RcaCaseRepositoryTest {
                     ownerId BIGINT NOT NULL,
                     name VARCHAR(255) NOT NULL,
                     companyName VARCHAR(255),
-                    caseTypeValue INT NOT NULL,
-                    companySizeValue INT NOT NULL,
+                    caseTypeValue SMALLINT NOT NULL,
+                    companySizeValue SMALLINT NOT NULL,
                     isMultinational BOOLEAN NOT NULL,
                     isCasePublic BOOLEAN NOT NULL,
-                    caseGoals VARCHAR(4000),
-                    companyProducts VARCHAR(4000),
-                    description VARCHAR(4000),
-                    created TIMESTAMP,
+                    caseGoals TEXT NOT NULL,
+                    companyProducts TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    created TIMESTAMP NOT NULL,
                     updated TIMESTAMP NOT NULL
                 )
             """.trimIndent(),
         )
         jdbcTemplate.execute(
-            "CREATE TABLE cause (id BIGINT PRIMARY KEY, name VARCHAR(255), creatorId BIGINT, rcaCaseId BIGINT, updated TIMESTAMP, statusValue INT, xCoordinate INT, yCoordinate INT)",
+            "CREATE TABLE cause (id BIGINT PRIMARY KEY, name VARCHAR(255), creatorId BIGINT, rcaCaseId BIGINT, updated TIMESTAMP, statusValue SMALLINT, xCoordinate INT, yCoordinate INT)",
         )
         jdbcTemplate.execute(
             "CREATE TABLE relation (id BIGINT PRIMARY KEY, causeFrom BIGINT, causeTo BIGINT)",
@@ -223,10 +239,10 @@ class RcaCaseRepositoryTest {
             "CREATE TABLE causelikes (id BIGINT PRIMARY KEY, causeId BIGINT, userId BIGINT)",
         )
         jdbcTemplate.execute(
-            "CREATE TABLE correction (id BIGINT PRIMARY KEY, causeId BIGINT NOT NULL, name VARCHAR(255) NOT NULL, description VARCHAR(255) NOT NULL, statusValue INT NOT NULL)",
+            "CREATE TABLE correction (id BIGINT PRIMARY KEY, causeId BIGINT NOT NULL, name VARCHAR(255) NOT NULL, description TEXT NOT NULL, statusValue SMALLINT NOT NULL)",
         )
         jdbcTemplate.execute(
-            "CREATE TABLE correctioncomments (id BIGINT PRIMARY KEY, correctionId BIGINT, userId BIGINT, comment VARCHAR(255), tag INT, created TIMESTAMP, updated TIMESTAMP)",
+            "CREATE TABLE correctioncomments (id BIGINT PRIMARY KEY, correctionId BIGINT, userId BIGINT, comment TEXT NOT NULL, tag SMALLINT, created TIMESTAMP, updated TIMESTAMP)",
         )
         jdbcTemplate.execute(
             "CREATE TABLE correctionlikes (id BIGINT PRIMARY KEY, correctionId BIGINT, userId BIGINT)",

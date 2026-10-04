@@ -74,7 +74,7 @@ class RcaCaseController(
                 problemName = rcaCase.problem?.name ?: "",
                 description = rcaCase.description,
                 companyName = rcaCase.companyName,
-                caseGoals = rcaCase.caseGoals ?: "",
+                caseGoals = rcaCase.caseGoals,
                 companyProducts = rcaCase.companyProducts,
                 isMultinational = rcaCase.isMultinational,
                 caseType = rcaCase.caseTypeValue,
@@ -106,7 +106,7 @@ class RcaCaseController(
         current.caseName = trimmedName
         current.caseTypeValue = form.caseType ?: RcaCaseType.OTHER
         current.companySizeValue = form.companySize ?: CompanySize.MORE
-        current.caseGoals = form.caseGoals ?: ""
+        current.caseGoals = form.caseGoals
         current.description = form.description ?: ""
         current.companyName = form.companyName ?: ""
         current.companyProducts = form.companyProducts ?: ""

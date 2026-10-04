@@ -28,13 +28,11 @@ package org.wirca.arca.rca
 import jakarta.persistence.Basic
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
+import jakarta.persistence.Convert
 import jakarta.persistence.Entity
-import jakarta.persistence.EnumType
-import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
-import jakarta.persistence.Lob
 import jakarta.persistence.OneToMany
 import jakarta.persistence.OneToOne
 import jakarta.persistence.OrderBy
@@ -59,22 +57,23 @@ class RcaCase(
 
     var importId: Long? = null,
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = RcaCaseTypeConverter::class)
     var caseTypeValue: RcaCaseType = RcaCaseType.OTHER,
 
-    @Lob
-    var caseGoals: String? = null,
+    @Column(nullable = false, columnDefinition = "text")
+    var caseGoals: String = "",
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = CompanySizeConverter::class)
     var companySizeValue: CompanySize = CompanySize.MORE,
 
+    @Column(nullable = false, columnDefinition = "text")
     var description: String = "",
     var isMultinational: Boolean = false,
 
     @Column(length = 255)
     var companyName: String = "",
 
-    @Lob
+    @Column(nullable = false, columnDefinition = "text")
     var companyProducts: String = "",
 
     var isCasePublic: Boolean = false,

@@ -38,7 +38,7 @@ class MonitoringRepositoryIntegrationTest {
                     id BIGINT PRIMARY KEY,
                     name VARCHAR(255) NOT NULL,
                     rcaCaseId BIGINT NOT NULL,
-                    statusValue INT NOT NULL
+                    statusValue SMALLINT NOT NULL
                 )
             """.trimIndent(),
         )
@@ -48,8 +48,8 @@ class MonitoringRepositoryIntegrationTest {
                     id BIGINT PRIMARY KEY,
                     causeId BIGINT NOT NULL,
                     name VARCHAR(255) NOT NULL,
-                    description VARCHAR(255) NOT NULL,
-                    statusValue INT NOT NULL
+                    description TEXT NOT NULL,
+                    statusValue SMALLINT NOT NULL
                 )
             """.trimIndent(),
         )

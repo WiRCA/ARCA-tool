@@ -44,6 +44,7 @@ open class RcaCaseRepository(
     }
 
     open fun save(rcaCase: RcaCase): RcaCase {
+        val created = rcaCase.created ?: LocalDateTime.now().also { rcaCase.created = it }
         val sql = """
             INSERT INTO rcacase (
                 URLHash,
@@ -77,10 +78,10 @@ open class RcaCaseRepository(
             ps.setInt(8, rcaCase.companySizeValue.value)
             ps.setBoolean(9, rcaCase.isMultinational)
             ps.setBoolean(10, rcaCase.isCasePublic)
-            ps.setString(11, rcaCase.caseGoals ?: "")
+            ps.setString(11, rcaCase.caseGoals)
             ps.setString(12, rcaCase.companyProducts)
             ps.setString(13, rcaCase.description)
-            ps.setObject(14, rcaCase.created)
+            ps.setObject(14, created)
             ps.setObject(15, rcaCase.updated)
             ps
         }, keyHolder)
@@ -93,6 +94,7 @@ open class RcaCaseRepository(
     }
 
     fun update(rcaCase: RcaCase): RcaCase {
+        val created = rcaCase.created ?: LocalDateTime.now().also { rcaCase.created = it }
         val sql = """
             UPDATE rcacase SET
                 URLHash = ?,
@@ -125,10 +127,10 @@ open class RcaCaseRepository(
             rcaCase.companySizeValue.value,
             rcaCase.isMultinational,
             rcaCase.isCasePublic,
-            rcaCase.caseGoals ?: "",
+            rcaCase.caseGoals,
             rcaCase.companyProducts,
             rcaCase.description,
-            rcaCase.created,
+            created,
             rcaCase.updated,
             rcaCase.id,
         )
@@ -359,7 +361,7 @@ open class RcaCaseRepository(
             URLHash = rs.getString("URLHash") ?: "",
             importId = rs.getNullableLong("importId"),
             caseTypeValue = RcaCaseType.entries.firstOrNull { it.value == rs.getInt("caseTypeValue") } ?: RcaCaseType.OTHER,
-            caseGoals = rs.getString("caseGoals"),
+            caseGoals = rs.getString("caseGoals") ?: "",
             companySizeValue = CompanySize.entries.firstOrNull { it.value == rs.getInt("companySizeValue") } ?: CompanySize.MORE,
             description = rs.getString("description") ?: "",
             isMultinational = rs.getBoolean("isMultinational"),

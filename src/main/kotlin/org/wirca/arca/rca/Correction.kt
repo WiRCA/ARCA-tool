@@ -23,7 +23,7 @@ class Correction(
     @Column(nullable = false)
     var name: String = "",
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "text")
     var description: String = "",
 
     @Column(nullable = false)

@@ -11,6 +11,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - `RcaCase`, `Cause`, classification, pair, dimension, and enum classes are active Kotlin models.
 - RCA repositories use explicit, typed SQL through the `maindb` `JdbcTemplate`.
 - `RcaCaseRepository` has schema-backed coverage for generated IDs, reads, updates, URL-hash lookup, ordering, nullable references, and legacy JDBC enum mapping.
+- The 2026-10-04 parity slice maps case type/company size enums to their legacy integer values and aligns long-text JPA column declarations with the checked-in SQL contract.
 - Cause-tree direction and traversal are covered, including multiple parents, relation detachment, status, likes, and root-cause deletion protection.
 - Classification-pair join-table mapping and case/classification filtering are covered.
 - Production/test migration parity is checked for the current RCA schema slice.
@@ -25,7 +26,7 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 
 ### Intentional deviations from the original guide
 
-- `RcaCaseType` and `CompanySize` use `@Enumerated(EnumType.STRING)` in the Spring JPA entity, as explicitly chosen for the active application. The legacy SQL/JDBC compatibility path remains numeric where it reads the old schema.
+- `RcaCaseType` and `CompanySize` use explicit numeric attribute converters: checked-in `SMALLINT` columns and legacy Java values are numeric, so JPA now follows the same persisted values as JDBC.
 - User/auth and initial controller flows were implemented before every RCA feature was complete because those flows were required to exercise the migrated application. The original sequencing rule is historical guidance, not a current blocker.
 - Current relationship collections retain set semantics. Their current graph accessors are deterministically ID-ordered; exact legacy `SortedSet` behavior in the classification-table and dimension-diagram UI remains a follow-up validation item.
 - User case membership now has explicit sorted, idempotent add/remove/access helpers; creation of the RCA case and initial problem remains outside the user entity because it crosses the `userdb`/`maindb` boundary.
@@ -53,6 +54,19 @@ This guide is maintained together with `SPRING_BOOT_MIGRATION_PLAN.md`. The road
 - Legacy Google Plus sign-in is explicitly retired at `POST /googleplus` with `410 Gone`. The original code calls the now-retired Google+ API v1 `/people/me` endpoint, and this migration has neither OAuth credentials nor a current protocol contract; it does not substitute a different authentication provider. Spring CSRF protection remains in force.
 - Play catch-all URLs are aliased for migrated root/user/static-page, monitoring, and cause/correction actions without removing current Spring routes: `/IndexPageController/index`, `/UserController/index`, `/{About,Contact,Help}Controller/index`, `/MonitoringController/{index,rcaCaseSelecting,dimensionDiagram,classificationTable,causesAndCorrections,changeCauseStatus,changeCorrectionStatus}`, `/CorrectionController/{like,dislike}`, and `/CauseController/renameCause`. These compatibility handlers bind the legacy query parameters and retain controller authorization and filter-chain CSRF behavior. No route was invented for legacy JavaScript actions lacking a checked-in Play controller action.
 - The Spring public/private case page now has an interactive first slice for authenticated viewers: cause create/rename/delete, like/dislike, relation create/delete, and non-root drag/move. It uses the Spring request CSRF token/header for POSTs, safe text rendering, accessible selection/status controls, and reloads after successful mutations; anonymous viewers see no controls.
+
+### Schema/entity parity audit (2026-10-04)
+
+- Compared `RcaCase`, `Cause`, `Classification`, `ClassificationPair`, `Relation`, `Correction`, `Comment`, likes, and dimensions plus their JDBC repositories against ordered production/test migrations 1–5. The RCA repositories consistently use the `mainDbJdbcTemplate`; account/access/invitation repositories remain on `userdb`.
+- Production and test migration streams match after normalizing their production/test database names. The focused contract test now checks that normalized equality and verifies the RCA, correction/comment, likes, coordinate, status, and classification schema objects.
+- Fixed entity mapping mismatches: JPA case-type/company-size values now convert to the legacy integer IDs; case goals are non-null and legacy null reads are normalized to empty text; JPA text fields explicitly declare the migration `TEXT` type. The JDBC case insert now supplies the required creation timestamp when bypassing JPA callbacks. No schema migration was needed, so the ordered production/test files remain unchanged.
+- The tutorial service uses the existing case field values, `WHAT=1`/`WHERE=2` dimension IDs, repository-default cause/correction status values, and child-to-parent relation direction. Focused tests cover its classifications and cross-relation calls.
+- No additional JDBC query/schema mismatch was established in this slice. Core legacy Java entity definitions for `RCACase`, `Cause`, `Classification`, `ClassificationPair`, and `ClassificationDimension` are absent from the checked-in `app/models`; their parity is verified against migrations and remaining legacy call sites rather than guessed class annotations.
+
+Open parity questions:
+
+- The checked-in migration scripts are MySQL-specific (for example, `AUTO_INCREMENT`, `UNSIGNED`, backticks, and a MySQL trigger), while active Spring datasource configuration uses PostgreSQL. This slice did not execute or translate historical migrations; confirm the authoritative deployed PostgreSQL schema and migration strategy before asserting dialect-level parity.
+- Because Hibernate DDL generation is disabled and no isolated PostgreSQL migration fixture is configured, database-specific behavior of JPA text bindings and generated identifiers remains unverified. The explicit text declarations match the historical migration contract, but should be validated against the authoritative PostgreSQL schema when that fixture exists.
 
 ### Remaining first-batch work
 
