@@ -8,6 +8,10 @@ import org.mockito.Mockito.mock
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
 
 class IndexPageControllerTest {
     @AfterEach
@@ -30,5 +34,14 @@ class IndexPageControllerTest {
         SecurityContextHolder.clearContext()
 
         assertEquals("IndexPageController/index", IndexPageController().index(MockHttpServletRequest()))
+    }
+
+    @Test
+    fun `favicon request returns the legacy unconditional not found response`() {
+        val mvc = MockMvcBuilders.standaloneSetup(IndexPageController()).build()
+
+        mvc.perform(get("/favicon.ico"))
+            .andExpect(status().isNotFound)
+            .andExpect(content().string(""))
     }
 }

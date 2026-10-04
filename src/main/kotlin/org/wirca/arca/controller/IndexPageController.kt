@@ -1,6 +1,7 @@
 package org.wirca.arca.controller
 
 import jakarta.servlet.http.HttpServletRequest
+import org.springframework.http.ResponseEntity
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
@@ -17,4 +18,7 @@ class IndexPageController {
 		}
 		return "IndexPageController/index"
 	}
+
+	@GetMapping("/favicon.ico")
+	fun faviconNotFound(): ResponseEntity<Void> = ResponseEntity.notFound().build()
 }
