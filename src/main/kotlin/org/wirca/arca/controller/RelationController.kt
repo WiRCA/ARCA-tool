@@ -22,22 +22,26 @@ class RelationController(
     @PostMapping("/CauseController/addRelation")
     @ResponseBody
     fun addRelation(
-        @RequestParam fromId: Long,
-        @RequestParam("toID") toId: Long,
+        @RequestParam(name = "fromId", required = false) fromId: Long?,
+        @RequestParam(name = "toID", required = false) toId: Long?,
+        @RequestParam(name = "causeId", required = false) legacyFromId: Long? = null,
+        @RequestParam(name = "toId", required = false) legacyToId: Long? = null,
     ) {
-        if (fromId == toId) {
+        val sourceId = resolveParameterAlias("fromId", fromId, "causeId", legacyFromId)
+        val targetId = resolveParameterAlias("toID", toId, "toId", legacyToId)
+        if (sourceId == targetId) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "A cause cannot be related to itself")
         }
-        val (fromAccess, toAccess) = requireSameCaseAccess(fromId, toId)
+        val (fromAccess, toAccess) = requireSameCaseAccess(sourceId, targetId)
         if (fromAccess.caseId != toAccess.caseId) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Causes must belong to the same RCA case")
         }
-        if (relationRepository.createByCauseIds(fromId, toId) != 1) {
+        if (relationRepository.createByCauseIds(sourceId, targetId) != 1) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Relation could not be created")
         }
         eventStream.publish(
             fromAccess.caseId,
-            mapOf("type" to "addrelationevent", "causeFrom" to fromId.toString(), "causeTo" to toId.toString()),
+            mapOf("type" to "addrelationevent", "causeFrom" to sourceId.toString(), "causeTo" to targetId.toString()),
         )
     }
 

@@ -22,8 +22,11 @@ class CauseClassificationController(
     @ResponseBody
     fun setClassifications(
         @RequestParam causeId: Long,
-        @RequestParam("classifications", required = false, defaultValue = "") rawClassifications: String,
+        @RequestParam(name = "classifications", required = false) classifications: String?,
+        @RequestParam(name = "rawClassifications", required = false) legacyClassifications: String? = null,
     ): Map<String, Boolean> {
+        val rawClassifications =
+            resolveParameterAlias("classifications", classifications, "rawClassifications", legacyClassifications)
         val access = causeRepository.findAccess(causeId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
         val authentication = SecurityContextHolder.getContext().authentication

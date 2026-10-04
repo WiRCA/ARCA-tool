@@ -40,10 +40,12 @@ class CorrectionController(
     @PostMapping("/CauseController/addCorrection")
     @ResponseBody
     fun addCorrection(
-        @RequestParam("toId") causeId: Long,
+        @RequestParam(name = "toId", required = false) toId: Long?,
         @RequestParam name: String,
         @RequestParam description: String,
+        @RequestParam(name = "causeId", required = false) legacyCauseId: Long? = null,
     ) {
+        val causeId = resolveParameterAlias("toId", toId, "causeId", legacyCauseId)
         val access = causeRepository.findAccess(causeId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
         val user = authenticatedUser()
