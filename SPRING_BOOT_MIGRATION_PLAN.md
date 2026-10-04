@@ -44,6 +44,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [x] Root-cause inserts now populate required `updated` and legacy status/coordinate columns; schema-backed tests cover the insert.
 - [x] Correction like/dislike persistence and access checks preserve the legacy response fields (`count`, `hasliked`, `isowner`).
 - [x] Cause like/dislike persistence now preserves owner duplicate-like and one-at-a-time dislike semantics.
+- [x] Legacy relation add/delete endpoints preserve direction, enforce same-case boundaries, and check case access.
 - [x] Legacy `nodeMoved` persistence now updates cause coordinates after public/private case access checks.
 - [x] `RcaCaseRepository` graph hydration for persisted causes, relations, classification-pair memberships, likes, and root-cause references.
 - [x] Correction and comment Kotlin models plus persisted correction/comment/like hydration.
@@ -64,7 +65,7 @@ Keep this roadmap and `RCA_FIRST_BATCH_IMPLEMENTATION_GUIDE.md` synchronized aft
 - [ ] Route and template parity is complete for the initial flows plus classification-table and dimension-diagram route shells; browser-level parity remains to be verified.
 - [ ] Remaining legacy case-controller routes, including live event polling and RCA graph mutations, still need Spring replacements.
 - [ ] RCA graph-side AJAX client integration and event-stream updates remain incomplete.
-- [ ] Cause/correction like actions currently return legacy state but do not publish legacy live graph events.
+- [ ] Cause/correction like and relation actions currently persist and return legacy state but do not publish live graph events.
 - [ ] The migrated `nodeMoved` route preserves persistence and access behavior but does not yet publish a live graph event; legacy JavaScript/CSRF integration requires browser verification.
 - [ ] The legacy Play application remains in the repository as a reference and has not been retired.
 

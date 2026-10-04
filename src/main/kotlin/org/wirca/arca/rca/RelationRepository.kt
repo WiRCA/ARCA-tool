@@ -9,6 +9,36 @@ import org.springframework.stereotype.Repository
 class RelationRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
 ) {
+    fun createByCauseIds(causeFromId: Long, causeToId: Long): Int =
+        jdbcTemplate.update(
+            """
+                INSERT INTO relation (causeFrom, causeTo)
+                SELECT causeFrom.id, causeTo.id
+                FROM cause causeFrom
+                JOIN cause causeTo ON causeTo.id = ?
+                WHERE causeFrom.id = ?
+                  AND causeFrom.id <> causeTo.id
+                  AND causeFrom.rcaCaseId = causeTo.rcaCaseId
+            """.trimIndent(),
+            causeToId,
+            causeFromId,
+        )
+
+    fun deleteByCauseIds(causeFromId: Long, causeToId: Long): Int =
+        jdbcTemplate.update(
+            """
+                DELETE FROM relation
+                WHERE id = (
+                    SELECT id FROM relation
+                    WHERE causeFrom = ? AND causeTo = ?
+                    ORDER BY id
+                    LIMIT 1
+                )
+            """.trimIndent(),
+            causeFromId,
+            causeToId,
+        )
+
     fun create(causeFrom: Cause, causeTo: Cause): Relation {
         val fromId = causeFrom.id ?: throw IllegalArgumentException("Source cause must have an id")
         val toId = causeTo.id ?: throw IllegalArgumentException("Target cause must have an id")
