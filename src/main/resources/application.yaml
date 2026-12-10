@@ -19,6 +19,15 @@ spring:
       password: ${ARCA_DB_PASSWORD:password}
       driverClassName: org.postgresql.Driver
 
+  # Without these, a mail server that does not answer would be waited for forever.
+  mail:
+    properties:
+      mail:
+        smtp:
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
+
 # Invitations are mailed when spring.mail.host (SPRING_MAIL_HOST) is set; otherwise their links are only logged.
 arca:
   base-url: ${ARCA_BASE_URL:http://localhost:8080}

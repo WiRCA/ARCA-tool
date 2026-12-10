@@ -25,8 +25,11 @@
 
 package org.wirca.arca.rca
 
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
+import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import org.wirca.arca.user.Invitation
 import org.wirca.arca.user.InvitationMailer
 import org.wirca.arca.user.InvitationRepository
@@ -47,35 +50,52 @@ class CaseSharingService(
     private val userRepository: UserRepository,
     private val invitationRepository: InvitationRepository,
     private val invitationMailer: InvitationMailer,
+    @Qualifier("userTransactionManager") transactionManager: PlatformTransactionManager,
 ) {
+    private val transaction = TransactionTemplate(transactionManager)
+
     @Transactional(transactionManager = "userTransactionManager", readOnly = true)
     fun participants(caseId: Long): List<CaseParticipant> =
         userRepository.findByCaseId(caseId).map { it.toParticipant() } +
             invitationRepository.findByCaseId(caseId).map { it.toParticipant() }
 
-    /** Returns null if the invitation mail could not be sent, in which case nothing is saved. */
-    @Transactional(transactionManager = "userTransactionManager")
+    /**
+     * Returns null if the invitation mail could not be sent, in which case the person does not get the case.
+     *
+     * The mail is sent between two transactions, so that a slow mail server does not keep database connections reserved.
+     */
     fun invite(inviter: User, rcaCase: RcaCase, email: String): CaseParticipant? {
         val caseId = requireNotNull(rcaCase.id)
-        val user = userRepository.findByEmail(email).orElse(null)
-        if (user != null) {
-            if (user.addRcaCase(caseId)) userRepository.save(user)
-            return user.toParticipant()
+        var existing: CaseParticipant? = null
+        // The link contains the invitation id, so save first; the case is added once the mail is on its way.
+        val invitation = transaction.execute {
+            existing = shareWithUser(caseId, email)
+            if (existing != null) return@execute null
+            val invitation = invitationRepository.findByEmail(email)
+                .orElseGet { invitationRepository.save(Invitation(email = email)) }
+            if (caseId in invitation.caseIds) existing = invitation.toParticipant()
+            invitation
         }
+        if (existing != null || invitation == null) return existing
 
-        val invitation = invitationRepository.findByEmail(email).orElseGet { Invitation(email = email) }
-        if (caseId !in invitation.caseIds) {
-            // The link contains the invitation id, so save first; the case is added once the mail is on its way.
-            val saved = invitationRepository.save(invitation)
-            if (!invitationMailer.sendInvitation(inviter, saved, rcaCase)) {
-                if (saved.caseIds.isEmpty()) invitationRepository.delete(saved)
-                return null
+        if (!invitationMailer.sendInvitation(inviter, invitation, rcaCase)) return null
+
+        return transaction.execute {
+            val saved = invitationRepository.findById(requireNotNull(invitation.id)).orElse(null)
+            if (saved == null) {
+                // The person signed up with an earlier link while the mail was being sent.
+                shareWithUser(caseId, email)
+            } else {
+                saved.addCase(caseId)
+                invitationRepository.save(saved).toParticipant()
             }
-            saved.addCase(caseId)
-            invitationRepository.save(saved)
-            return saved.toParticipant()
         }
-        return invitation.toParticipant()
+    }
+
+    private fun shareWithUser(caseId: Long, email: String): CaseParticipant? {
+        val user = userRepository.findByEmail(email).orElse(null) ?: return null
+        if (user.addRcaCase(caseId)) userRepository.save(user)
+        return user.toParticipant()
     }
 
     /** Returns false if there was nothing to remove. The owner always keeps access. */
