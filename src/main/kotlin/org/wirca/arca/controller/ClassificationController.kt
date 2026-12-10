@@ -33,6 +33,9 @@ class ClassificationController(
         if (name.isBlank()) {
             return error("Classification name is required")
         }
+        if (listOf(name, abbreviation, explanation).any { it.length > MAX_LENGTH }) {
+            return error("The name, abbreviation and explanation can have at most $MAX_LENGTH characters")
+        }
         val id = classificationRepository.create(rcaCaseId, userId, type, name, abbreviation, explanation)
             ?: return error("Invalid RCA case")
         eventStream.publish(
@@ -65,6 +68,9 @@ class ClassificationController(
         }
         if (name.isBlank()) {
             return error("Classification name is required")
+        }
+        if (listOf(name, abbreviation, explanation).any { it.length > MAX_LENGTH }) {
+            return error("The name, abbreviation and explanation can have at most $MAX_LENGTH characters")
         }
         if (classificationRepository.update(rcaCaseId, classificationId, type, name, abbreviation, explanation) != 1) {
             return error("Invalid classification ID")
@@ -134,4 +140,8 @@ class ClassificationController(
 
     private fun error(message: String): Map<String, Any> =
         mapOf("error" to message)
+
+    private companion object {
+        const val MAX_LENGTH = 255
+    }
 }

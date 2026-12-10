@@ -197,6 +197,20 @@ class ApplicationFlowTest @Autowired constructor(
     }
 
     @Test
+    fun `too long classification texts are refused with a message`() {
+        val owner = register("owner@example.com")
+        val rcaCase = owner.createCase("Case", public = false)
+        fun create(explanation: String) = owner.post(
+            "/ClassificationController/createClassification",
+            "rcaCaseId" to rcaCase.id.toString(), "type" to "1", "name" to "Tools", "abbreviation" to "T",
+            "explanation" to explanation,
+        )
+
+        create("x".repeat(256)).andExpect(status().isOk).andExpect(jsonPath("$.error").exists())
+        create("x".repeat(255)).andExpect(jsonPath("$.success").value(true))
+    }
+
+    @Test
     fun `classifications are imported only from cases the user can view`() {
         val owner = register("owner@example.com")
         val source = owner.createCase("Source", public = false)
