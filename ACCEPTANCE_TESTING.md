@@ -20,7 +20,7 @@ podman compose -f docker-compose.acceptance.yml up -d --wait
 
 If the default host port is occupied, set `ARCA_ACCEPTANCE_DB_PORT` before starting Compose and point `ARCA_MAINDB_URL` and `ARCA_USERDB_URL` at that same port when starting Spring.
 
-The Compose project initializes an empty `arca_db` and `user_db` with a PostgreSQL-compatible schema needed by the current Spring application. The schema is a local acceptance fixture, not an execution or conversion of the historical MySQL migrations. Initialization scripts run only when the dedicated `arca_acceptance_postgres_data` volume is first created.
+Compose creates the empty databases `arca_db` and `user_db` when the dedicated `arca_acceptance_postgres_data` volume is first created. The application creates the tables when it starts.
 
 The default database password (`arca-acceptance-only`) is for this loopback-only local test service. To override it, export `ARCA_DB_PASSWORD` before both starting Compose and the Spring app. The same value must be used for each.
 
@@ -66,4 +66,4 @@ podman compose -f docker-compose.acceptance.yml down
 
 To discard and recreate only the acceptance database volume, use `docker compose -f docker-compose.acceptance.yml down -v` (or `podman compose -f docker-compose.acceptance.yml down -v`). This permanently removes acceptance data; do not run it against the existing `docker-compose.yml` stack or any non-test environment.
 
-The development stack in `docker-compose.yml` uses the same schema scripts but a separate volume, `arca_postgres_data`.
+The development stack in `docker-compose.yml` is separate and has its own volume, `arca_postgres_data`.

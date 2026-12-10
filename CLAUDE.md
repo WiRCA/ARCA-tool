@@ -1,6 +1,6 @@
 # ARCA-tool
 
-Root cause analysis web application, migrated from Play Framework 1.x to Kotlin and Spring Boot. `SPRING_BOOT_MIGRATION_PLAN.md` has the migration status and open decisions; update it when they change.
+Root cause analysis web application, written in Kotlin and Spring Boot. It was migrated from Play Framework 1.x, which explains some names and the old JavaScript. `README.md` covers running it and `UPGRADING.md` the differences from the Play version.
 
 ## Commands
 
@@ -10,6 +10,7 @@ Root cause analysis web application, migrated from Play Framework 1.x to Kotlin 
 docker compose -f docker-compose.acceptance.yml up -d --wait   # or podman compose
 SPRING_PROFILES_ACTIVE=acceptance ./gradlew bootRun
 cd e2e && npm install && npm test                           # browser tests against the running application
+docker compose --profile app up -d --build                  # the application itself in a container
 ```
 
 There is no linter. Run the browser tests after changing templates, JavaScript or the endpoints they call: the JVM tests do not execute JavaScript.
@@ -20,7 +21,7 @@ There is no linter. Run the browser tests after changing templates, JavaScript o
 - `src/main/resources/templates/`: Thymeleaf. `main.html` is the normal layout and `case-page.html` the full-screen layout of the graph, diagram and table.
 - `src/main/resources/public/javascripts/`: the original jQuery 1.7 client, without a build step. Pages pass data and URLs to it in `window.arca`.
 - `e2e/`: Playwright tests. Prepare data with the `prepare…` and `createCase` helpers, use the menus only for what the test is about, and never wait for a fixed time.
-- `src/main/resources/db/migration/`: Flyway migrations, run at startup and by the tests: `maindb`, `userdb`, and `userdb-postgresql` for what H2 does not support. `docker/postgres/init/` only creates the second database. `db/migrate/` is the historical MySQL schema.
+- `src/main/resources/db/migration/`: Flyway migrations, run at startup and by the tests: `maindb`, `userdb`, and `userdb-postgresql` for what H2 does not support. `docker/postgres/init/` only creates the second database.
 
 ## Finding legacy behaviour
 
