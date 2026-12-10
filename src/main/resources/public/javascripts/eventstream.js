@@ -26,68 +26,85 @@
 // Event stream functions for RCA cases
 
 /**
- * Reads an event from the AJAX event stream and processes it.
+ * Updates the page after a change. The changed cause may already be missing, if it has been deleted at the same time.
+ * @param data JSON data as returned from the event stream
+ */
+function handleEvent(data) {
+    if (data.type === 'deletecauseevent') {
+        fd.graph.removeNode(data.causeId);
+        fd.plot();
+        $("div.node#" + data.causeId).remove();
+    }
+
+    else if (data.type === 'deleterelationevent') {
+        if (fd.graph.getAdjacence(data.causeId, data.toId)) {
+            fd.graph.removeAdjacence(data.causeId, data.toId);
+            fd.plot();
+        }
+    }
+
+    else if (data.type === 'addrelationevent') {
+        addRelationHandler(data);
+    }
+
+    else if (data.type === 'addcorrectionevent') {
+        $("#" + data.correctionTo).addClass('corrected');
+        fd.plot();
+    }
+
+    else if (data.type === 'addcauseevent') {
+        addCauseHandler(data);
+    }
+
+    else if (data.type === 'causeRenameEvent') {
+        causeRenameHandler(data);
+    }
+
+    else if (data.type === 'amountOfLikesEvent') {
+        var likedNode = fd.graph.getNode(data.causeId);
+        if (!likedNode) { return; }
+        likedNode.data.likeCount = parseInt(data.amountOfLikes);
+        updateLikes(data.causeId, data.amountOfLikes);
+    }
+
+    else if (data.type === 'nodemovedevent') {
+        nodeMoveHandler(data);
+    }
+
+    else if (data.type === 'addclassificationevent') {
+        insertClassificationHandler(data);
+    }
+
+    else if (data.type == 'editclassificationevent') {
+        editClassificationHandler(data);
+    }
+
+    else if (data.type == 'removeclassificationevent') {
+        removeClassificationHandler(data);
+    }
+
+    else if (data.type == 'causeclassificationevent') {
+        causeClassificationHandler(data);
+    }
+}
+
+
+/**
+ * Reads events from the AJAX event stream and processes them.
  */
 function readEventStream() {
     $.ajax({
         url: arca.urls.waitMessage + arca.lastReceived,
         dataType: 'json',
         success: function (events) {
-            $(events).each(function () {
-                if (this.data.type === 'deletecauseevent') {
-                    fd.graph.removeNode(this.data.causeId);
-                    fd.plot();
-                    $("div.node#" + this.data.causeId).remove();
+            $.each(events, function (i, event) {
+                arca.lastReceived = event.id;
+                // One failing event must not end the live updates
+                try {
+                    handleEvent(event.data);
+                } catch (e) {
+                    if (window.console) { console.error('Event ' + event.data.type + ' failed', e); }
                 }
-
-                else if (this.data.type === 'deleterelationevent') {
-                    fd.graph.removeAdjacence(this.data.causeId, this.data.toId);
-                    fd.plot();
-                }
-
-                else if (this.data.type === 'addrelationevent') {
-                    addRelationHandler(this.data);
-                }
-
-                else if (this.data.type === 'addcorrectionevent') {
-                    $("#" + this.data.correctionTo).addClass('corrected');
-                    fd.plot();
-                }
-
-                else if (this.data.type === 'addcauseevent') {
-                    addCauseHandler(this.data);
-                }
-
-                else if (this.data.type === 'causeRenameEvent') {
-                    causeRenameHandler(this.data);
-                }
-
-                else if (this.data.type === 'amountOfLikesEvent') {
-                    fd.graph.getNode(this.data.causeId).data.likeCount = parseInt(this.data.amountOfLikes);
-                    updateLikes(this.data.causeId, this.data.amountOfLikes);
-                }
-
-                else if (this.data.type === 'nodemovedevent') {
-                    nodeMoveHandler(this.data);
-                }
-
-                else if (this.data.type === 'addclassificationevent') {
-                    insertClassificationHandler(this.data);
-                }
-
-                else if (this.data.type == 'editclassificationevent') {
-                    editClassificationHandler(this.data);
-                }
-
-                else if (this.data.type == 'removeclassificationevent') {
-                    removeClassificationHandler(this.data);
-                }
-
-                else if (this.data.type == 'causeclassificationevent') {
-                    causeClassificationHandler(this.data);
-                }
-
-                arca.lastReceived = this.id;
             });
 
             // Use setTimeout instead of a normal call to prevent recursion
@@ -117,6 +134,7 @@ function readEventStream() {
  * @param data JSON data as returned from the
  */
 function addRelationHandler(data) {
+    if (!fd.graph.getNode(data.causeTo) || !fd.graph.getNode(data.causeFrom)) { return; }
     if (fd.graph.getAdjacence(data.causeTo, data.causeFrom)) { return; }
     fd.graph.addAdjacence(
         fd.graph.getNode(data.causeTo),
@@ -141,6 +159,7 @@ function addRelationHandler(data) {
 function addCauseHandler(data) {
     // The page may have been loaded after the cause was added
     if (fd.graph.getNode(data.causeTo)) { return; }
+    if (!fd.graph.getNode(data.causeFrom)) { return; }
 
     resetNodeEdges(selectedNode);
     var newNode = {
@@ -191,6 +210,7 @@ function addCauseHandler(data) {
  */
 function causeRenameHandler(data) {
     var oldNode = fd.graph.getNode(data.causeId);
+    if (!oldNode) { return; }
     oldNode.name = data.newName;
     var node = $('#' + data.causeId);
     var children = node.children().detach();
@@ -204,6 +224,7 @@ function causeRenameHandler(data) {
  */
 function nodeMoveHandler(data) {
     var nodeToMove = fd.graph.getNode(data.causeId);
+    if (!nodeToMove) { return; }
     var intX = parseInt(data.x);
     var intY = parseInt(data.y);
     var nodePos = new $jit.Complex(intX, intY);
@@ -283,6 +304,7 @@ function removeClassificationHandler(data) {
  * @param data JSON data as returned from the event stream
  */
 function editClassificationHandler(data) {
+    if (!arca.classifications[data.id]) { return; }
     var oldDimension = arca.classifications[data.id].dimension;
     if (oldDimension != data.dimension) {
         // If the dimension is changed, simply remove the old entry and read it under the correct
@@ -317,6 +339,7 @@ function editClassificationHandler(data) {
  */
 function causeClassificationHandler(data) {
     var index = findCause(data.causeId);
+    if (index === null) { return; }
     arca.graphJson[index].data.classifications = data.classifications;
 
     // Update the selected node data if it was the modified one

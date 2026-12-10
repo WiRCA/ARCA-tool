@@ -119,3 +119,18 @@ test('a relation can be deleted from its dot', async () => {
     expect(await related(mine)).toBe(false);
     await expect(mine.node('Scope grew')).toBeVisible();
 });
+
+test('a change to a cause that has already disappeared does not stop live updates', async () => {
+    await mine.prepareCause('Late release', 'Removed');
+    await expect(theirs.node('Removed')).toBeVisible();
+    const removed = await mine.causeId('Removed');
+
+    // The same state as when a deletion is received before an earlier change
+    await theirs.page.evaluate(id => fd.graph.removeNode(id), removed);
+    await mine.send('moveNode', { causeId: removed, x: 10, y: 10 });
+    await mine.send('renameCause', { causeId: removed, name: 'Renamed' });
+    await mine.send('likeCause', { causeId: removed });
+
+    await mine.prepareCause('Late release', 'Still updating');
+    await expect(theirs.node('Still updating')).toBeVisible();
+});

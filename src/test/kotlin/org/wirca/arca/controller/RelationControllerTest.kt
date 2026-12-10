@@ -29,7 +29,7 @@ class RelationControllerTest {
         `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
         `when`(relations.createByCauseIds(11L, 12L)).thenReturn(1)
         SecurityContextHolder.clearContext()
-        val events = CaseEventStream()
+        val events = CaseEventStream(0L)
 
         RelationController(causes, relations, users, events).addRelation(11L, 12L)
 
@@ -47,7 +47,7 @@ class RelationControllerTest {
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {
-            RelationController(causes, relations, users, CaseEventStream()).addRelation(11L, 13L)
+            RelationController(causes, relations, users, CaseEventStream(0L)).addRelation(11L, 13L)
         }
 
         assertEquals(400, exception.statusCode.value())
@@ -63,7 +63,7 @@ class RelationControllerTest {
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {
-            RelationController(causes, relations, users, CaseEventStream()).addRelation(11L, 12L)
+            RelationController(causes, relations, users, CaseEventStream(0L)).addRelation(11L, 12L)
         }
 
         assertEquals(403, exception.statusCode.value())
@@ -80,7 +80,7 @@ class RelationControllerTest {
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {
-            RelationController(causes, relations, users, CaseEventStream()).deleteRelation(11L, 12L)
+            RelationController(causes, relations, users, CaseEventStream(0L)).deleteRelation(11L, 12L)
         }
 
         assertEquals(404, exception.statusCode.value())

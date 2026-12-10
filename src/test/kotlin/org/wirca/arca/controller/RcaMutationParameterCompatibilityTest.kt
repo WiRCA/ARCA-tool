@@ -33,7 +33,7 @@ class RcaMutationParameterCompatibilityTest {
         `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
         `when`(relations.createByCauseIds(11L, 12L)).thenReturn(1)
         val mvc = MockMvcBuilders.standaloneSetup(
-            RelationController(causes, relations, users, CaseEventStream()),
+            RelationController(causes, relations, users, CaseEventStream(0L)),
         ).build()
 
         mvc.perform(post("/CauseController/addRelation").param("fromId", "11").param("toID", "12"))
@@ -60,7 +60,7 @@ class RcaMutationParameterCompatibilityTest {
         `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
         `when`(corrections.createForCause(12L, "Fix", "Description")).thenReturn(20L)
         val mvc = MockMvcBuilders.standaloneSetup(
-            CorrectionController(corrections, users, causes, CaseEventStream()),
+            CorrectionController(corrections, users, causes, CaseEventStream(0L)),
         ).build()
 
         mvc.perform(
@@ -102,7 +102,7 @@ class RcaMutationParameterCompatibilityTest {
         `when`(pairs.replaceForCause(12L, emptyList())).thenReturn(true)
         `when`(pairs.findByCauseId(12L)).thenReturn(emptyList())
         val mvc = MockMvcBuilders.standaloneSetup(
-            CauseClassificationController(causes, pairs, users, CaseEventStream()),
+            CauseClassificationController(causes, pairs, users, CaseEventStream(0L)),
         ).build()
 
         mvc.perform(post("/CauseController/setClassifications").param("causeId", "12").param("classifications", "1:2"))

@@ -52,7 +52,7 @@ class PublicRcaCaseControllerTest {
 
         val repository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val eventStream = CaseEventStream().apply {
+        val eventStream = CaseEventStream(0L).apply {
             publish(10L, mapOf("type" to "changed"))
         }
         val controller = publicController(repository, userRepository, eventStream = eventStream)
@@ -500,7 +500,7 @@ class PublicRcaCaseControllerTest {
         repository: RcaCaseRepository,
         userRepository: UserRepository,
         messageSource: StaticMessageSource = StaticMessageSource(),
-        eventStream: CaseEventStream = CaseEventStream(),
+        eventStream: CaseEventStream = CaseEventStream(0L),
     ) = PublicRcaCaseController(
         repository,
         userRepository,

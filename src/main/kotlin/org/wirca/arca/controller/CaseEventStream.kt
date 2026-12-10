@@ -1,5 +1,6 @@
 package org.wirca.arca.controller
 
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.ConcurrentHashMap
@@ -13,8 +14,17 @@ data class IndexedCaseEvent(
 
 class StaleCaseEventCursorException : RuntimeException("Event cursor is outside the retained history")
 
+/**
+ * The events of each case, numbered upwards from [initialId].
+ *
+ * Numbering starts from the start time of the process. The ids are then always larger than before a restart, and a page
+ * that was opened before it is told to reload instead of missing the first new events.
+ */
 @Component
-class CaseEventStream {
+class CaseEventStream internal constructor(private val initialId: Long) {
+    @Autowired
+    constructor() : this(System.currentTimeMillis())
+
     private val streams = ConcurrentHashMap<Long, EventBuffer>()
 
     fun latestEventId(caseId: Long): Long = stream(caseId).latestId()
@@ -29,13 +39,12 @@ class CaseEventStream {
     ): List<IndexedCaseEvent> = stream(caseId).awaitAfter(lastReceived, timeoutMillis)
 
     private fun stream(caseId: Long): EventBuffer =
-        streams.computeIfAbsent(caseId) { EventBuffer() }
+        streams.computeIfAbsent(caseId) { EventBuffer(initialId + 1) }
 
-    private class EventBuffer {
+    private class EventBuffer(private var nextId: Long) {
         private val lock = ReentrantLock()
         private val eventAvailable = lock.newCondition()
         private val events = ArrayDeque<IndexedCaseEvent>()
-        private var nextId = 1L
 
         fun latestId(): Long = lock.withLock { nextId - 1 }
 
@@ -55,8 +64,8 @@ class CaseEventStream {
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
             lock.withLock {
                 while (true) {
-                    val oldestId = events.firstOrNull()?.id
-                    if (lastReceived > nextId - 1 || (oldestId != null && lastReceived < oldestId - 1)) {
+                    val oldestId = events.firstOrNull()?.id ?: nextId
+                    if (lastReceived > nextId - 1 || lastReceived < oldestId - 1) {
                         throw StaleCaseEventCursorException()
                     }
                     val pending = events.filter { it.id > lastReceived }

@@ -42,7 +42,7 @@ class CauseControllerTest {
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
 
-        assertTrue(CauseController(repository, users, CaseEventStream()).renameCause(12L, " New name "))
+        assertTrue(CauseController(repository, users, CaseEventStream(0L)).renameCause(12L, " New name "))
         verify(repository).rename(12L, "New name", 7L)
     }
 
@@ -64,7 +64,7 @@ class CauseControllerTest {
         `when`(repository.findEventNode(13L)).thenReturn(org.wirca.arca.rca.CauseEventNode(13L, "New cause", 7L, 106, 106))
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
-        val events = CaseEventStream()
+        val events = CaseEventStream(0L)
 
         CauseController(repository, users, events).addCause(12L, " New cause ", classify = true)
 
@@ -91,7 +91,7 @@ class CauseControllerTest {
             UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseController(repository, users, CaseEventStream()).addCause(12L, "New cause", classify = false)
+            CauseController(repository, users, CaseEventStream(0L)).addCause(12L, "New cause", classify = false)
         }
 
         assertEquals(403, exception.statusCode.value())
@@ -105,7 +105,7 @@ class CauseControllerTest {
         `when`(repository.updateCoordinates(12L, -25, 80)).thenReturn(1)
         SecurityContextHolder.clearContext()
 
-        CauseController(repository, users, CaseEventStream()).nodeMoved(12L, -25, 80)
+        CauseController(repository, users, CaseEventStream(0L)).nodeMoved(12L, -25, 80)
 
         verify(repository).updateCoordinates(12L, -25, 80)
     }
@@ -118,7 +118,7 @@ class CauseControllerTest {
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseController(repository, users, CaseEventStream()).nodeMoved(12L, 4, 5)
+            CauseController(repository, users, CaseEventStream(0L)).nodeMoved(12L, 4, 5)
         }
 
         assertEquals(403, exception.statusCode.value())
@@ -136,7 +136,7 @@ class CauseControllerTest {
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(owner.email, null, emptyList())
 
-        val state = CauseController(repository, users, CaseEventStream()).like(12L)
+        val state = CauseController(repository, users, CaseEventStream(0L)).like(12L)
 
         assertEquals(CauseLikeState(2, true, true), state)
         verify(repository).addLike(12L, 10L, true)
@@ -165,7 +165,7 @@ class CauseControllerTest {
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseController(repository, users, CaseEventStream()).renameCause(12L, "New name")
+            CauseController(repository, users, CaseEventStream(0L)).renameCause(12L, "New name")
         }
 
         assertEquals(403, exception.statusCode.value())
@@ -182,7 +182,7 @@ class CauseControllerTest {
         `when`(repository.deleteCause(12L, 10L)).thenReturn(true)
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(owner.email, null, emptyList())
-        val events = CaseEventStream()
+        val events = CaseEventStream(0L)
 
         CauseController(repository, users, events).deleteCause(12L)
 
@@ -201,7 +201,7 @@ class CauseControllerTest {
             UsernamePasswordAuthenticationToken(creator.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseController(repository, users, CaseEventStream()).deleteCause(1L)
+            CauseController(repository, users, CaseEventStream(0L)).deleteCause(1L)
         }
 
         assertEquals(403, exception.statusCode.value())
@@ -218,7 +218,7 @@ class CauseControllerTest {
             UsernamePasswordAuthenticationToken(owner.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseController(repository, users, CaseEventStream()).renameCause(1L, "New root")
+            CauseController(repository, users, CaseEventStream(0L)).renameCause(1L, "New root")
         }
 
         assertEquals(403, exception.statusCode.value())

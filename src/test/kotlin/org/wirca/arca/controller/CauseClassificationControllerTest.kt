@@ -32,7 +32,7 @@ class CauseClassificationControllerTest {
         `when`(pairs.replaceForCause(12L, listOf(1L to 2L))).thenReturn(true)
         `when`(pairs.replaceForCause(12L, emptyList())).thenReturn(true)
         SecurityContextHolder.clearContext()
-        val controller = CauseClassificationController(causes, pairs, users, CaseEventStream())
+        val controller = CauseClassificationController(causes, pairs, users, CaseEventStream(0L))
 
         assertEquals(mapOf("success" to true), controller.setClassifications(12L, "1:2"))
         controller.setClassifications(12L, "")
@@ -53,7 +53,7 @@ class CauseClassificationControllerTest {
             UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseClassificationController(causes, pairs, users, CaseEventStream()).setClassifications(12L, "1:2")
+            CauseClassificationController(causes, pairs, users, CaseEventStream(0L)).setClassifications(12L, "1:2")
         }
 
         assertEquals(403, exception.statusCode.value())
@@ -68,7 +68,7 @@ class CauseClassificationControllerTest {
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseClassificationController(causes, pairs, users, CaseEventStream()).setClassifications(12L, "1:invalid")
+            CauseClassificationController(causes, pairs, users, CaseEventStream(0L)).setClassifications(12L, "1:invalid")
         }
 
         assertEquals(400, exception.statusCode.value())

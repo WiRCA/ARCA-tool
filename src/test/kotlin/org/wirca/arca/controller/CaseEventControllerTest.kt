@@ -25,7 +25,7 @@ class CaseEventControllerTest {
     fun `public case permits event polling and returns an async event batch`() {
         val cases = mock(RcaCaseRepository::class.java)
         val users = mock(UserRepository::class.java)
-        val stream = CaseEventStream()
+        val stream = CaseEventStream(0L)
         val event = stream.publish(5L, mapOf("type" to "addrelationevent"))
         `when`(cases.findWithoutCauses("public-case")).thenReturn(RcaCase(id = 5L, caseName = "Public", URLHash = "public-case", isCasePublic = true))
         SecurityContextHolder.clearContext()
@@ -47,13 +47,13 @@ class CaseEventControllerTest {
             UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CaseEventController(cases, users, CaseEventStream()).waitMessages("private-case", 0L)
+            CaseEventController(cases, users, CaseEventStream(0L)).waitMessages("private-case", 0L)
         }
 
         assertEquals(403, exception.statusCode.value())
 
         visitor.addRcaCase(5L)
-        val stream = CaseEventStream()
+        val stream = CaseEventStream(0L)
         val event = stream.publish(5L, mapOf("type" to "changed"))
         assertEquals(listOf(event), CaseEventController(cases, users, stream).waitMessages("private-case", 0L).call())
     }
@@ -63,7 +63,7 @@ class CaseEventControllerTest {
         val controller = CaseEventController(
             mock(RcaCaseRepository::class.java),
             mock(UserRepository::class.java),
-            CaseEventStream(),
+            CaseEventStream(0L),
         )
         val exception = assertThrows<ResponseStatusException> {
             controller.waitMessages("any-case", -1L)
@@ -74,7 +74,7 @@ class CaseEventControllerTest {
     @Test
     fun `stale event cursor returns gone so the graph client can reload`() {
         val cases = mock(RcaCaseRepository::class.java)
-        val stream = CaseEventStream()
+        val stream = CaseEventStream(0L)
         repeat(201) { stream.publish(5L, mapOf("type" to "changed")) }
         `when`(cases.findWithoutCauses("public-case")).thenReturn(
             RcaCase(id = 5L, caseName = "Public", URLHash = "public-case", isCasePublic = true),

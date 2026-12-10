@@ -31,7 +31,7 @@ class ClassificationControllerTest {
         val users = mock(UserRepository::class.java)
         val owner = setOwnerSession(classifications, users)
         `when`(classifications.create(3L, 10L, 1, "Process", "P", "Explanation")).thenReturn(25L)
-        val events = CaseEventStream()
+        val events = CaseEventStream(0L)
 
         val response = ClassificationController(classifications, users, events)
             .createClassification(3L, 1, "Process", "P", "Explanation")
@@ -52,7 +52,7 @@ class ClassificationControllerTest {
             UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            ClassificationController(classifications, users, CaseEventStream())
+            ClassificationController(classifications, users, CaseEventStream(0L))
                 .createClassification(3L, 1, "Process", "P", "Explanation")
         }
 
@@ -68,7 +68,7 @@ class ClassificationControllerTest {
 
         assertEquals(
             mapOf("success" to true),
-            ClassificationController(classifications, users, CaseEventStream())
+            ClassificationController(classifications, users, CaseEventStream(0L))
                 .editClassification(3L, 25L, 2, "Location", "L", "Explanation"),
         )
 
@@ -95,7 +95,7 @@ class ClassificationControllerTest {
 
         assertEquals(
             mapOf("error" to "The classification is in use."),
-            ClassificationController(classifications, users, CaseEventStream()).removeClassification(3L, 25L),
+            ClassificationController(classifications, users, CaseEventStream(0L)).removeClassification(3L, 25L),
         )
     }
 

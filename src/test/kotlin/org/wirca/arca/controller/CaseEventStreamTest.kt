@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit
 class CaseEventStreamTest {
     @Test
     fun `events have increasing case-local ids and preserve data envelope`() {
-        val stream = CaseEventStream()
+        val stream = CaseEventStream(0L)
 
         val first = stream.publish(1L, mapOf("type" to "addcauseevent", "causeFrom" to "10"))
         val second = stream.publish(1L, mapOf("type" to "deleterelationevent"))
@@ -26,7 +26,7 @@ class CaseEventStreamTest {
 
     @Test
     fun `long polling wakes when a new case event is published`() {
-        val stream = CaseEventStream()
+        val stream = CaseEventStream(0L)
         val waiting = CountDownLatch(1)
         var received = emptyList<IndexedCaseEvent>()
         val thread = Thread {
@@ -44,8 +44,19 @@ class CaseEventStreamTest {
     }
 
     @Test
+    fun `a cursor from before a restart is rejected`() {
+        val cursor = CaseEventStream(1_000L).apply { repeat(2) { publish(1L, mapOf("type" to "old")) } }.latestEventId(1L)
+        val restarted = CaseEventStream(2_000L)
+
+        assertThrows<StaleCaseEventCursorException> { restarted.awaitEvents(1L, cursor, 0L) }
+        repeat(3) { restarted.publish(1L, mapOf("type" to "new")) }
+        assertThrows<StaleCaseEventCursorException> { restarted.awaitEvents(1L, cursor, 0L) }
+        assertEquals(3, restarted.awaitEvents(1L, 2_000L, 0L).size)
+    }
+
+    @Test
     fun `negative event ids and timeouts are rejected`() {
-        val stream = CaseEventStream()
+        val stream = CaseEventStream(0L)
 
         assertThrows<IllegalArgumentException> { stream.awaitEvents(1L, -1L, 0L) }
         assertThrows<IllegalArgumentException> { stream.awaitEvents(1L, 0L, -1L) }
@@ -53,7 +64,7 @@ class CaseEventStreamTest {
 
     @Test
     fun `retention gaps and future cursors are rejected for page resynchronization`() {
-        val stream = CaseEventStream()
+        val stream = CaseEventStream(0L)
         repeat(201) { stream.publish(3L, mapOf("type" to "changed")) }
 
         assertThrows<StaleCaseEventCursorException> { stream.awaitEvents(3L, 0L, 0L) }
