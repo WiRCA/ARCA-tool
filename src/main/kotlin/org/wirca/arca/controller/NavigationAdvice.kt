@@ -27,6 +27,7 @@ package org.wirca.arca.controller
 
 import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.bind.annotation.ModelAttribute
+import org.thymeleaf.context.LazyContextVariable
 import org.wirca.arca.rca.currentUser
 import org.wirca.arca.user.UserRepository
 
@@ -38,5 +39,8 @@ class NavigationAdvice(
     private val userRepository: UserRepository,
 ) {
     @ModelAttribute("navigationUser")
-    fun navigationUser(): NavigationUser? = userRepository.currentUser()?.let { NavigationUser(it.name) }
+    fun navigationUser() = object : LazyContextVariable<NavigationUser?>() {
+        // Loaded only by pages that show it, not by the JSON endpoints.
+        override fun loadValue(): NavigationUser? = userRepository.currentUser()?.let { NavigationUser(it.name) }
+    }
 }

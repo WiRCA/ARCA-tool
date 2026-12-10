@@ -186,6 +186,19 @@ open class RcaCaseRepository(
             intArrayOf(Types.VARCHAR)
         ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()?.also(::hydrateGraph)
 
+    /** Finds only the case itself, without its causes. Enough for checking access. */
+    fun findWithoutCauses(urlHash: String): RcaCase? =
+        jdbcTemplate.query(
+            """
+                SELECT id, URLHash, importId, problemId, ownerId, name, companyName, caseTypeValue,
+                       companySizeValue, isMultinational, isCasePublic, caseGoals, companyProducts,
+                       description, created, updated
+                FROM rcacase WHERE URLHash = ?
+            """.trimIndent(),
+            { rs: ResultSet, _: Int -> mapRow(rs) },
+            urlHash,
+        ).firstOrNull()
+
     fun findIdByURLHash(urlHash: String): Long? =
         jdbcTemplate.query(
             "SELECT id FROM rcacase WHERE URLHash = ?",

@@ -27,7 +27,7 @@ class CaseEventControllerTest {
         val users = mock(UserRepository::class.java)
         val stream = CaseEventStream()
         val event = stream.publish(5L, mapOf("type" to "addrelationevent"))
-        `when`(cases.getRcaCase("public-case")).thenReturn(RcaCase(id = 5L, caseName = "Public", URLHash = "public-case", isCasePublic = true))
+        `when`(cases.findWithoutCauses("public-case")).thenReturn(RcaCase(id = 5L, caseName = "Public", URLHash = "public-case", isCasePublic = true))
         SecurityContextHolder.clearContext()
 
         val response = CaseEventController(cases, users, stream).waitMessages("public-case", 0L).call()
@@ -39,7 +39,7 @@ class CaseEventControllerTest {
     fun `private case polling requires owner or membership`() {
         val cases = mock(RcaCaseRepository::class.java)
         val users = mock(UserRepository::class.java)
-        `when`(cases.getRcaCase("private-case"))
+        `when`(cases.findWithoutCauses("private-case"))
             .thenReturn(RcaCase(id = 5L, caseName = "Private", URLHash = "private-case", ownerId = 10L))
         val visitor = User(id = 11L, email = "visitor@example.com", name = "Visitor", password = "hash")
         `when`(users.findByEmail(visitor.email)).thenReturn(Optional.of(visitor))
@@ -51,6 +51,11 @@ class CaseEventControllerTest {
         }
 
         assertEquals(403, exception.statusCode.value())
+
+        visitor.addRcaCase(5L)
+        val stream = CaseEventStream()
+        val event = stream.publish(5L, mapOf("type" to "changed"))
+        assertEquals(listOf(event), CaseEventController(cases, users, stream).waitMessages("private-case", 0L).call())
     }
 
     @Test
@@ -71,7 +76,7 @@ class CaseEventControllerTest {
         val cases = mock(RcaCaseRepository::class.java)
         val stream = CaseEventStream()
         repeat(201) { stream.publish(5L, mapOf("type" to "changed")) }
-        `when`(cases.getRcaCase("public-case")).thenReturn(
+        `when`(cases.findWithoutCauses("public-case")).thenReturn(
             RcaCase(id = 5L, caseName = "Public", URLHash = "public-case", isCasePublic = true),
         )
 
