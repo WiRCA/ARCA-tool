@@ -22,29 +22,16 @@
   ~ THE SOFTWARE.
   -->
 
-<form th:if="${session.SPRING_SECURITY_CONTEXT != null}" th:action="@{/logout}" method="post">
-    <input type="submit" id="logout-link" th:value="#{'logout'}"/>
+<form th:if="${navigationUser != null}" th:action="@{/logout}" method="post">
+    <button type="submit" id="logout-link" class="btn" th:text="#{logout}"></button>
 </form>
 
-<div th:if="${session.SPRING_SECURITY_CONTEXT == null}" id="login">
-    <div th:if="${param.error}">Invalid username or password.</div>
-    <div th:if="${param.logout}">You have been logged out.</div>
+<div th:if="${navigationUser == null}" id="login">
+    <span th:if="${param.error}" class="login-message" th:text="#{secure.error}"></span>
+    <span th:if="${param.logout}" class="login-message" th:text="#{secure.logout}"></span>
     <form th:action="@{/login}" method="post">
         <input class="input-small" type="text" name="username" id="username" th:attr="placeholder=#{'secure.username'}" />
         <input class="input-small" type="password" name="password" id="password" value="" th:attr="placeholder=#{'secure.password'}" />
         <button type="submit" id="signin" class="btn" th:text="#{'secure.signin'}"></button>
     </form>
-<!--    #{if play.configuration['test.mode'] == 'false'}-->
-<!--    <span class="google-login">-->
-<!--        <span-->
-<!--                class="g-signin"-->
-<!--                data-height="short"-->
-<!--                data-width="iconOnly"-->
-<!--                data-callback="signinCallback"-->
-<!--                data-clientid="${play.configuration['google.client.id']}"-->
-<!--                data-cookiepolicy="single_host_origin"-->
-<!--                data-scope="https://www.googleapis.com/auth/plus.me https://www.googleapis.com/auth/userinfo.email">-->
-<!--        </span>-->
-<!--    </span>-->
-<!--    #{/if}-->
 </div>

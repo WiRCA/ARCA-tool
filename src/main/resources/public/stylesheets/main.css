@@ -184,3 +184,13 @@ div#googleRegister p, div#googleRegister div {
     padding: 4px;
     cursor: default;
 }
+
+.topbar .login-message {
+    color: #fff;
+}
+
+label.radio-option {
+    float: none;
+    width: auto;
+    text-align: left;
+}
