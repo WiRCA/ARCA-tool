@@ -2,6 +2,11 @@ spring:
   application:
     name: ARCA-tool
 
+  # Every open case page keeps a request waiting for live updates. The default pool has only 8 threads for them.
+  threads:
+    virtual:
+      enabled: true
+
   datasource:
     maindb:
       url: ${ARCA_MAINDB_URL:jdbc:postgresql://localhost:3306/arca_db}
