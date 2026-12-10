@@ -10,9 +10,9 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
-import java.security.MessageDigest
 import java.util.SortedSet
 import java.util.TreeSet
+import org.wirca.arca.config.LegacyAwarePasswordEncoder
 
 @Entity
 @Table(name = "\"user\"")
@@ -56,10 +56,7 @@ class User(
     override fun toString(): String = "$name ($id, $email)"
 
     companion object {
-        private fun hashPassword(value: String): String {
-            val digest = MessageDigest.getInstance("SHA-256")
-            val bytes = digest.digest(value.toByteArray(Charsets.UTF_8))
-            return bytes.joinToString("") { "%02x".format(it) }
-        }
+        private fun hashPassword(value: String): String =
+            requireNotNull(LegacyAwarePasswordEncoder.encode(value))
     }
 }

@@ -26,42 +26,36 @@ package org.wirca.arca.config
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.security.core.userdetails.User
-import org.springframework.security.core.userdetails.UserDetailsService
-import org.springframework.security.core.userdetails.UsernameNotFoundException
-import org.springframework.security.crypto.password.MessageDigestPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
-import org.wirca.arca.user.UserRepository
 
 @Configuration
 class SecurityConfiguration {
 
     @Bean
-    fun passwordEncoder(): PasswordEncoder = MessageDigestPasswordEncoder("SHA-256")
+    fun passwordEncoder(): PasswordEncoder = LegacyAwarePasswordEncoder
 
     @Bean
-    fun userDetailsService(userRepository: UserRepository): UserDetailsService =
-        UserDetailsService { username ->
-            val account = userRepository.findByEmail(username)
-                .orElseThrow { UsernameNotFoundException("User not found: $username") }
-
-            User.withUsername(account.email)
-                .password(account.password)
-                .authorities("ROLE_USER")
-                .build()
-        }
-
-    @Bean
-    fun securityFilterChain(http: HttpSecurity, userDetailsService: UserDetailsService): SecurityFilterChain =
+    fun securityFilterChain(http: HttpSecurity, userDetailsService: AccountUserDetailsService): SecurityFilterChain =
         http
             .userDetailsService(userDetailsService)
-            .authorizeHttpRequests { exchanges ->
-                exchanges.requestMatchers(
+            .authorizeHttpRequests { requests ->
+                // These share the single-segment shape of the public /{urlHash} route, so they must come first.
+                requests.requestMatchers(
+                    "/user",
+                    "/UserController/**",
+                    "/rcacases",
+                    "/rcacases/**",
+                    "/CreateRCACase",
+                ).authenticated()
+
+                requests.requestMatchers(
                     "/",
+                    "/IndexPageController/index",
                     "/register",
                     "/register/**",
+                    "/invitation/**",
                     "/googleplus",
                     "/about",
                     "/AboutController/index",
@@ -69,40 +63,40 @@ class SecurityConfiguration {
                     "/ContactController/index",
                     "/help",
                     "/HelpController/index",
-                    "/monitoring",
-                    "/MonitoringController/index",
-                    "/MonitoringController/rcaCaseSelecting",
-                    "/MonitoringController/dimensionDiagram",
-                    "/MonitoringController/classificationTable",
-                    "/MonitoringController/causesAndCorrections",
-                    "/MonitoringController/changeCauseStatus",
-                    "/MonitoringController/changeCorrectionStatus",
-                    "/IndexPageController/index",
-                    "/CauseController/nodeMoved",
-                    "/CauseController/addRelation",
-                    "/CauseController/deleteRelation",
-                    "/CauseController/addCorrection",
-                    "/CauseController/getCorrections",
-                    "/CauseController/setClassifications",
                     "/stylesheets/**",
                     "/javascripts/**",
                     "/images/**",
                     "/public/**",
-                    "/{urlHash}",
-                    "/{urlHash}/**",
+                    "/actuator/health",
                 ).permitAll()
-                exchanges.anyRequest().authenticated()
+
+                // Public cases can be read and edited without an account. Each of these controllers checks access
+                // to the case itself.
+                requests.requestMatchers(
+                    "/monitoring",
+                    "/monitoring/**",
+                    "/MonitoringController/**",
+                    "/CauseController/**",
+                    "/{urlHash}",
+                    "/{urlHash}/update/{lastReceived}",
+                    "/{urlHash}/csv",
+                    "/{urlHash}/table",
+                    "/{urlHash}/dimensions",
+                ).permitAll()
+
+                requests.anyRequest().authenticated()
             }
-            .formLogin { loginConfigurer ->
-                loginConfigurer
+            .formLogin { login ->
+                login
                     .loginPage("/")
                     .loginProcessingUrl("/login")
+                    .failureUrl("/?error")
                     .successHandler(PrivateCaseLoginSuccessHandler())
             }
-            .logout { logoutConfigurer ->
-                logoutConfigurer
+            .logout { logout ->
+                logout
                     .logoutUrl("/logout")
-                    .logoutSuccessUrl("/")
+                    .logoutSuccessUrl("/?logout")
             }
             .csrf { }
             .build()
