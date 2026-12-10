@@ -26,11 +26,14 @@
 package org.wirca.arca.config
 
 import jakarta.persistence.EntityManagerFactory
+import org.flywaydb.core.Flyway
 import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.DependsOn
 import org.springframework.context.annotation.Primary
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories
 import org.springframework.jdbc.core.JdbcTemplate
@@ -63,7 +66,14 @@ class PersistenceConfiguration {
     ): JdbcTemplate =
         JdbcTemplate(dataSource)
 
+    @Bean(initMethod = "migrate")
+    fun mainDbFlyway(
+        @Qualifier("mainDbDataSource") dataSource: DataSource,
+        @Value("\${arca.migrations.maindb}") locations: Array<String>,
+    ): Flyway = flyway(dataSource, locations)
+
     @Primary
+    @DependsOn("mainDbFlyway")
     @Bean(name = ["mainDbEntityManagerFactory"])
     fun mainDbEntityManagerFactory(
         @Qualifier("mainDbDataSource") dataSource: DataSource,
@@ -105,6 +115,13 @@ class PersistenceConfiguration {
     ): JdbcTemplate =
         JdbcTemplate(dataSource)
 
+    @Bean(initMethod = "migrate")
+    fun userDbFlyway(
+        @Qualifier("userDbDataSource") dataSource: DataSource,
+        @Value("\${arca.migrations.userdb}") locations: Array<String>,
+    ): Flyway = flyway(dataSource, locations)
+
+    @DependsOn("userDbFlyway")
     @Bean(name = ["userEntityManagerFactory"])
     fun userEntityManagerFactory(
         @Qualifier("userDbDataSource") dataSource: DataSource,
@@ -130,4 +147,13 @@ class PersistenceConfiguration {
     fun userTransactionManager(
         @Qualifier("userEntityManagerFactory") entityManagerFactory: EntityManagerFactory,
     ): PlatformTransactionManager = JpaTransactionManager(entityManagerFactory)
+
+    /** Databases created before Flyway was taken into use already have the tables of version 1. */
+    private fun flyway(dataSource: DataSource, locations: Array<String>): Flyway =
+        Flyway.configure()
+            .dataSource(dataSource)
+            .locations(*locations)
+            .baselineOnMigrate(true)
+            .baselineVersion("1")
+            .load()
 }

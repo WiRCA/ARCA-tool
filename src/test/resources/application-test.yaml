@@ -10,3 +10,8 @@ spring:
       username: sa
       password: 
       driverClassName: org.h2.Driver
+
+# Without the migrations that H2 does not support
+arca:
+  migrations:
+    userdb: classpath:db/migration/userdb

@@ -1,8 +1,7 @@
 package org.wirca.arca
 
 import jakarta.servlet.Filter
-import java.nio.file.Files
-import java.nio.file.Path
+import org.flywaydb.core.Flyway
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,7 +32,7 @@ import org.wirca.arca.user.InvitationRepository
 import org.wirca.arca.user.UserRepository
 import org.wirca.arca.rca.RcaCaseRepository
 
-/** Runs the whole application, including the security filters, the templates and the PostgreSQL schema, on H2. */
+/** Runs the whole application, including the security filters, the templates and the database migrations, on H2. */
 @SpringBootTest
 @ActiveProfiles("test")
 @TestPropertySource(
@@ -47,6 +46,8 @@ class ApplicationFlowTest @Autowired constructor(
     @Qualifier("springSecurityFilterChain") securityFilter: Filter,
     @Qualifier("mainDbJdbcTemplate") private val mainDb: JdbcTemplate,
     @Qualifier("userDbJdbcTemplate") private val userDb: JdbcTemplate,
+    @Qualifier("mainDbFlyway") private val mainDbFlyway: Flyway,
+    @Qualifier("userDbFlyway") private val userDbFlyway: Flyway,
     private val users: UserRepository,
     private val invitations: InvitationRepository,
     private val cases: RcaCaseRepository,
@@ -58,11 +59,9 @@ class ApplicationFlowTest @Autowired constructor(
 
     @BeforeEach
     fun createSchema() {
-        listOf(mainDb to "02-create-arca-schema.sql", userDb to "03-create-user-schema.sql").forEach { (db, file) ->
+        listOf(mainDb to mainDbFlyway, userDb to userDbFlyway).forEach { (db, flyway) ->
             db.execute("DROP ALL OBJECTS")
-            Files.readString(Path.of("docker/postgres/init", file))
-                .lines().filterNot { it.startsWith("\\") }.joinToString("\n")
-                .split(';').filter(String::isNotBlank).forEach(db::execute)
+            flyway.migrate()
         }
     }
 

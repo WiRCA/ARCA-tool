@@ -44,7 +44,7 @@ docker compose up -d --wait
 ./gradlew bootRun
 ```
 
-The application is then available at `http://localhost:8080`. To use another PostgreSQL server, create the databases `arca_db` and `user_db` with the scripts in `docker/postgres/init` and set the variables below. `./gradlew bootJar` builds a runnable jar.
+The application is then available at `http://localhost:8080`. To use another PostgreSQL server, create the empty databases `arca_db` and `user_db` and set the variables below. The application creates and updates the tables when it starts. `./gradlew bootJar` builds a runnable jar.
 
 | Variable | Purpose |
 |---|---|

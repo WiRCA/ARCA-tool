@@ -20,7 +20,7 @@ There is no linter. Run the browser tests after changing templates, JavaScript o
 - `src/main/resources/templates/`: Thymeleaf. `main.html` is the normal layout and `case-page.html` the full-screen layout of the graph, diagram and table.
 - `src/main/resources/public/javascripts/`: the original jQuery 1.7 client, without a build step. Pages pass data and URLs to it in `window.arca`.
 - `e2e/`: Playwright tests. Prepare data with the `prepare…` and `createCase` helpers, use the menus only for what the test is about, and never wait for a fixed time.
-- `docker/postgres/init/`: the PostgreSQL schema, also used by `ApplicationFlowTest`. `db/migrate/` is the historical MySQL schema.
+- `src/main/resources/db/migration/`: Flyway migrations, run at startup and by the tests: `maindb`, `userdb`, and `userdb-postgresql` for what H2 does not support. `docker/postgres/init/` only creates the second database. `db/migrate/` is the historical MySQL schema.
 
 ## Finding legacy behaviour
 
@@ -37,6 +37,7 @@ git show f24a522^:app/views/tags/login.html
 - `maindb` is accessed with explicit `JdbcTemplate` SQL and `userdb` with Spring Data JPA. Keep the legacy table and column names.
 - `/{urlHash}` matches any one-segment path. A new page that requires login must be listed in the first matcher of `SecurityConfiguration`.
 - Check access with the functions in `CaseAccess.kt`. Viewing a public case never implies managing it: members may edit, only the owner may share, change visibility or edit classifications.
+- Change the schema with a new migration, never by editing one that has been released. `userdb` and `userdb-postgresql` share their version numbers.
 - State changes are POSTs. `arca-common.js` adds the CSRF token to jQuery requests.
 - Names are stored and sent as plain text. In JavaScript use `.text()` or `escapeHtml()`, never `.html()` with user text.
 - Add message keys to both `messages.properties` and `messages_fi.properties`.

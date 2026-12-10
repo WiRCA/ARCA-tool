@@ -38,15 +38,17 @@ Not verified: data from a real Play installation.
 There is no migration tool, and this has not been tried with real data. The table and column names are unchanged, so the data can be copied from MySQL to PostgreSQL table by table, for example with pgloader:
 
 1. Bring the MySQL databases to the last version in `db/migrate/production`.
-2. Create the PostgreSQL databases with the scripts in `docker/postgres/init` (a `user_db` created before `04-create-email-indexes.sql` was added needs that script too), and empty the `dimension` table.
-3. Copy `arcatool` to `arca_db` and `arcatooluser` to `user_db` as data only, keeping the ids. `rcacase` and `cause` refer to each other, so add `rcacase_problem_fk` after copying. Some columns that could be null in MySQL are required, for example `rcacase.ownerId`.
+2. Create the empty PostgreSQL databases `arca_db` and `user_db`. Start the application once, so that Flyway creates the tables, and stop it. Empty the `dimension` table.
+3. Copy `arcatool` to `arca_db` and `arcatooluser` to `user_db` as data only, keeping the ids and the `flyway_schema_history` tables. `rcacase` and `cause` refer to each other, so drop `rcacase_problem_fk` before copying and add it again afterwards. Some columns that could be null in MySQL are required, for example `rcacase.ownerId`.
 4. Set every sequence past the largest id of its table. The sequences in `arca_db` are named `<table>_seq`.
 
 Users keep their passwords.
 
-## Open decisions
+## Schema changes
 
-- **Schema changes.** The schema is created by the Docker init scripts only. Choose a tool such as Flyway before the first production schema change.
+Flyway runs the migrations in `src/main/resources/db/migration` when the application starts, separately for each database. Databases created earlier with the Docker scripts are taken as version 1 and get the later migrations. The database user therefore needs the right to change the schema.
+
+If `user_db` has addresses that differ only by case, `V2__unique_email_ignoring_case.sql` fails and the application does not start. Remove or rename the duplicates first.
 
 ## Operational limits
 

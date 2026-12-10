@@ -28,8 +28,12 @@ spring:
           timeout: 10000
           writetimeout: 10000
 
-# Invitations are mailed when spring.mail.host (SPRING_MAIL_HOST) is set; otherwise their links are only logged.
 arca:
+  # Flyway migrations, run at startup. The databases themselves have to exist.
+  migrations:
+    maindb: classpath:db/migration/maindb
+    userdb: classpath:db/migration/userdb,classpath:db/migration/userdb-postgresql
+  # Invitations are mailed when spring.mail.host (SPRING_MAIL_HOST) is set; otherwise their links are only logged.
   base-url: ${ARCA_BASE_URL:http://localhost:8080}
   mail:
     from: ${ARCA_MAIL_FROM:ARCA-tool <noreply@localhost>}
