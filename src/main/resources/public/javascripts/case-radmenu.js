@@ -26,34 +26,6 @@
 // Radial menu functions for the case view
 
 /**
- * Updates the like buttons for the given node according to whether the user can like/dislike it
- * @param selectedNode the selected node data
- */
-function radmenu_updateLikeButtons(selectedNode) {
-    if (arca.currentUser != 'null') {
-        // hide like buttons if user is not logged in
-        $('#radmenu-event-likeCause').hide();
-        // dislike
-        $('#radmenu-event-dislikeCause').hide();
-    } else if (!selectedNode.data.hasUserLiked) {
-        // show like button if user has not liked
-        $('#radmenu-event-likeCause').show();
-        // hide dislike button if user has not liked
-        $('#radmenu-event-dislikeCause').hide();
-    } else if (selectedNode.data.hasUserLiked && arca.currentUser != arca.ownerId) {
-        // hide like button if user has liked and is not the owner of the rca case
-        $('#radmenu-event-likeCause').hide();
-        // show dislike button if user has liked
-        $('#radmenu-event-dislikeCause').show();
-    } else {
-        // show like button if user has liked and is the owner
-        // show dislike button if user has liked and is the owner
-        $('#radmenu-event-likeCause, #radmenu-event-dislikeCause').show();
-    }
-}
-
-
-/**
  * Fades the radial menu for a node out
  */
 function radmenu_fadeOut() {
@@ -102,7 +74,8 @@ function radmenu_fadeIn (selectedNode) {
         function (items) {
             items.fadeIn(400);
 
-            if (selectedNode.id == arca.rootNodeId || !(selectedNode.data.creatorId == arca.currentUser)) {
+            if (selectedNode.id == arca.rootNodeId ||
+                !(selectedNode.data.creatorId == arca.currentUser || arca.ownerId == arca.currentUser)) {
                 // hide remove-cause button, if user has no rights to remove selected
                 // cause
                 jQuery("#radial_menu").radmenu("items")[3].style.visibility = "hidden";
@@ -111,7 +84,7 @@ function radmenu_fadeIn (selectedNode) {
                 jQuery("#radial_menu").radmenu("items")[4].style.visibility = "hidden";
             }
 
-            if (arca.currentUser == 'null') {
+            if (arca.currentUser == null) {
                 // hide like buttons if user is not logged in
                 jQuery("#radial_menu").radmenu("items")[5].style.visibility = "hidden";
                 // dislike

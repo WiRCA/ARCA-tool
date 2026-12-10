@@ -72,19 +72,18 @@ class TutorialRcaCaseCreationService(
         }
 
         val activity = child(rootId, "The activity menu can be accessed by clicking on a node (like this one)", userId)
-        val activityNode = causeRepository.findEventNode(activity)
-            ?: error("Tutorial activity cause could not be loaded")
-        check(causeRepository.updateCoordinates(activity, 0, activityNode.y) == 1)
+        // The Play application wrote these as offsets from the parent; the graph uses absolute coordinates.
+        place(activity, 0, 100)
 
         val relationshipTop = child(
             activity,
             "Clicking on the arrow creates a relationship arrow between two nodes. After clicking the arrow click on the node to which you wish to make the relation from the initial node.",
             userId,
-        ).also { place(it, 0, 160) }
+        ).also { place(it, 0, 260) }
         val relationshipTo = child(relationshipTop, "Try adding a relation from this node to another node.", userId)
-            .also { place(it, 0, 250) }
+            .also { place(it, 0, 510) }
         val relationshipFrom = child(relationshipTop, "This node has a relation to the node next to it.", userId)
-            .also { place(it, -200, 250) }
+            .also { place(it, -200, 510) }
         check(relationRepository.createByCauseIds(relationshipTo, relationshipFrom) == 1) {
             "Could not create tutorial cross-relation"
         }
@@ -93,19 +92,19 @@ class TutorialRcaCaseCreationService(
             activity,
             "Clicking on the plus button creates a new node under the currently selected node",
             userId,
-        ).also { place(it, -360, 160) }
-        child(addCause, "Cause can be renamed by clicking pencil button", userId).also { place(it, 120, 160) }
+        ).also { place(it, -360, 260) }
+        child(addCause, "Cause can be renamed by clicking pencil button", userId).also { place(it, -240, 420) }
         child(
             addCause,
             "Feel free to create a node! You can remove nodes you've created by using the Remove button (trashcan).",
             userId,
-        ).also { place(it, -180, 160) }
+        ).also { place(it, -540, 420) }
         val correctiveIdea = child(
             activity,
             "Clicking on the light bulb allows to add corrective ideas to the node.",
             userId,
-        ).also { place(it, 180, 160) }
-        val hasIdeas = child(correctiveIdea, "This node has ideas added to it.", userId).also { place(it, 130, 140) }
+        ).also { place(it, 180, 260) }
+        val hasIdeas = child(correctiveIdea, "This node has ideas added to it.", userId).also { place(it, 310, 400) }
 
         check(correctionRepository.createForCause(hasIdeas, "Tutorial idea 1", "Description for the first idea") != null)
         check(correctionRepository.createForCause(hasIdeas, "Tutorial idea 2", "Description for the second idea") != null)

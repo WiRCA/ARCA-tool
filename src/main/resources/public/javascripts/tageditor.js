@@ -245,7 +245,7 @@ function updateTagMenu() {
  */
 function addTag(evt) {
     // Check that we have a selected tag area
-    if ($('#[id^=tagArea-].selected').length == 0) { return; }
+    if ($('div[id^=tagArea-].selected').length == 0) { return; }
 
     // Check if we have a jQuery event object or a numeric ID
     if (evt.hasOwnProperty('delegateTarget')) {
@@ -254,8 +254,8 @@ function addTag(evt) {
         id = evt;
     }
 
-    $('#[id^=tagArea-].selected .childTags').addTag(id, arca.classifications[id].title);
-    $(evt.delegateTarget).hide();
+    $('div[id^=tagArea-].selected .childTags').addTag(id, arca.classifications[id].title);
+    updateTagMenu();
 }
 
 

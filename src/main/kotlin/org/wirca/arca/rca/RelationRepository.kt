@@ -24,19 +24,23 @@ class RelationRepository(
             causeFromId,
         )
 
+    /** Deletes one relation between the causes regardless of its direction, preferring the given direction. */
     fun deleteByCauseIds(causeFromId: Long, causeToId: Long): Int =
         jdbcTemplate.update(
             """
                 DELETE FROM relation
                 WHERE id = (
                     SELECT id FROM relation
-                    WHERE causeFrom = ? AND causeTo = ?
-                    ORDER BY id
+                    WHERE (causeFrom = ? AND causeTo = ?) OR (causeTo = ? AND causeFrom = ?)
+                    ORDER BY CASE WHEN causeFrom = ? THEN 0 ELSE 1 END, id
                     LIMIT 1
                 )
             """.trimIndent(),
             causeFromId,
             causeToId,
+            causeFromId,
+            causeToId,
+            causeFromId,
         )
 
     fun create(causeFrom: Cause, causeTo: Cause): Relation {

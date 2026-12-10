@@ -5,20 +5,18 @@ import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.security.web.csrf.CsrfToken
 import org.springframework.context.MessageSource
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.server.ResponseStatusException
 import jakarta.servlet.http.HttpServletRequest
-import org.wirca.arca.config.PrivateCaseLoginSuccessHandler
-import org.wirca.arca.rca.RcaCase
+import java.nio.charset.StandardCharsets
 import org.wirca.arca.rca.RcaCaseGraphBootstrapService
 import org.wirca.arca.rca.RcaCaseRepository
-import org.wirca.arca.user.User
+import org.wirca.arca.rca.currentUser
+import org.wirca.arca.rca.isMemberOf
+import org.wirca.arca.rca.owns
 import org.wirca.arca.user.UserRepository
 
 @Controller
@@ -28,6 +26,7 @@ class PublicRcaCaseController(
     private val messageSource: MessageSource,
     private val graphBootstrapService: RcaCaseGraphBootstrapService,
     private val eventStream: CaseEventStream,
+    private val casePages: CasePageAccess,
 ) {
 
     @GetMapping("/{urlHash}")
@@ -36,43 +35,21 @@ class PublicRcaCaseController(
         model: Model,
         request: HttpServletRequest,
     ): String {
-        val cursorCaseId = repository.findIdByURLHash(urlHash)
-        val eventCursorBeforeGraphLoad = cursorCaseId?.let(eventStream::latestEventId)
-        val rcaCase = repository.getRcaCase(urlHash)
-            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
-
-        val caseUser = currentUser()
-        if (!canAccessCase(rcaCase, caseUser)) {
-            val authentication = SecurityContextHolder.getContext().authentication
-            if (authentication != null && authentication.isAuthenticated && authentication.name != "anonymousUser") {
-                throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
-            }
-            request.getSession(true).setAttribute(PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH, urlHash)
-            return "redirect:/"
-        }
+        // Read the cursor before the graph, so that events published in between are delivered to the page.
+        val eventCursorBeforeGraphLoad = repository.findIdByURLHash(urlHash)?.let(eventStream::latestEventId)
+        val rcaCase = casePages.findCase(urlHash, request) ?: return CasePageAccess.LOGIN_REDIRECT
 
         model.addAttribute("rcaCase", rcaCase)
-        model.addAttribute("canManageCase", canManageCase(rcaCase, caseUser))
+        val user = userRepository.currentUser()
         val caseId = requireNotNull(rcaCase.id) { "Accessible RCA case must have an ID" }
-        val authentication = SecurityContextHolder.getContext().authentication
-        val authenticatedUserId = caseUser?.id.takeIf {
-            authentication != null && authentication.isAuthenticated && authentication.name != "anonymousUser"
-        }
-        model.addAttribute("canInteractWithGraph", authenticatedUserId != null)
-        val csrfToken = (request.getAttribute("_csrf") ?: request.getAttribute(CsrfToken::class.java.name)) as? CsrfToken
-        model.addAttribute("csrfToken", csrfToken?.token)
-        model.addAttribute("csrfHeaderName", csrfToken?.headerName ?: "X-CSRF-TOKEN")
-        val initialEventCursor = if (cursorCaseId == caseId) {
-            requireNotNull(eventCursorBeforeGraphLoad)
-        } else {
-            eventStream.latestEventId(caseId)
-        }
+        model.addAttribute("canManageCase", user.isMemberOf(rcaCase))
+        model.addAttribute("isOwner", user.owns(rcaCase))
         model.addAttribute(
-            "graphBootstrap",
+            "graph",
             graphBootstrapService.build(
                 rcaCase = rcaCase,
-                currentUserId = authenticatedUserId,
-                initialEventCursor = initialEventCursor,
+                currentUserId = user?.id,
+                initialEventCursor = eventCursorBeforeGraphLoad ?: eventStream.latestEventId(caseId),
                 caseClassifications = repository.getClassificationsByCaseId(caseId),
             ),
         )
@@ -80,42 +57,18 @@ class PublicRcaCaseController(
     }
 
     @GetMapping("/{urlHash}/csv")
-    fun exportCsv(@PathVariable urlHash: String): ResponseEntity<String> {
-        val rcaCase = repository.getRcaCase(urlHash)
-            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
-        if (!canAccessCase(rcaCase, currentUser())) {
-            val authentication = SecurityContextHolder.getContext().authentication
-            if (authentication != null && authentication.isAuthenticated && authentication.name != "anonymousUser") {
-                throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
-            }
-            return ResponseEntity.status(HttpStatus.FOUND)
-                .header(HttpHeaders.LOCATION, "/")
-                .build()
-        }
+    fun exportCsv(@PathVariable urlHash: String, request: HttpServletRequest): ResponseEntity<String> {
+        val rcaCase = casePages.findCase(urlHash, request)
+            ?: return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build()
 
         return ResponseEntity.ok()
             .header(
                 HttpHeaders.CONTENT_DISPOSITION,
-                ContentDisposition.attachment().filename("${rcaCase.URLHash}.csv").build().toString(),
+                ContentDisposition.attachment()
+                    .filename("${rcaCase.caseName.replace(" ", "-")}.csv", StandardCharsets.UTF_8)
+                    .build().toString(),
             )
             .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
             .body(RcaCaseCsvFormatter(messageSource).format(rcaCase))
     }
-
-    private fun canAccessCase(rcaCase: RcaCase, authenticatedUser: User?): Boolean {
-        if (rcaCase.isCasePublic) {
-            return true
-        }
-
-        authenticatedUser ?: return false
-        return authenticatedUser.caseIds.contains(rcaCase.id) || authenticatedUser.id == rcaCase.ownerId
-    }
-
-    private fun canManageCase(rcaCase: RcaCase, authenticatedUser: User?): Boolean {
-        authenticatedUser ?: return false
-        return authenticatedUser.id == rcaCase.ownerId || authenticatedUser.caseIds.contains(rcaCase.id)
-    }
-
-    private fun currentUser() = SecurityContextHolder.getContext().authentication?.name
-        ?.let { userRepository.findByEmail(it).orElse(null) }
 }

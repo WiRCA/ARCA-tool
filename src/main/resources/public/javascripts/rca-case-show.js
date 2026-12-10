@@ -114,6 +114,7 @@ function applyZoom(newLevel, updateSlider) {
 
 // Other functions //
 
+
 /**
  * A quick and dirty (and hopefully temporary) cause data finder function
  * @param id the ID of the cause we're looking for
@@ -225,6 +226,19 @@ var labelType, useGradients, nativeTextSupport, animate;
 
 
 /**
+ * Stores the position of a node
+ * @param node the moved node
+ * @param x the new X coordinate
+ * @param y the new Y coordinate
+ */
+function moveNode(node, x, y) {
+    node.data.xCoordinate = Math.round(x);
+    node.data.yCoordinate = Math.round(y);
+    $.post(arca.urls.moveNode, {causeId: node.id, x: node.data.xCoordinate, y: node.data.yCoordinate});
+}
+
+
+/**
  * Moves the children of the node recursively
  * @param node the node to update (from ForceDirected)
  * @param deltaX the change on the X axis
@@ -237,7 +251,7 @@ function moveChildren(node, deltaX, deltaY) {
         if (n == node || node.id == arca.rootNodeId) { return; }
         var pos = n.getPos('current');
         n.setPos(new $jit.Complex(pos.x + deltaX, pos.y + deltaY), 'end');
-        $.post(arca.ajax.moveNode({causeId: n.id, x: pos.x + deltaX, y: pos.y + deltaY}));
+        moveNode(n, pos.x + deltaX, pos.y + deltaY);
     });
     fd.plot();
 }
@@ -288,13 +302,13 @@ function init() {
 
             // Removal of a cause
             if ($selected[0].id == "radmenu-event-removeCause") {
-                $.post(arca.ajax.deleteCause({causeId: selectedNode.id}));
+                $.post(arca.urls.deleteCause, {causeId: selectedNode.id});
                 jQuery("#radial_menu").radmenu("hide");
             }
 
             // Renaming of a cause
             else if ($selected[0].id == "radmenu-event-renameCause") {
-                $('#renamedName').val(selectedNode.title);
+                $('#renamedName').val(selectedNode.name);
                 $('#renameCause-modal').modal('show');
             }
 
@@ -315,9 +329,8 @@ function init() {
             else if ($selected[0].id == "radmenu-event-addCorrection") {
                 var $modal_body = $("#my_modal_body");
                 $.get(
-                    arca.ajax.getCorrections(
-                        {causeId: selectedNode.id}
-                    ),
+                    arca.urls.getCorrections,
+                    {causeId: selectedNode.id},
                     function (data) {
                         $modal_body.html(" ");
                         if (data) {
@@ -376,7 +389,7 @@ function init() {
 
            // Removal of a relation
            if ($selected[0].id == "radmenu-event-removeRelation") {
-               $.post(arca.ajax.deleteRelation({causeId: selectedEdge.nodeFrom.id, toId: selectedEdge.nodeTo.id}));
+               $.post(arca.urls.deleteRelation, {causeId: selectedEdge.nodeFrom.id, toId: selectedEdge.nodeTo.id});
                jQuery("#radial_menu_relation").radmenu("hide");
            }
        },
@@ -476,7 +489,7 @@ function init() {
 
                 // The root node cannot be moved
                 if (!node.data.isRootNode) {
-                    $.post(arca.ajax.moveNode({causeId: node.id, x: pos.x, y: pos.y}));
+                    moveNode(node, pos.x, pos.y);
                     moveChildren(node, deltaX, deltaY);
                 }
             },
@@ -499,8 +512,7 @@ function init() {
                 if (arca.currentUser != null) {
                     if (node) {
                         if (relationFromNode) {
-                            $.post(arca.ajax.addRelation({fromId: relationFromNode.id,
-                                                          toID: node.id}));
+                            $.post(arca.urls.addRelation, {causeId: relationFromNode.id, toId: node.id});
                             relationFromNode = null;
                             $("#relation-help-message").fadeOut(80, "linear");
                         } else {
@@ -552,13 +564,12 @@ function init() {
             }
 
             // Nodes that have corrections have their own style
-            $(domElement).html(node.name);
+            $(domElement).text(node.name);
             if (node.data.hasCorrections) {
                 $(domElement).addClass('corrected');
             }
 
             // Nodes that have been classified have their own style
-            $(domElement).html(node.name);
             if (node.data.isClassified) {
                 $(domElement).addClass('classified');
             }
@@ -581,7 +592,7 @@ function init() {
                 "</div>");
 
             if (node.data.likeCount == 0) {
-                domElement.childNodes[1].childNodes[0].style.display = "none";
+                $(domElement).find('.likeBox').hide();
             }
         },
 
@@ -715,7 +726,7 @@ $(document).ready(function () {
         backdrop: true,
         show: false
     }).bind('shown', function () {
-        $('#edit-classificationName').focus();
+        $('#edit-classificationTitle').focus();
     });
 
 
@@ -741,16 +752,17 @@ $(document).ready(function () {
         $('#tagArea').show();
         $('#tagIcon').click(function() { $('#addTag, #editTag, #removeTag').slideToggle(); });
         $('#addTag').click(function() { $('#addClassification-modal').modal('show'); });
+        $('#edit-classificationId').change(function () {
+            var c = arca.classifications[$(this).val()];
+            if (!c) { return; }
+            $('#edit-classificationTitle').val(c.title);
+            $('#edit-classificationType').val(c.dimension);
+            $('#edit-classificationAbbreviation').val(c.abbreviation);
+            $('#edit-classificationExplanation').val(c.explanation);
+        });
         $('#editTag').click(function() {
             $('#editClassification-modal').modal('show');
-            $('#edit-classificationId').change(function () {
-                var id = $('#edit-classificationId').val();
-                var c = arca.classifications[id];
-                $('#edit-classificationTitle').val(c.title);
-                $('#edit-classificationType').val(c.dimension);
-                $('#edit-classificationAbbreviation').val(c.abbreviation);
-                $('#edit-classificationExplanation').val(c.explanation);
-            });
+            $('#edit-classificationId').change();
         });
         $('#removeTag').click(function() {
             $('#removeClassification-modal .error-field').hide();

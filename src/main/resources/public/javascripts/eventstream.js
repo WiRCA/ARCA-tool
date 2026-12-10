@@ -30,7 +30,7 @@
  */
 function readEventStream() {
     $.ajax({
-        url: arca.ajax.waitMessage({lastReceived: arca.lastReceived}),
+        url: arca.urls.waitMessage + arca.lastReceived,
         dataType: 'json',
         success: function (events) {
             $(events).each(function () {
@@ -63,6 +63,7 @@ function readEventStream() {
                 }
 
                 else if (this.data.type === 'amountOfLikesEvent') {
+                    fd.graph.getNode(this.data.causeId).data.likeCount = parseInt(this.data.amountOfLikes);
                     updateLikes(this.data.causeId, this.data.amountOfLikes);
                 }
 
@@ -94,6 +95,15 @@ function readEventStream() {
         },
 
         error: function (jqXHR, status, error) {
+            // The server no longer has the events after lastReceived, for example after a restart
+            if (jqXHR.status == 410) {
+                window.location.reload();
+                return;
+            }
+
+            // Access to the case has been revoked or the case no longer exists
+            if (jqXHR.status == 403 || jqXHR.status == 404) { return; }
+
             // In an error state, wait one second before making another connection
             setTimeout(readEventStream, 1000);
         }
@@ -106,12 +116,13 @@ function readEventStream() {
  * @param data JSON data as returned from the
  */
 function addRelationHandler(data) {
+    if (fd.graph.getAdjacence(data.causeTo, data.causeFrom)) { return; }
     fd.graph.addAdjacence(
         fd.graph.getNode(data.causeTo),
         fd.graph.getNode(data.causeFrom),
         {
             "$type": "relationArrow",
-            //"$direction": [data.causeTo, data.causeFrom],
+            "$direction": [data.causeTo, data.causeFrom],
             "$dim": 15,
             "$color": "#23A4FF",
             "weight": 1
@@ -127,6 +138,9 @@ function addRelationHandler(data) {
  * @param data JSON data as returned from the event stream
  */
 function addCauseHandler(data) {
+    // The page may have been loaded after the cause was added
+    if (fd.graph.getNode(data.causeTo)) { return; }
+
     resetNodeEdges(selectedNode);
     var newNode = {
         "id": data.causeTo,
@@ -136,7 +150,7 @@ function addCauseHandler(data) {
             "creatorId": '' + data.creatorId,
             "likeCount": 0,
             "hasUserLiked": false,
-            "classifications": ''
+            "classifications": []
         },
         "adjacencies": []
     };
@@ -151,8 +165,8 @@ function addCauseHandler(data) {
     newNode.setPos(oldNode.getPos('end'), 'current');
     newNode.getPos('end').y = oldNode.getPos('end').y + newNodesYCoordinate;
     newNode.getPos('end').x = oldNode.getPos('end').x + newNodesXCoordinate;
-    newNode.data.xCoordinate = newNodesXCoordinate;
-    newNode.data.yCoordinate = newNodesYCoordinate;
+    newNode.data.xCoordinate = newNode.getPos('end').x;
+    newNode.data.yCoordinate = newNode.getPos('end').y;
     fd.plot();
     fd.animate({
         modes: ['linear'],
@@ -176,12 +190,10 @@ function addCauseHandler(data) {
  */
 function causeRenameHandler(data) {
     var oldNode = fd.graph.getNode(data.causeId);
-    oldNode.title = data.newName;
+    oldNode.name = data.newName;
     var node = $('#' + data.causeId);
-    var children = node.children();
-    // Here .html is used instead of .text, as CauseRenameEvent escapes HTML
-    node.html(data.newName);
-    node.append(children);
+    var children = node.children().detach();
+    node.text(data.newName).append(children);
 }
 
 
@@ -221,10 +233,10 @@ function insertClassificationHandler(data) {
     };
 
     // Add to select elements
-    var select = $('.classificationList.classificationType-' + data.dimension);
+    var select = $('select.classificationList');
     select.each(function (i, e) {
         e = $(e);
-        if (e.find('option[value="' + data.id + '"]').length != 0) { return false; }
+        if (e.find('option[value="' + data.id + '"]').length != 0) { return; }
         e.append($('<option>').val(data.id).text(data.name));
     });
 
@@ -234,7 +246,7 @@ function insertClassificationHandler(data) {
             $('<div>').attr('id', 'addTagArea-' + data.id).text(data.name)
                 .appendTo('#tagAreaLeft').click(addTagArea);
         }
-    } else {
+    } else if ($('#addTag-' + data.id).length == 0) {
         $('<div>').attr('id', 'addTag-' + data.id).text(data.name)
             .appendTo('#tagAreaRight').click(addTag);
     }
@@ -258,7 +270,7 @@ function removeClassificationHandler(data) {
         $('#addTagArea-' + data.id).remove();
     } else {
         $('#addTag-' + data.id).remove();
-        $('div[id^=childTags-]').each(function (i, e) {
+        $('input[id^=childTags-]').each(function (i, e) {
             $(e).removeTag(data.id);
         });
     }
@@ -270,10 +282,11 @@ function removeClassificationHandler(data) {
  * @param data JSON data as returned from the event stream
  */
 function editClassificationHandler(data) {
-    if (arca.classifications[data.id].dimension != data.dimension) {
+    var oldDimension = arca.classifications[data.id].dimension;
+    if (oldDimension != data.dimension) {
         // If the dimension is changed, simply remove the old entry and read it under the correct
         // dimension, otherwise we'd have to repeat insertClassificationHandler() a lot here
-        removeClassificationHandler(data);
+        removeClassificationHandler({id: data.id, dimension: oldDimension});
         insertClassificationHandler(data);
     } else {
         // Edit the data

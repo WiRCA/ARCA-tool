@@ -15,7 +15,6 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.security.web.csrf.CsrfToken
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.ui.ExtendedModelMap
@@ -26,6 +25,7 @@ import org.wirca.arca.rca.CompanySize
 import org.wirca.arca.rca.Cause
 import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.rca.Classification
+import org.wirca.arca.rca.ClassificationRepository
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseController
 import org.wirca.arca.rca.RcaCaseCreationService
@@ -53,9 +53,6 @@ class PublicRcaCaseControllerTest {
 
         val repository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val csrfToken = mock(CsrfToken::class.java)
-        `when`(csrfToken.token).thenReturn("test-csrf-token")
-        `when`(csrfToken.headerName).thenReturn("X-CSRF-TOKEN")
         val eventStream = CaseEventStream().apply {
             publish(10L, mapOf("type" to "changed"))
         }
@@ -92,15 +89,12 @@ class PublicRcaCaseControllerTest {
         `when`(repository.getClassificationsByCaseId(10L)).thenReturn(listOf(unusedClassification))
 
         val model: Model = ExtendedModelMap()
-        val view = controller.show("public-hash", model, csrfRequest(csrfToken))
+        val view = controller.show("public-hash", model, pageRequest())
 
         assertEquals("PublicRcaCaseController/show", view)
         assertEquals(publicCase, model.getAttribute("rcaCase"))
         assertEquals(false, model.getAttribute("canManageCase"))
-        assertEquals(false, model.getAttribute("canInteractWithGraph"))
-        assertEquals("test-csrf-token", model.getAttribute("csrfToken"))
-        assertEquals("X-CSRF-TOKEN", model.getAttribute("csrfHeaderName"))
-        val graphBootstrap = model.getAttribute("graphBootstrap") as RcaCaseGraphBootstrapData
+        val graphBootstrap = model.getAttribute("graph") as RcaCaseGraphBootstrapData
         assertEquals(20L, graphBootstrap.rootNodeId)
         assertEquals("20", graphBootstrap.graphJson.single().id)
         assertTrue(graphBootstrap.graphJson.single().data.isRootNode)
@@ -136,10 +130,10 @@ class PublicRcaCaseControllerTest {
         `when`(repository.getRcaCase("csv-case")).thenReturn(rcaCase)
 
         val response = publicController(repository, mock(UserRepository::class.java), messageSource)
-            .exportCsv("csv-case")
+            .exportCsv("csv-case", pageRequest())
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertEquals("attachment; filename=\"csv-case.csv\"", response.headers.getFirst("Content-Disposition"))
+        assertTrue(response.headers.getFirst("Content-Disposition")!!.contains("CSV-case.csv"))
         assertTrue(response.body!!.contains("\"RCA case\";\"CSV case\""))
     }
 
@@ -152,7 +146,7 @@ class PublicRcaCaseControllerTest {
         )
 
         val response = publicController(repository, mock(UserRepository::class.java))
-            .exportCsv("private-hash")
+            .exportCsv("private-hash", pageRequest())
 
         assertEquals(HttpStatus.FOUND, response.statusCode)
         assertEquals("/", response.headers.location?.path)
@@ -182,7 +176,7 @@ class PublicRcaCaseControllerTest {
 
         `when`(repository.getRcaCase("private-hash")).thenReturn(privateCase)
 
-        val view = controller.show("private-hash", ExtendedModelMap(), csrfRequest())
+        val view = controller.show("private-hash", ExtendedModelMap(), pageRequest())
 
         assertEquals("redirect:/", view)
     }
@@ -271,15 +265,14 @@ class PublicRcaCaseControllerTest {
         )
 
         val model: Model = ExtendedModelMap()
-        val view = controller.show("owner-hash", model, csrfRequest())
+        val view = controller.show("owner-hash", model, pageRequest())
 
         assertEquals("PublicRcaCaseController/show", view)
         assertEquals(privateCase, model.getAttribute("rcaCase"))
         assertEquals(true, model.getAttribute("canManageCase"))
-        assertEquals(true, model.getAttribute("canInteractWithGraph"))
         assertEquals(
             2L,
-            (model.getAttribute("graphBootstrap") as RcaCaseGraphBootstrapData).currentUser,
+            (model.getAttribute("graph") as RcaCaseGraphBootstrapData).currentUser,
         )
     }
 
@@ -513,10 +506,8 @@ class PublicRcaCaseControllerTest {
         messageSource,
         RcaCaseGraphBootstrapService(),
         eventStream,
+        CasePageAccess(repository, userRepository),
     )
 
-    private fun csrfRequest(token: CsrfToken? = null): HttpServletRequest =
-        MockHttpServletRequest().also { request ->
-            if (token != null) request.setAttribute("_csrf", token)
-        }
+    private fun pageRequest(): HttpServletRequest = MockHttpServletRequest()
 }

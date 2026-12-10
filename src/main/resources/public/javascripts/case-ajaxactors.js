@@ -42,8 +42,7 @@ function addNewCause() {
 
     var classify = false;
 
-    $.post(arca.ajax.addNewCause({causeId: selectedNode.id,
-                                  name: encodeURIComponent(name), classify: classify}));
+    $.post(arca.urls.addCause, {causeId: selectedNode.id, name: name, classify: classify});
 }
 
 
@@ -65,8 +64,7 @@ function addNewCauseAndClassify() {
 
     var classify = true;
 
-    $.post(arca.ajax.addNewCause({causeId: selectedNode.id,
-                                     name: encodeURIComponent(name), classify: classify}));
+    $.post(arca.urls.addCause, {causeId: selectedNode.id, name: name, classify: classify});
 }
 
 
@@ -83,7 +81,7 @@ function renameCause() {
     }
     radmenu_fadeOut();
     $("#renameCause-modal").modal('hide');
-    $.post(arca.ajax.renameCause({causeId: selectedNode.id, name: encodeURIComponent(name)}));
+    $.post(arca.urls.renameCause, {causeId: selectedNode.id, name: name});
 }
 
 
@@ -96,12 +94,9 @@ function likeCause(selected) {
         radmenu_fadeOut();
     }
 
-    $.post(arca.ajax.likeCause({causeId: selected.id}), function (result) {
+    $.post(arca.urls.likeCause, {causeId: selected.id}, function (result) {
         selected.data.hasUserLiked = result.hasliked;
         selected.data.likeCount = result.count;
-        if (arca.ownerId != arca.currentUser) {
-            radmenu_updateLikeButtons(selected);
-        }
     });
 }
 
@@ -115,12 +110,9 @@ function dislikeCause(selected) {
         radmenu_fadeOut();
     }
 
-    $.post(arca.ajax.dislikeCause({causeId: selected.id}), function (result) {
+    $.post(arca.urls.dislikeCause, {causeId: selected.id}, function (result) {
         selected.data.hasUserLiked = result.hasliked;
         selected.data.likeCount = result.count;
-        if (arca.ownerId != arca.currentUser) {
-            radmenu_updateLikeButtons(selected);
-        }
     });
 }
 
@@ -147,9 +139,8 @@ function addCorrectiveIdea() {
     }
 
     $.post(
-        arca.ajax.addCorrectiveIdea(
-            {toId: selectedNode.id, name: name, description: description}
-        ),
+        arca.urls.addCorrection,
+        {causeId: selectedNode.id, name: name, description: description},
         function () {
             radmenu_fadeOut();
             $("#addcorrection-modal").modal('hide');
@@ -171,14 +162,16 @@ function editClassification() {
     var type = $('#edit-classificationType').val();
     var abbreviation = $('#edit-classificationAbbreviation').val();
     var explanation = $('#edit-classificationExplanation').val();
-    $.getJSON(
-        arca.ajax.editClassification({
+    $.post(
+        arca.urls.editClassification,
+        {
+            rcaCaseId: arca.rcaCaseId,
             classificationId: id,
             name: name,
             type: type,
             abbreviation: abbreviation,
             explanation: explanation
-        })
+        }
     ).success(function (data) {
         if ("error" in data) {
             $('#editClassification-modal .error-field').text(data.error).show();
@@ -200,13 +193,15 @@ function addClassification() {
     var type = $('#classificationType').val();
     var abbreviation = $('#classificationAbbreviation').val();
     var explanation = $('#classificationExplanation').val();
-    $.getJSON(
-        arca.ajax.addClassification({
+    $.post(
+        arca.urls.addClassification,
+        {
+            rcaCaseId: arca.rcaCaseId,
             name: name,
             type: type,
             abbreviation: abbreviation,
             explanation: explanation
-        })
+        }
     ).success(function (data) {
         if ("error" in data) {
             $('#addClassification-modal .error-field').text(data.error).show();
@@ -225,8 +220,9 @@ function addClassification() {
  */
 function removeClassification() {
     var id = $('#remove-classificationId').val();
-    $.getJSON(
-        arca.ajax.removeClassification({classificationId: id}),
+    $.post(
+        arca.urls.removeClassification,
+        {rcaCaseId: arca.rcaCaseId, classificationId: id},
         function (data) {
             if ("error" in data) {
                 $('#removeClassification-modal .error-field').text("Error: " + data.error).show();
@@ -243,12 +239,10 @@ function removeClassification() {
  * Sends an AJAX request for (re)classifying a cause
  */
 function tagCause() {
-    var causeId = selectedNode.id;
-    $("#" + causeId).addClass("classified");
-
-    $.getJSON(
-        arca.ajax.tagCause({causeId: causeId,
-                            classifications: constructTagString()})
+    // The resulting event updates the node
+    $.post(
+        arca.urls.tagCause,
+        {causeId: selectedNode.id, classifications: constructTagString()}
     ).success(function () {
         $('#tagcause-modal').modal('hide');
     });

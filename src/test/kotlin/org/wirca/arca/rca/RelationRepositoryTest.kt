@@ -54,8 +54,7 @@ class RelationRepositoryTest {
         assertEquals(0, repository.createByCauseIds(11L, 13L))
         assertEquals(11L, jdbc.queryForObject("SELECT causeFrom FROM relation", Long::class.java))
         assertEquals(12L, jdbc.queryForObject("SELECT causeTo FROM relation", Long::class.java))
-        assertEquals(0, repository.deleteByCauseIds(12L, 11L))
-        assertEquals(1, repository.deleteByCauseIds(11L, 12L))
+        assertEquals(1, repository.deleteByCauseIds(12L, 11L))
         assertEquals(0, repository.deleteByCauseIds(11L, 12L))
     }
 }

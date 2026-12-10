@@ -8,7 +8,6 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -106,19 +105,19 @@ class RcaMutationParameterCompatibilityTest {
             CauseClassificationController(causes, pairs, users, CaseEventStream()),
         ).build()
 
-        mvc.perform(get("/CauseController/setClassifications").param("causeId", "12").param("classifications", "1:2"))
+        mvc.perform(post("/CauseController/setClassifications").param("causeId", "12").param("classifications", "1:2"))
             .andExpect(status().isOk)
-        mvc.perform(get("/CauseController/setClassifications").param("causeId", "12").param("rawClassifications", "3:4"))
+        mvc.perform(post("/CauseController/setClassifications").param("causeId", "12").param("rawClassifications", "3:4"))
             .andExpect(status().isOk)
         mvc.perform(
-            get("/CauseController/setClassifications")
+            post("/CauseController/setClassifications")
                 .param("causeId", "12")
                 .param("classifications", "1:2")
                 .param("rawClassifications", "3:4"),
         ).andExpect(status().isBadRequest)
-        mvc.perform(get("/CauseController/setClassifications").param("causeId", "12").param("classifications", ""))
+        mvc.perform(post("/CauseController/setClassifications").param("causeId", "12").param("classifications", ""))
             .andExpect(status().isOk)
-        val missingPayload = mvc.perform(get("/CauseController/setClassifications").param("causeId", "12"))
+        val missingPayload = mvc.perform(post("/CauseController/setClassifications").param("causeId", "12"))
             .andExpect(status().isBadRequest)
             .andReturn()
 

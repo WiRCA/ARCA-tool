@@ -51,7 +51,7 @@ class CauseController(
             access.caseId,
             mapOf(
                 "type" to "addcauseevent",
-                "text" to child.name.escapeForLegacyEvent(),
+                "text" to child.name,
                 "causeFrom" to causeId.toString(),
                 "causeTo" to child.id.toString(),
                 "creatorId" to child.creatorId?.toString(),
@@ -208,11 +208,8 @@ class CauseController(
         }
         eventStream.publish(
             access.caseId,
-            mapOf("type" to "causeRenameEvent", "causeId" to causeId.toString(), "newName" to trimmedName.escapeForLegacyEvent()),
+            mapOf("type" to "causeRenameEvent", "causeId" to causeId.toString(), "newName" to trimmedName),
         )
         return true
     }
-
-    private fun String.escapeForLegacyEvent(): String =
-        replace("&", "&amp;").replace(">", "&gt;").replace("<", "&lt;")
 }

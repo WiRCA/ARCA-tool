@@ -4,7 +4,7 @@ import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Controller
-import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
@@ -17,7 +17,7 @@ class ClassificationController(
     private val userRepository: UserRepository,
     private val eventStream: CaseEventStream,
 ) {
-    @GetMapping("/ClassificationController/createClassification")
+    @PostMapping("/ClassificationController/createClassification")
     @ResponseBody
     fun createClassification(
         @RequestParam rcaCaseId: Long,
@@ -49,7 +49,7 @@ class ClassificationController(
         return mapOf("success" to true, "id" to id)
     }
 
-    @GetMapping("/ClassificationController/editClassification")
+    @PostMapping("/ClassificationController/editClassification")
     @ResponseBody
     fun editClassification(
         @RequestParam rcaCaseId: Long,
@@ -83,7 +83,7 @@ class ClassificationController(
         return mapOf("success" to true)
     }
 
-    @GetMapping("/ClassificationController/removeClassification")
+    @PostMapping("/ClassificationController/removeClassification")
     @ResponseBody
     fun removeClassification(
         @RequestParam rcaCaseId: Long,
