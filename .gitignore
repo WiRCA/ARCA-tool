@@ -53,3 +53,7 @@ cobertura.ser
 
 ### Kotlin ###
 .kotlin
+
+### Browser acceptance tests ###
+e2e/node_modules
+e2e/screenshots

@@ -9,7 +9,7 @@ CREATE SEQUENCE dimension_seq INCREMENT BY 50;
 CREATE SEQUENCE comment_seq INCREMENT BY 50;
 
 CREATE TABLE rcacase (
-    id BIGINT PRIMARY KEY DEFAULT nextval('rcacase_seq'),
+    id BIGINT DEFAULT nextval('rcacase_seq') PRIMARY KEY,
     URLHash VARCHAR(255) NOT NULL UNIQUE,
     importId BIGINT,
     problemId BIGINT,
@@ -28,7 +28,7 @@ CREATE TABLE rcacase (
 );
 
 CREATE TABLE cause (
-    id BIGINT PRIMARY KEY DEFAULT nextval('cause_seq'),
+    id BIGINT DEFAULT nextval('cause_seq') PRIMARY KEY,
     name VARCHAR(255),
     creatorId BIGINT,
     rcaCaseId BIGINT REFERENCES rcacase(id),
@@ -42,13 +42,13 @@ ALTER TABLE rcacase
     ADD CONSTRAINT rcacase_problem_fk FOREIGN KEY (problemId) REFERENCES cause(id);
 
 CREATE TABLE relation (
-    id BIGINT PRIMARY KEY DEFAULT nextval('relation_seq'),
+    id BIGINT DEFAULT nextval('relation_seq') PRIMARY KEY,
     causeFrom BIGINT NOT NULL REFERENCES cause(id),
     causeTo BIGINT NOT NULL REFERENCES cause(id)
 );
 
 CREATE TABLE correction (
-    id BIGINT PRIMARY KEY DEFAULT nextval('correction_seq'),
+    id BIGINT DEFAULT nextval('correction_seq') PRIMARY KEY,
     causeId BIGINT NOT NULL REFERENCES cause(id),
     name VARCHAR(255) NOT NULL,
     description TEXT NOT NULL DEFAULT '',
@@ -68,7 +68,7 @@ CREATE TABLE correctionlikes (
 );
 
 CREATE TABLE correctioncomments (
-    id BIGINT PRIMARY KEY DEFAULT nextval('correctioncomments_seq'),
+    id BIGINT DEFAULT nextval('correctioncomments_seq') PRIMARY KEY,
     correctionId BIGINT NOT NULL REFERENCES correction(id),
     userId BIGINT NOT NULL,
     comment TEXT NOT NULL,
@@ -78,7 +78,7 @@ CREATE TABLE correctioncomments (
 );
 
 CREATE TABLE classification (
-    id BIGINT PRIMARY KEY DEFAULT nextval('classification_seq'),
+    id BIGINT DEFAULT nextval('classification_seq') PRIMARY KEY,
     abbreviation VARCHAR(255),
     classificationDimension INTEGER NOT NULL,
     creatorId BIGINT,
@@ -90,7 +90,7 @@ CREATE TABLE classification (
 );
 
 CREATE TABLE classificationpair (
-    id BIGINT PRIMARY KEY DEFAULT nextval('classificationpair_seq'),
+    id BIGINT DEFAULT nextval('classificationpair_seq') PRIMARY KEY,
     child_id BIGINT REFERENCES classification(id),
     parent_id BIGINT REFERENCES classification(id)
 );
@@ -102,7 +102,7 @@ CREATE TABLE cause_classificationpair (
 );
 
 CREATE TABLE dimension (
-    id BIGINT PRIMARY KEY DEFAULT nextval('dimension_seq'),
+    id BIGINT DEFAULT nextval('dimension_seq') PRIMARY KEY,
     dimensionId INTEGER,
     name VARCHAR(255)
 );

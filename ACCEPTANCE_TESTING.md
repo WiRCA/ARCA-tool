@@ -1,6 +1,6 @@
 # Local acceptance environment
 
-This setup provides disposable PostgreSQL databases for manual browser acceptance. It is separate from the existing `docker-compose.yml`, uses a different host port and volume, and must not be pointed at production data.
+This setup provides disposable PostgreSQL databases for browser acceptance. It is separate from the existing `docker-compose.yml`, uses a different host port and volume, and must not be pointed at production data.
 
 ## Start the databases
 
@@ -36,6 +36,18 @@ The app should be reachable at `http://localhost:8080/`. Binding to `0.0.0.0` le
 
 To override database addresses, usernames, or credentials, set `ARCA_MAINDB_URL`, `ARCA_USERDB_URL`, `ARCA_DB_USERNAME`, and `ARCA_DB_PASSWORD`. Do not put real credentials in the repository.
 
+## Run the browser tests
+
+With the application running, and Node.js and Chrome installed:
+
+```bash
+cd e2e
+npm install
+npm test
+```
+
+The test registers new users on every run and saves screenshots in `e2e/screenshots`. Set `ARCA_URL` if the application is not at `http://localhost:8080`, and `ARCA_BROWSER_CHANNEL` to use another installed browser such as `msedge`.
+
 ## Stop and reset
 
 Stop the acceptance service while keeping its local test data:
@@ -48,4 +60,4 @@ podman compose -f docker-compose.acceptance.yml down
 
 To discard and recreate only the acceptance database volume, use `docker compose -f docker-compose.acceptance.yml down -v` (or `podman compose -f docker-compose.acceptance.yml down -v`). This permanently removes acceptance data; do not run it against the existing `docker-compose.yml` stack or any non-test environment.
 
-The existing `docker-compose.yml` and its `arca_postgres_data` volume are unchanged.
+The development stack in `docker-compose.yml` uses the same schema scripts but a separate volume, `arca_postgres_data`.
