@@ -35,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
+import org.wirca.arca.user.normalizeEmail
 
 /** JSON endpoints behind the sharing dialog of the case list. Only the case owner may use them. */
 @RestController
@@ -53,7 +54,7 @@ class CaseSharingController(
     @PostMapping("/invite")
     fun invite(@PathVariable rcaCaseId: Long, @RequestParam invitedEmail: String): Map<String, Any?> {
         val (owner, rcaCase) = requireOwnedCase(rcaCaseId)
-        val email = invitedEmail.trim()
+        val email = normalizeEmail(invitedEmail)
         if (email.length > MAX_EMAIL_LENGTH || !EMAIL.matches(email)) {
             return mapOf("error" to "invalidEmail")
         }

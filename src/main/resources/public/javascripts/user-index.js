@@ -72,7 +72,7 @@ $(function() {
         let email = $.trim(shareInvitedEmailInput.val());
         let alreadyInvited = $("table#rcacase-share-dialog-persons tr").filter(function() {
             let participant = $(this).data("participant");
-            return participant && participant.email === email;
+            return participant && participant.email.toLowerCase() === email.toLowerCase();
         }).length > 0;
 
         if (email === "") {

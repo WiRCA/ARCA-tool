@@ -74,7 +74,7 @@ class RegisterController(
             return "RegisterController/registerUser"
         }
 
-        val trimmedEmail = form.email.trim()
+        val email = normalizeEmail(form.email)
         val trimmedName = form.name.trim()
         val password = form.password
         val passwordConfirmation = form.passwordConfirmation
@@ -92,16 +92,21 @@ class RegisterController(
         }
 
         when {
-            trimmedEmail.isBlank() -> {
+            email.isBlank() -> {
                 model.addAttribute("error", "register.emailRequired")
                 return "RegisterController/registerUser"
             }
-            invitation != null && invitation.email != trimmedEmail -> {
+            invitation != null && normalizeEmail(invitation.email) != email -> {
                 model.addAttribute("error", "register.invitationEmailMismatch")
                 return "RegisterController/registerUser"
             }
-            userRepository.findByEmail(trimmedEmail).isPresent -> {
+            userRepository.findByEmail(email).isPresent -> {
                 model.addAttribute("error", "register.emailExists")
+                return "RegisterController/registerUser"
+            }
+            // Otherwise anybody could take the address of an invited person, whose link would then stop working.
+            invitation == null && isInvited(email) -> {
+                model.addAttribute("error", "register.useInvitation")
                 return "RegisterController/registerUser"
             }
             password.isBlank() -> {
@@ -115,8 +120,8 @@ class RegisterController(
         }
 
         val user = User(
-            email = trimmedEmail,
-            name = trimmedName.ifBlank { trimmedEmail.substringBefore('@').ifBlank { trimmedEmail } },
+            email = email,
+            name = trimmedName.ifBlank { email.substringBefore('@').ifBlank { email } },
             password = password,
             caseIds = sortedSetOf()
         )
@@ -143,6 +148,10 @@ class RegisterController(
 
         return "redirect:/user"
     }
+
+    /** An invitation without cases has been withdrawn, or its mail could not be sent. */
+    private fun isInvited(email: String): Boolean =
+        invitationRepository.findByEmail(email).map { it.caseIds.isNotEmpty() }.orElse(false)
 
     private fun adaptRegistrationParameters(form: UserRegistrationForm, request: HttpServletRequest): Boolean {
         fun values(name: String): List<String>? =

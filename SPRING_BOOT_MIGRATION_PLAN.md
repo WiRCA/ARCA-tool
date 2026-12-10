@@ -38,7 +38,7 @@ Not verified: data from a real Play installation.
 There is no migration tool, and this has not been tried with real data. The table and column names are unchanged, so the data can be copied from MySQL to PostgreSQL table by table, for example with pgloader:
 
 1. Bring the MySQL databases to the last version in `db/migrate/production`.
-2. Create the PostgreSQL databases with the scripts in `docker/postgres/init`, and empty the `dimension` table.
+2. Create the PostgreSQL databases with the scripts in `docker/postgres/init` (a `user_db` created before `04-create-email-indexes.sql` was added needs that script too), and empty the `dimension` table.
 3. Copy `arcatool` to `arca_db` and `arcatooluser` to `user_db` as data only, keeping the ids. `rcacase` and `cause` refer to each other, so add `rcacase_problem_fk` after copying. Some columns that could be null in MySQL are required, for example `rcacase.ownerId`.
 4. Set every sequence past the largest id of its table. The sequences in `arca_db` are named `<table>_seq`.
 

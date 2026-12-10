@@ -197,6 +197,44 @@ class ApplicationFlowTest @Autowired constructor(
     }
 
     @Test
+    fun `an invited address can be registered only with the invitation link`() {
+        val owner = register("owner@example.com")
+        val rcaCase = owner.createCase("Shared case", public = false)
+        val registration = arrayOf(
+            "name" to "New", "email" to "New@example.com", "password" to "secret", "passwordConfirmation" to "secret",
+        )
+        owner.post("/rcacases/${rcaCase.id}/invite", "invitedEmail" to "new@example.com").andExpect(status().isOk)
+
+        Browser().post("/register", *registration)
+            .andExpect(status().isOk).andExpect(content().string(containsString("link in the invitation email")))
+        assertTrue(users.findByEmail("new@example.com").isEmpty)
+
+        owner.post("/rcacases/${rcaCase.id}/users/remove", "email" to "new@example.com", "invited" to "true")
+            .andExpect(jsonPath("$.success").value(true))
+        Browser().post("/register", *registration).andExpect(redirectedUrl("/user"))
+    }
+
+    @Test
+    fun `the case of letters in an email address does not matter`() {
+        userDb.update(
+            "INSERT INTO \"user\" (email, name, password) VALUES (?, ?, ?)",
+            "Anna@Example.com", "Anna", "5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8",
+        )
+        val owner = register("owner@example.com")
+        val rcaCase = owner.createCase("Shared case", public = false)
+
+        owner.post("/rcacases/${rcaCase.id}/invite", "invitedEmail" to "ANNA@example.com")
+            .andExpect(jsonPath("$.participant.invited").value(false))
+        Browser().post(
+            "/register", "name" to "Anna", "email" to "anna@example.com", "password" to "x", "passwordConfirmation" to "x",
+        ).andExpect(content().string(containsString("already exists")))
+
+        val anna = Browser()
+        anna.post("/login", "username" to "anna@example.com", "password" to "password").andExpect(redirectedUrl("/user"))
+        anna.get("/${rcaCase.hash}").andExpect(status().isOk)
+    }
+
+    @Test
     fun `too long classification texts are refused with a message`() {
         val owner = register("owner@example.com")
         val rcaCase = owner.createCase("Case", public = false)
