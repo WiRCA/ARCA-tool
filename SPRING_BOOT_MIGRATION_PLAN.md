@@ -7,9 +7,9 @@ Updated 2026-12-10. The earlier detailed plan and route inventory are in the git
 ## Verified
 
 - `./gradlew check`, including `ApplicationFlowTest`, which runs the security filters, templates and schema together.
-- `e2e/acceptance.mjs` in Chrome against PostgreSQL: registration, tutorial case, case creation with imported classifications, sharing, simultaneous editing by two people, likes, corrective actions, classification, relations, moving nodes, classification table and diagram, monitoring, CSV export, unsharing, and returning to a private case after login.
+- The browser tests in `e2e/tests`, in Chrome against PostgreSQL and a test mail server: accounts and invitations, creating, editing and sharing cases, simultaneous editing of the graph by two people, classifications with their table and diagram, monitoring, and what visitors may see.
 
-Not verified: sending mail through a real SMTP server, and data from a real Play installation.
+Not verified: data from a real Play installation.
 
 ## Routes of the Play application
 

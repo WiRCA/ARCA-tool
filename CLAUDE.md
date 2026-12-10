@@ -9,16 +9,17 @@ Root cause analysis web application, migrated from Play Framework 1.x to Kotlin 
 ./gradlew test --tests org.wirca.arca.ApplicationFlowTest   # whole application with security and templates
 docker compose -f docker-compose.acceptance.yml up -d --wait   # or podman compose
 SPRING_PROFILES_ACTIVE=acceptance ./gradlew bootRun
-cd e2e && npm install && npm test                           # browser test against the running application
+cd e2e && npm install && npm test                           # browser tests against the running application
 ```
 
-There is no linter. Run the browser test after changing templates, JavaScript or the endpoints they call: the JVM tests do not execute JavaScript.
+There is no linter. Run the browser tests after changing templates, JavaScript or the endpoints they call: the JVM tests do not execute JavaScript.
 
 ## Structure
 
 - `src/main/kotlin/org/wirca/arca/`: `rca` (cases, causes, classifications, sharing), `user` (accounts, invitations), `controller` (pages and graph endpoints), `config`.
 - `src/main/resources/templates/`: Thymeleaf. `main.html` is the normal layout and `case-page.html` the full-screen layout of the graph, diagram and table.
 - `src/main/resources/public/javascripts/`: the original jQuery 1.7 client, without a build step. Pages pass data and URLs to it in `window.arca`.
+- `e2e/`: Playwright tests. Prepare data with the `prepare…` and `createCase` helpers, use the menus only for what the test is about, and never wait for a fixed time.
 - `docker/postgres/init/`: the PostgreSQL schema, also used by `ApplicationFlowTest`. `db/migrate/` is the historical MySQL schema.
 
 ## Finding legacy behaviour
