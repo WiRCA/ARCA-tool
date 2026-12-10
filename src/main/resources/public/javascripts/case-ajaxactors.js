@@ -25,6 +25,19 @@
 
 // AJAX functions //
 
+// Tell about every change that could not be saved. Requests that end because the page is being left are not failures.
+(function ($) {
+    var leaving = false;
+    $(window).bind('beforeunload', function () { leaving = true; });
+
+    $(document).ajaxError(function (event, jqXHR, settings) {
+        if (settings.type === 'POST' && !leaving) {
+            $('#change-failed-message').show();
+        }
+    });
+})(jQuery);
+
+
 /**
  * Sends an AJAX request for adding a new cause, reads data from #causeName, #add-causeClassification-{1, 2}
  */

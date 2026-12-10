@@ -665,6 +665,16 @@ $(document).ready(function () {
         $(this).parent().hide();
     });
 
+    $("#change-failed-message-close").click(function () {
+        $(this).parent().hide();
+        return false;
+    });
+
+    $("#change-failed-reload").click(function () {
+        window.location.reload();
+        return false;
+    });
+
     $("#login-help-message-close").click(function () {
         $(this).parent().hide();
     });

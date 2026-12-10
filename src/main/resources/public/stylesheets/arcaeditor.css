@@ -464,3 +464,13 @@ div.tagsinput div {
     color: red;
     font-weight: bold;
 }
+
+/* Above the dialogs, which stay open when saving fails */
+#change-failed-message {
+    z-index: 11500;
+}
+
+#change-failed-message #change-failed-reload {
+    color: #fff;
+    text-decoration: underline;
+}
