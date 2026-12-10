@@ -39,4 +39,4 @@ git show f24a522^:app/views/tags/login.html
 - State changes are POSTs. `arca-common.js` adds the CSRF token to jQuery requests.
 - Names are stored and sent as plain text. In JavaScript use `.text()` or `escapeHtml()`, never `.html()` with user text.
 - Add message keys to both `messages.properties` and `messages_fi.properties`.
-- Keep the MIT copyright header in files that have one.
+- Keep the MIT copyright header in files that have one, and use the text in `.idea/copyright/wirca2013.xml` (2011 - 2013) for new ones.
