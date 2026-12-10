@@ -1,8 +1,8 @@
 # Local acceptance environment
 
-This setup provides disposable PostgreSQL databases for browser acceptance. It is separate from the existing `docker-compose.yml`, uses a different host port and volume, and must not be pointed at production data.
+This setup provides disposable PostgreSQL databases and a test mail server for browser acceptance. It is separate from the existing `docker-compose.yml`, uses a different host port and volume, and must not be pointed at production data.
 
-## Start the databases
+## Start the services
 
 With Docker Compose:
 
@@ -23,6 +23,8 @@ If the default host port is occupied, set `ARCA_ACCEPTANCE_DB_PORT` before start
 The Compose project initializes an empty `arca_db` and `user_db` with a PostgreSQL-compatible schema needed by the current Spring application. The schema is a local acceptance fixture, not an execution or conversion of the historical MySQL migrations. Initialization scripts run only when the dedicated `arca_acceptance_postgres_data` volume is first created.
 
 The default database password (`arca-acceptance-only`) is for this loopback-only local test service. To override it, export `ARCA_DB_PASSWORD` before both starting Compose and the Spring app. The same value must be used for each.
+
+The mail server is Mailpit. It delivers nothing: the invitations that the application sends are shown at `http://localhost:58025`.
 
 ## Start the Spring app
 
