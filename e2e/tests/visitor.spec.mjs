@@ -1,4 +1,4 @@
-import { test, expect } from '../support/test.mjs';
+import { test, expect, expectUncovered } from '../support/test.mjs';
 import { Graph } from '../support/graph.mjs';
 
 test('a visitor can follow a public case but not change it', async ({ owner, visitor }) => {
@@ -39,5 +39,5 @@ test('a wrong password is reported', async ({ visitor }) => {
     await visitor.page.goto('/');
     await visitor.logIn();
 
-    await expect(visitor.page.locator('.login-message')).toBeVisible();
+    await expectUncovered(visitor.page.locator('.login-message'));
 });

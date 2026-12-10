@@ -19,7 +19,7 @@ The table and column names are unchanged, so the data can be copied from MySQL t
 ## What changes for users
 
 - Passwords, links to cases and invitations that have already been mailed keep working. Password hashes are replaced with stronger ones at the next login.
-- Signing in with Google is gone, because Google has shut down the service it used. The accounts remain, but someone who only used Google has no password they know.
+- Signing in with Google is gone, because Google has shut down the service it used. The accounts remain. Someone who only used Google can get a password with "Forgot password?" on the login bar.
 - Monitoring shows only cases that the user may view. The Play version returned any case by its id.
 - Only the owner of a case sees who it is shared with.
 - The details of a case can be edited after creating it.

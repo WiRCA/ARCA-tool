@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get as getRequest
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post as postRequest
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -29,6 +30,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import org.wirca.arca.user.InvitationMailer
 import org.wirca.arca.user.InvitationRepository
+import org.wirca.arca.user.PasswordService
 import org.wirca.arca.user.UserRepository
 import org.wirca.arca.rca.RcaCaseRepository
 
@@ -52,6 +54,7 @@ class ApplicationFlowTest @Autowired constructor(
     private val invitations: InvitationRepository,
     private val cases: RcaCaseRepository,
     private val mailer: InvitationMailer,
+    private val passwords: PasswordService,
 ) {
     private val mvc: MockMvc = MockMvcBuilders.webAppContextSetup(context)
         .addFilters<DefaultMockMvcBuilder>(securityFilter)
@@ -268,7 +271,7 @@ class ApplicationFlowTest @Autowired constructor(
         val owner = register("owner@example.com")
         val rcaCase = owner.createCase("</script><script>alert(1)</script>", public = true)
         val pages = listOf(
-            "/", "/register", "/about", "/contact", "/help", "/monitoring", "/user", "/rcacases/new",
+            "/", "/register", "/password/forgot", "/password/forgot?sent", "/password/reset/unknown", "/password/change", "/about", "/contact", "/help", "/monitoring", "/user", "/rcacases/new",
             "/rcacases/${rcaCase.id}/edit", "/${rcaCase.hash}", "/${rcaCase.hash}/table", "/${rcaCase.hash}/dimensions",
             "/monitoring/case-selecting?showCases=myCases",
             "/monitoring/causes-and-corrections?whatToShow=causes,corrections&allCases=true",
@@ -284,6 +287,84 @@ class ApplicationFlowTest @Autowired constructor(
             }
         }
     }
+
+    @Test
+    fun `a reset link changes the password once and a newer link replaces it`() {
+        register("user@example.com")
+        val (old, new) = List(2) { resetPath("user@example.com")!! }
+        val browser = Browser()
+
+        browser.reset(old, "stolen").andExpect(status().isOk)
+        browser.get(new).andExpect(status().isOk).andExpect(header().string("Referrer-Policy", "no-referrer"))
+            .andExpect(content().string(containsString("newPassword")))
+        browser.post(new, "newPassword" to "changed", "passwordConfirmation" to "different").andExpect(status().isOk)
+        browser.reset(new, "changed").andExpect(redirectedUrl("/?passwordChanged"))
+        browser.reset(new, "again").andExpect(status().isOk)
+
+        listOf("secret", "stolen", "again").forEach { assertFalse(canLogIn("user@example.com", it), it) }
+        assertTrue(canLogIn("user@example.com", "changed"))
+    }
+
+    @Test
+    fun `reset links expire and are limited for each user`() {
+        register("user@example.com")
+        register("other@example.com")
+        val links = List(4) { resetPath("user@example.com") }
+        assertEquals(listOf(true, true, true, false), links.map { it != null })
+        assertTrue(resetPath("other@example.com") != null)
+
+        userDb.update("UPDATE passwordreset SET expires = CURRENT_TIMESTAMP - INTERVAL '1' SECOND")
+        Browser().reset(links[2]!!, "late").andExpect(status().isOk)
+        assertTrue(canLogIn("user@example.com", "secret"))
+    }
+
+    @Test
+    fun `simultaneous requests do not get past the limit of reset links`() {
+        register("user@example.com")
+        val user = users.findByEmail("user@example.com").get()
+
+        val links = java.util.concurrent.Executors.newFixedThreadPool(8).use { pool ->
+            List(16) { pool.submit<String?> { passwords.createResetLink(user) } }.map { it.get() }
+        }
+
+        assertEquals(3, links.count { it != null })
+    }
+
+    @Test
+    fun `asking for a reset link does not tell whether the address has an account`() {
+        register("user@example.com")
+
+        listOf("user@example.com", "nobody@example.com", "").forEach { email ->
+            Browser().post("/password/forgot", "email" to email).andExpect(redirectedUrl("/password/forgot?sent"))
+        }
+    }
+
+    @Test
+    fun `changing the password requires the current one and cancels a reset link`() {
+        val user = register("user@example.com")
+        val link = resetPath("user@example.com")!!
+        fun change(current: String, new: String) =
+            user.post("/password/change", "currentPassword" to current, "newPassword" to new, "passwordConfirmation" to new)
+
+        Browser().get("/password/change").andExpect(status().is3xxRedirection)
+        change("wrong", "changed").andExpect(status().isOk)
+        change("secret", " ").andExpect(status().isOk)
+        assertTrue(canLogIn("user@example.com", "secret"))
+
+        change("secret", "changed").andExpect(redirectedUrl("/password/change?changed"))
+        user.get("/user").andExpect(status().isOk)
+        Browser().reset(link, "stolen").andExpect(status().isOk)
+        assertTrue(canLogIn("user@example.com", "changed"))
+    }
+
+    private fun resetPath(email: String): String? =
+        passwords.createResetLink(users.findByEmail(email).get())?.let { java.net.URI(it).path }
+
+    private fun Browser.reset(path: String, password: String): ResultActions =
+        post(path, "newPassword" to password, "passwordConfirmation" to password)
+
+    private fun canLogIn(email: String, password: String): Boolean =
+        Browser().post("/login", "username" to email, "password" to password).andReturn().response.redirectedUrl == "/user"
 
     private data class CreatedCase(val id: Long, val hash: String)
 

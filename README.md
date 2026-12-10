@@ -6,7 +6,7 @@ ARCA-tool is a tool for doing root cause analysis. It is a web application imple
 
 Current version includes:
 
-  - Registering user accounts
+  - Registering user accounts, and changing or resetting the password
   - Making cause-effect diagrams for RCA Cases
     - Adding subcauses to causes
     - Adding additional relations between causes
@@ -53,9 +53,9 @@ docker run -d --name arca --stop-timeout 35 -p 127.0.0.1:8080:8080 --env-file ar
 |---|---|
 | `ARCA_MAINDB_URL`, `ARCA_USERDB_URL` | JDBC URLs of the two databases |
 | `ARCA_DB_USERNAME`, `ARCA_DB_PASSWORD` | Database credentials |
-| `ARCA_BASE_URL` | Public address of the application, used in invitation links |
-| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | Mail server for invitations. Without a host, invitation links are only written to the log |
-| `ARCA_MAIL_FROM` | Sender of the invitations |
+| `ARCA_BASE_URL` | Public address of the application, used in the links of mails |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | Mail server for invitations and password reset links. Without a host, the mails are only written to the log, where anyone who can read it could use the links |
+| `ARCA_MAIL_FROM` | Sender of the mails |
 | `TZ` | Time zone of the dates shown to users, for example `Europe/Helsinki`. The default in a container is UTC |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | Set to `framework` behind a reverse proxy that handles HTTPS and sets the `X-Forwarded-*` headers itself |
 

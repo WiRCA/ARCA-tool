@@ -57,6 +57,8 @@ class SecurityConfiguration {
                     "/register",
                     "/register/**",
                     "/invitation/**",
+                    "/password/forgot",
+                    "/password/reset/**",
                     "/googleplus",
                     "/about",
                     "/AboutController/index",

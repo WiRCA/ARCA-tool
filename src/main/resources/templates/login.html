@@ -28,11 +28,10 @@
 </form>
 
 <div th:if="${navigationUser == null}" id="login">
-    <span th:if="${param.error}" class="login-message" th:text="#{secure.error}"></span>
-    <span th:if="${param.logout}" class="login-message" th:text="#{secure.logout}"></span>
     <form th:action="@{/login}" method="post">
         <input class="input-small" type="text" name="username" id="username" th:attr="placeholder=#{'secure.username'}" />
         <input class="input-small" type="password" name="password" id="password" value="" th:attr="placeholder=#{'secure.password'}" />
         <button type="submit" id="signin" class="btn" th:text="#{'secure.signin'}"></button>
+        <a id="forgot-password" th:href="@{/password/forgot}" th:text="#{password.forgot.link}"></a>
     </form>
 </div>

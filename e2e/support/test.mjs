@@ -5,6 +5,12 @@ export { expect };
 
 const PASSWORD = 'secret';
 
+/** Checks that nothing, such as the fixed navigation bar, covers the element. A trial click does not click. */
+export async function expectUncovered(locator) {
+    await expect(locator).toBeVisible();
+    await locator.click({ trial: true });
+}
+
 /** Somebody with their own browser session. */
 class Person {
     constructor(name, page) {
@@ -35,10 +41,16 @@ class Person {
         await expect(this.page).toHaveURL(/\/user$/);
     }
 
-    async logIn() {
+    async logIn(password = PASSWORD) {
         await this.page.fill('#username', this.email);
-        await this.page.fill('#login #password', PASSWORD);
+        await this.page.fill('#login #password', password);
         await this.page.click('#signin');
+    }
+
+    async saveNewPassword(password) {
+        await this.page.fill('#newPassword', password);
+        await this.page.fill('#passwordConfirmation', password);
+        await this.page.click('#savePassword');
     }
 
     /** Opens a page that is expected to be refused. */

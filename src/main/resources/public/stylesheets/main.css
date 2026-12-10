@@ -185,10 +185,6 @@ div#googleRegister p, div#googleRegister div {
     cursor: default;
 }
 
-.topbar .login-message {
-    color: #fff;
-}
-
 label.radio-option {
     float: none;
     width: auto;

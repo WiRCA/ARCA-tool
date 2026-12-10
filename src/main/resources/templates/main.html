@@ -55,6 +55,11 @@
                     <a th:if="${navigationUser == null}" id="register-link" class="btn primary pull-right" th:href="@{/register}" th:text="#{'register.title'}"></a>
                 </h1>
               </div>
+              <th:block th:if="${navigationUser == null}">
+                <p th:if="${param.error}" class="login-message alert-message error" th:text="#{secure.error}"></p>
+                <p th:if="${param.passwordChanged}" id="passwordReset" class="login-message alert-message success" th:text="#{password.reset.done}"></p>
+                <p th:if="${param.logout}" class="login-message alert-message info" th:text="#{secure.logout}"></p>
+              </th:block>
               <div class="row">
                 <div class="span16">
                   <th:block th:replace="${pageContent}"></th:block>
