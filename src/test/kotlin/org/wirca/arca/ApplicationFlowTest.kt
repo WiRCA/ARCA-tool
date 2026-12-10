@@ -79,7 +79,7 @@ class ApplicationFlowTest @Autowired constructor(
         visitor.post("/rcacases/${publicCase.id}/edit", "caseName" to "Defaced")
         visitor.get("/${privateCase.hash}").andExpect(redirectedUrl("/"))
         visitor.get("/${privateCase.hash}/table").andExpect(redirectedUrl("/"))
-        visitor.get("/${privateCase.hash}/update/0").andExpect(status().isForbidden)
+        visitor.get("/${privateCase.hash}/update/0").andExpect(status().isUnauthorized)
         visitor.get("/${publicCase.hash}").andExpect(status().isOk)
 
         assertEquals("Open case", cases.findById(publicCase.id)!!.caseName)
@@ -94,6 +94,21 @@ class ApplicationFlowTest @Autowired constructor(
         other.post("/rcacases/${publicCase.id}/edit", "caseName" to "Defaced").andExpect(status().isForbidden)
         other.get("/rcacases/${publicCase.id}/users").andExpect(status().isForbidden)
         other.post("/rcacases/${publicCase.id}/invite", "invitedEmail" to "x@example.com").andExpect(status().isForbidden)
+    }
+
+    @Test
+    fun `live updates of a private case tell a lost session apart from missing rights`() {
+        val owner = register("owner@example.com")
+        val privateCase = owner.createCase("Secret case", public = false)
+        val updates = "/${privateCase.hash}/update/0"
+
+        register("other@example.com").get(updates).andExpect(status().isForbidden)
+
+        owner.session = MockHttpSession()
+        owner.get(updates).andExpect(status().isUnauthorized)
+        owner.get("/${privateCase.hash}").andExpect(redirectedUrl("/"))
+        owner.post("/login", "username" to "owner@example.com", "password" to "secret")
+            .andExpect(redirectedUrl("/${privateCase.hash}"))
     }
 
     @Test

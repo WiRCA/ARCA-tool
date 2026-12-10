@@ -27,3 +27,20 @@ test('the chosen language stays on', async ({ owner }) => {
 
     await expect(owner.page.locator('#logout-link')).not.toHaveText('Log out');
 });
+
+test('an open private case asks to log in again when the session has ended', async ({ owner, guest }) => {
+    const casePath = await owner.createCase('Late release');
+    await owner.shareCase(casePath, guest);
+    const mine = await Graph.open(owner, casePath);
+    await Graph.open(guest, casePath);
+
+    await guest.page.context().clearCookies();
+    guest.expectedStatuses.push(401);
+    // The change ends the request that is already waiting, and the next one has no session.
+    await mine.prepareCause('Late release', 'Added meanwhile');
+
+    await expect(guest.page).toHaveURL('/');
+    await guest.logIn();
+    await expect(guest.page).toHaveURL(casePath);
+    await expect(new Graph(guest).node('Added meanwhile')).toBeVisible();
+});

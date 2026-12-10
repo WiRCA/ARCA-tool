@@ -30,8 +30,13 @@ class CaseEventController(
         // Every open case page calls this at least every 25 seconds, so do not load the graph.
         val rcaCase = caseRepository.findWithoutCauses(urlHash)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
-        if (!rcaCase.isCasePublic && !userRepository.currentUser().isMemberOf(rcaCase)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        if (!rcaCase.isCasePublic) {
+            // 401 tells an open page that its session has ended, for example because the application was restarted.
+            val user = userRepository.currentUser()
+                ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")
+            if (!user.isMemberOf(rcaCase)) {
+                throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+            }
         }
         val caseId = rcaCase.id
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case has no id")

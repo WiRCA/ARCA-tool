@@ -95,8 +95,9 @@ function readEventStream() {
         },
 
         error: function (jqXHR, status, error) {
-            // The server no longer has the events after lastReceived, for example after a restart
-            if (jqXHR.status == 410) {
+            // 401: the session has ended; reloading leads to the login and then back to the case
+            // 410: the server no longer has the events after lastReceived, for example after a restart
+            if (jqXHR.status == 401 || jqXHR.status == 410) {
                 window.location.reload();
                 return;
             }
