@@ -100,18 +100,10 @@ class LegacyRcaCaseFormAdapterTest {
     }
 
     @Test
-    fun `blank import selection is supported but nonblank import is rejected`() {
-        assertEquals(
-            RcaCaseForm().caseType,
-            LegacyRcaCaseFormAdapter.toForm(params("rcaCase.importId" to "")).caseType,
-        )
-        assertEquals(
-            RcaCaseForm().caseType,
-            LegacyRcaCaseFormAdapter.toForm(params("rcaCase.importId" to "  ")).caseType,
-        )
-        assertBadRequest {
-            LegacyRcaCaseFormAdapter.toForm(params("rcaCase.importId" to "42"))
-        }
+    fun `import selection is optional and numeric`() {
+        assertEquals(null, LegacyRcaCaseFormAdapter.toForm(params("rcaCase.importId" to " ")).importId)
+        assertEquals(42L, LegacyRcaCaseFormAdapter.toForm(params("rcaCase.importId" to "42")).importId)
+        assertBadRequest { LegacyRcaCaseFormAdapter.toForm(params("rcaCase.importId" to "other")) }
     }
 
     @Test

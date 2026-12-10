@@ -3,9 +3,6 @@ package org.wirca.arca.user
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.mockito.Mockito.mock
-import org.wirca.arca.rca.RcaCaseRepository
-import org.wirca.arca.rca.TutorialRcaCaseCreationService
 import java.security.MessageDigest
 import java.util.Base64
 
@@ -16,39 +13,23 @@ class RegisterInvitationHashTest {
         val rawHash = "ABCDEF1234"
         val encoded = hashInvitation(rawHash, "SHA-256")
 
-        assertTrue(matchesInvitationHash(rawHash, encoded))
+        assertTrue(InvitationToken.matches(rawHash, encoded))
     }
 
     @Test
     fun `legacy sha1 invitation hash format is accepted`() {
         val rawHash = "ABCDEF1234"
 
-        assertTrue(matchesInvitationHash(rawHash, hashInvitation(rawHash, "SHA-1")))
+        assertTrue(InvitationToken.matches(rawHash, hashInvitation(rawHash, "SHA-1")))
     }
 
     @Test
     fun `wrong and blank invitation hashes are rejected`() {
         val rawHash = "ABCDEF1234"
 
-        assertFalse(matchesInvitationHash(rawHash, "wrong"))
-        assertFalse(matchesInvitationHash(rawHash, ""))
-        assertFalse(matchesInvitationHash(rawHash, "   "))
-    }
-
-    private fun matchesInvitationHash(rawHash: String, providedHash: String): Boolean {
-        val controller = RegisterController(
-            userRepository = mock(UserRepository::class.java),
-            invitationRepository = mock(InvitationRepository::class.java),
-            rcaCaseRepository = mock(RcaCaseRepository::class.java),
-            tutorialCaseCreationService = mock(TutorialRcaCaseCreationService::class.java),
-        )
-        return RegisterController::class.java.getDeclaredMethod(
-            "matchesInvitationHash",
-            String::class.java,
-            String::class.java,
-        ).apply {
-            isAccessible = true
-        }.invoke(controller, rawHash, providedHash) as Boolean
+        assertFalse(InvitationToken.matches(rawHash, "wrong"))
+        assertFalse(InvitationToken.matches(rawHash, ""))
+        assertFalse(InvitationToken.matches(rawHash, "   "))
     }
 
     private fun hashInvitation(value: String, algorithm: String): String {

@@ -22,85 +22,104 @@
  * THE SOFTWARE.
  */
 
-$(function() {// element variables
-    var shareDialog = $("#rcacase-share-dialog");
-    var shareInvitedEmailInput = $("#rcacase-share-dialog-invitedEmail-input");
-    var shareSuccessInfo = $("#rcacase-share-dialog-success");
-    var shareInvalidEmailInfo = $("#rcacase-share-dialog-invalidEmail");
-    var shareAlreadyInvitedInfo = $("#rcacase-share-dialog-alreadyInvited");
+$(function() {
+    let shareDialog = $("#rcacase-share-dialog");
+    let shareInvitedEmailInput = $("#rcacase-share-dialog-invitedEmail-input");
+    let shareMessages = shareDialog.find(".alert-message");
 
-    $("a[rel=popover]").popover({
-        offset: 10
-    });
-    $(shareSuccessInfo).hide();
-    $(shareInvalidEmailInfo).hide();
-    $(shareAlreadyInvitedInfo).hide();
+    function showMessage(name) {
+        shareMessages.stop(true, true).hide();
+        $("#rcacase-share-dialog-" + name).show().delay(1700).fadeOut(1600, "linear");
+    }
 
-    $(shareDialog).dialog({
+    function shareUrl(action) {
+        return `${arca.casesUrl}${$("#rcacase-share-dialog-rcaCaseId-input").val()}/${action}`;
+    }
+
+    function participantRow(participant) {
+        let row = $("<tr>").data("participant", participant).append(
+            $("<td>").text(participant.name),
+            $("<td>").text(participant.email),
+            $("<td>")
+        );
+        if (participant.email !== arca.currentUsername) {
+            $('<a href="#" class="remove-user-share" style="color:red;">').text(arca.localization.remove)
+                .appendTo(row.children().last());
+        }
+        return row;
+    }
+
+    shareDialog.dialog({
         autoOpen: false,
-        height: 400,
         width: 500,
         modal: true,
         buttons: [{
-            text: i18n("rcacase.share.dialog.close"),
+            text: arca.localization.close,
             click: function() {
                 $( this ).dialog( "close" );
             }
         }],
         close: function() {
             $("table#rcacase-share-dialog-persons").remove();
-            $(shareInvitedEmailInput).val("");
-            $("#rcacase-share-dialog-rcaCaseId-input").val("");
-            $("#rcacase-share-dialog-invitedEmail-error").hide();
-            $(shareInvalidEmailInfo).hide();
-            $(shareAlreadyInvitedInfo).hide();
+            shareInvitedEmailInput.val("");
+            shareMessages.stop(true, true).hide();
         }
     });
+    shareMessages.hide();
+
     $("#rcacase-share-dialog-share-form").submit(function() {
-        var rcaId = $("#rcacase-share-dialog-rcaCaseId-input").val();
-        var email = $.trim($(shareInvitedEmailInput).val());
+        let email = $.trim(shareInvitedEmailInput.val());
+        let alreadyInvited = $("table#rcacase-share-dialog-persons tr").filter(function() {
+            let participant = $(this).data("participant");
+            return participant && participant.email === email;
+        }).length > 0;
 
-        /* Check if the input is an empty string */
-        if(email == undefined || email == "") {
-            $(shareInvalidEmailInfo).show();
-            $(shareInvalidEmailInfo).delay(1700).fadeOut(1600, "linear");
-            $("#rcacase-share-dialog-invitedEmail-error").show();
-            return false;
+        if (email === "") {
+            showMessage("invalidEmail");
+        } else if (alreadyInvited) {
+            showMessage("alreadyInvited");
+        } else {
+            $.post(shareUrl("invite"), {invitedEmail: email}, function(data) {
+                if (data.error) {
+                    showMessage(data.error);
+                } else {
+                    participantRow(data.participant).appendTo("table#rcacase-share-dialog-persons");
+                    shareInvitedEmailInput.val("");
+                    showMessage("success");
+                }
+            });
         }
+        return false;
+    });
 
-        /* Check if user exists already */
-        if ($('#rcacase-share-dialog-persons').find('tr').find('td[name="' + email + '"]').length > 0) {
-            $(shareInvitedEmailInput).val("");
-            $(shareAlreadyInvitedInfo).show();
-            $(shareAlreadyInvitedInfo).delay(1700).fadeOut(1600, "linear");
-            $("#rcacase-share-dialog-invitedEmail-error").hide();
-            return false
-        }
+    $("a[id^='rcacase-share-']").click(function () {
+        $("#rcacase-share-dialog-rcaCaseId-input").val(this.id.replace("rcacase-share-", ""));
+        $.getJSON(shareUrl("users"), function(participants) {
+            $("table#rcacase-share-dialog-persons").remove();
+            let table = $('<table id="rcacase-share-dialog-persons">').append($("<tr>").append(
+                $("<th>").text(arca.localization.name),
+                $("<th>").text(arca.localization.email),
+                $("<th>").text(arca.localization.actions)
+            ));
+            participants.forEach(participant => table.append(participantRow(participant)));
+            table.appendTo(shareDialog);
+            shareDialog.dialog("open");
+        });
+    });
 
-        $.getJSON(window.arca.ajax.inviteUserAction({rcaCaseId: rcaId, invitedEmail: email}), function(data) {
-            if (data.invalidEmail == "true") {
-                $(shareInvalidEmailInfo).show();
-                $(shareInvalidEmailInfo).delay(1700).fadeOut(1600, "linear");
-                $("#rcacase-share-dialog-invitedEmail-error").show();
-            } else {
-                var invited = data.invited == "true" ? "invited-" : "";
-                $('<tr id="user-' + invited + data.id + '">'+
-                  '<td>'+data.name+'</td>'+
-                  '<td name="' + data.email + '">'+data.email+'</td>'+
-                  '<td><a href="#" style="color:red;" id="remove-user-share">'+
-                  i18n("rcacase.share.dialog.remove")+'</a></td>'+
-                  '</tr>').appendTo("table#rcacase-share-dialog-persons");
-                $(shareInvitedEmailInput).val("");
-                $("#rcacase-share-dialog-invitedEmail-error").hide();
-                $(shareSuccessInfo).show();
-                $(shareSuccessInfo).delay(1700).fadeOut(1600, "linear");
+    shareDialog.on("click", "a.remove-user-share", function() {
+        let row = $(this).closest("tr");
+        let participant = row.data("participant");
+        $.post(shareUrl("users/remove"), {email: participant.email, invited: participant.invited}, function(data) {
+            if (data.success) {
+                row.remove();
             }
         });
         return false;
     });
 
     // define pager options
-    var pagerOptions = {
+    let pagerOptions = {
         // target the pager markup - see the HTML block below
         container: $("#pager"),
         // output string - default is '{page}/{totalPages}'; possible variables: {page}, {totalPages}, {startRow}, {endRow} and {totalRows}
@@ -122,48 +141,4 @@ $(function() {// element variables
             4: { sorter: false}
         }
     }).tablesorterPager(pagerOptions);
-});
-
-$("a[id^='rcacase-share-']").live("click", function () {
-    var shareDialog = $("#rcacase-share-dialog");
-    var id = this.id.replace("rcacase-share-", "");
-    $.getJSON(window.arca.ajax.getRCACaseUsers({rcaCaseId: id}), function(data) {
-        var users = [];
-        for (i in data) {
-            var user = data[i];
-            var removeLink = window.arca.currentUsername == user.email ? "" :
-                             '<a href="#" style="color:red;" id="remove-user-share">' + i18n("rcacase.share.dialog.remove") + '</a>';
-            var invited = user.invitedUser == "true" ? "invited-" : "";
-            users.push('<tr id="user-' + invited + user.id + '">'+
-                       '<td>'+user.name+'</td>'+
-                       '<td name="' + user.email + '">'+user.email+'</td>'+
-                       '<td>' + removeLink + '</td>'+'</tr>');
-        }
-        $("<table/>", {'id': 'rcacase-share-dialog-persons',
-            'html': "<tr><th>" + i18n('rcacase.share.dialog.name') + "</th>" +
-                    "<th>" + i18n('rcacase.share.dialog.email') + "</th>" +
-                    "<th>" + i18n('rcacase.share.dialog.actions') + "</th></tr>"+
-                    users.join('')
-        }).appendTo($(shareDialog));
-
-        $("#rcacase-share-dialog-invitedEmail-error").hide();
-        $("#rcacase-share-dialog-rcaCaseId-input").val(id);
-        $(shareDialog).dialog( "open" );
-        var width = $("table#rcacase-share-dialog-persons").width();
-        $(shareDialog).dialog( "option", "width", width+100 );
-        $(shareDialog).css("height", "auto");
-    });
-});
-
-$("a#remove-user-share").live("click", function() {
-    var rcaId = $("#rcacase-share-dialog-rcaCaseId-input").val();
-    var email = $(this).parent().prev().html();
-    var tr = $(this).parents("tr");
-    var trId = $(tr).attr("id");
-    var isInvitedUser = trId.indexOf("user-invited-") != -1;
-    $.getJSON(window.arca.ajax.removeUserAction({rcaCaseId: rcaId, isInvitedUser: isInvitedUser, email: email}), function(data) {
-        if (data.success == "true") {
-            $(tr).remove();
-        }
-    });
 });

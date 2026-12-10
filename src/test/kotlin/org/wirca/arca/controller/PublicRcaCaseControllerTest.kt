@@ -34,7 +34,6 @@ import org.wirca.arca.rca.RcaCaseGraphBootstrapData
 import org.wirca.arca.rca.RcaCaseGraphBootstrapService
 import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.rca.RcaCaseType
-import org.wirca.arca.user.InvitationRepository
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import java.util.Optional
@@ -287,11 +286,14 @@ class PublicRcaCaseControllerTest {
             override fun update(rcaCase: RcaCase): RcaCase = rcaCase
         }
         val userRepository = mock(UserRepository::class.java)
-        val invitationRepository = mock(InvitationRepository::class.java)
         val causeRepository = mock(CauseRepository::class.java)
-        val controller = RcaCaseController(repository, userRepository, invitationRepository)
-        val creationService = RcaCaseCreationService(repository, causeRepository, userRepository)
-        controller.configureCreationService(creationService)
+        val creationService = RcaCaseCreationService(
+            repository,
+            causeRepository,
+            userRepository,
+            mock(ClassificationRepository::class.java),
+        )
+        val controller = RcaCaseController(repository, userRepository, creationService)
 
         val owner = User(
             id = 42L,
@@ -324,7 +326,7 @@ class PublicRcaCaseControllerTest {
             ExtendedModelMap(),
         )
 
-        assertEquals("redirect:/rcacases", result)
+        assertTrue(result.matches(Regex("redirect:/[0-9a-f-]{36}")))
         assertTrue(owner.caseIds.contains(55L))
         verify(userRepository).save(owner)
         SecurityContextHolder.clearContext()
@@ -334,8 +336,7 @@ class PublicRcaCaseControllerTest {
     fun `case collaborator can edit a shared case`() {
         val repository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val invitationRepository = mock(InvitationRepository::class.java)
-        val controller = RcaCaseController(repository, userRepository, invitationRepository)
+        val controller = RcaCaseController(repository, userRepository, mock(RcaCaseCreationService::class.java))
 
         val collaborator = User(
             id = 20L,
@@ -384,7 +385,7 @@ class PublicRcaCaseControllerTest {
         val controller = RcaCaseController(
             repository,
             userRepository,
-            mock(InvitationRepository::class.java),
+            mock(RcaCaseCreationService::class.java),
         )
         val privateCase = RcaCase(
             id = 51L,
@@ -422,7 +423,7 @@ class PublicRcaCaseControllerTest {
         `when`(users.findByEmail(owner.email)).thenReturn(Optional.of(owner))
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(owner.email, null, listOf(SimpleGrantedAuthority("ROLE_USER")))
-        val controller = RcaCaseController(repository, users, mock(InvitationRepository::class.java))
+        val controller = RcaCaseController(repository, users, mock(RcaCaseCreationService::class.java))
 
         val editModel = ExtendedModelMap()
         controller.edit(52L, editModel)
@@ -440,7 +441,7 @@ class PublicRcaCaseControllerTest {
 
         val rcaCaseRepository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val controller = RcaCaseController(rcaCaseRepository, userRepository, mock(InvitationRepository::class.java))
+        val controller = RcaCaseController(rcaCaseRepository, userRepository, mock(RcaCaseCreationService::class.java))
 
         val exception = assertThrows(ResponseStatusException::class.java) {
             controller.createCase(
@@ -466,7 +467,7 @@ class PublicRcaCaseControllerTest {
     fun `create case fails when authenticated user does not exist in database`() {
         val rcaCaseRepository = mock(RcaCaseRepository::class.java)
         val userRepository = mock(UserRepository::class.java)
-        val controller = RcaCaseController(rcaCaseRepository, userRepository, mock(InvitationRepository::class.java))
+        val controller = RcaCaseController(rcaCaseRepository, userRepository, mock(RcaCaseCreationService::class.java))
 
         SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken(
             "missing@example.com",

@@ -16,8 +16,6 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.wirca.arca.rca.TutorialRcaCaseCreationService
 import org.wirca.arca.rca.RcaCaseRepository
-import java.security.MessageDigest
-import java.util.Base64
 
 @Controller
 class RegisterController(
@@ -46,7 +44,7 @@ class RegisterController(
         model: Model,
     ): String {
         val invitation = invitationRepository.findById(invitationId).orElse(null) ?: return "redirect:/register"
-        if (!matchesInvitationHash(invitation.hash, inviteHash)) {
+        if (!InvitationToken.matches(invitation.hash, inviteHash)) {
             return "redirect:/register"
         }
 
@@ -72,7 +70,7 @@ class RegisterController(
         response: HttpServletResponse,
     ): String {
         if (!adaptRegistrationParameters(form, request)) {
-            model.addAttribute("error", "The registration form contains conflicting or invalid fields.")
+            model.addAttribute("error", "register.invalidForm")
             return "RegisterController/registerUser"
         }
 
@@ -84,34 +82,34 @@ class RegisterController(
         val invitation = form.invitationId?.let { invitationRepository.findById(it).orElse(null) }
 
         if (form.invitationId != null && invitation == null) {
-            model.addAttribute("error", "The invitation link is invalid.")
+            model.addAttribute("error", "register.invalidInvitation")
             return "RegisterController/registerUser"
         }
 
-        if (invitation != null && !matchesInvitationHash(invitation.hash, form.inviteHash)) {
-            model.addAttribute("error", "The invitation link is invalid.")
+        if (invitation != null && !InvitationToken.matches(invitation.hash, form.inviteHash)) {
+            model.addAttribute("error", "register.invalidInvitation")
             return "RegisterController/registerUser"
         }
 
         when {
             trimmedEmail.isBlank() -> {
-                model.addAttribute("error", "Email is required.")
+                model.addAttribute("error", "register.emailRequired")
                 return "RegisterController/registerUser"
             }
             invitation != null && invitation.email != trimmedEmail -> {
-                model.addAttribute("error", "The invitation email does not match the registration email.")
+                model.addAttribute("error", "register.invitationEmailMismatch")
                 return "RegisterController/registerUser"
             }
             userRepository.findByEmail(trimmedEmail).isPresent -> {
-                model.addAttribute("error", "A user with this email already exists.")
+                model.addAttribute("error", "register.emailExists")
                 return "RegisterController/registerUser"
             }
             password.isBlank() -> {
-                model.addAttribute("error", "Password is required.")
+                model.addAttribute("error", "register.passwordRequired")
                 return "RegisterController/registerUser"
             }
             password != passwordConfirmation -> {
-                model.addAttribute("error", "Passwords do not match.")
+                model.addAttribute("error", "register.passwordsDidNotMatch")
                 return "RegisterController/registerUser"
             }
         }
@@ -205,29 +203,5 @@ class RegisterController(
         context.authentication = authentication
         SecurityContextHolder.setContext(context)
         HttpSessionSecurityContextRepository().saveContext(context, request, response)
-    }
-
-    private fun matchesInvitationHash(invitationHash: String, providedHash: String): Boolean {
-        if (providedHash.isBlank()) {
-            return false
-        }
-
-        val providedBytes = providedHash.toByteArray(Charsets.UTF_8)
-        val sha256Matches = MessageDigest.isEqual(
-            encodeInvitationDigest(invitationHash, "SHA-256"),
-            providedBytes,
-        )
-        val sha1Matches = MessageDigest.isEqual(
-            encodeInvitationDigest(invitationHash, "SHA-1"),
-            providedBytes,
-        )
-        return sha256Matches || sha1Matches
-    }
-
-    private fun encodeInvitationDigest(invitationHash: String, algorithm: String): ByteArray {
-        val digestHex = MessageDigest.getInstance(algorithm)
-            .digest(invitationHash.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
-        return Base64.getEncoder().encode(digestHex.toByteArray(Charsets.UTF_8))
     }
 }

@@ -276,7 +276,7 @@ class RegisterInvitationAccessTest {
         )
 
         assertEquals("RegisterController/registerUser", result)
-        assertEquals("Passwords do not match.", model.getAttribute("error"))
+        assertEquals("register.passwordsDidNotMatch", model.getAttribute("error"))
         assertTrue(mockingDetails(users).invocations.none { it.method.name == "save" })
         assertTrue(mockingDetails(tutorialCases).invocations.none { it.method.name == "createFor" })
     }

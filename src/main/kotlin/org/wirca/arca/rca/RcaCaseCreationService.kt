@@ -1,6 +1,7 @@
 package org.wirca.arca.rca
 
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import java.time.LocalDateTime
@@ -11,9 +12,18 @@ class RcaCaseCreationService(
     private val rcaCaseRepository: RcaCaseRepository,
     private val causeRepository: CauseRepository,
     private val userRepository: UserRepository,
+    private val classificationRepository: ClassificationRepository,
 ) {
+    /**
+     * Creates the case and its root problem and adds the case to its creator. The membership is saved before the
+     * case is committed, so a failure in the user database leaves no case behind.
+     */
+    @Transactional(transactionManager = "mainDbTransactionManager")
     fun create(form: RcaCaseForm, creator: User): RcaCase {
         val ownerId = creator.id ?: error("Cannot create an RCA case for a user without an id")
+        val importedCase = form.importId
+            ?.let(rcaCaseRepository::findById)
+            ?.takeIf(creator::canView)
         val now = LocalDateTime.now()
         val rcaCase = RcaCase(
             caseName = form.caseName.trim(),
@@ -27,6 +37,7 @@ class RcaCaseCreationService(
             isMultinational = form.isMultinational,
             isCasePublic = form.isCasePublic,
             ownerId = ownerId,
+            importId = importedCase?.id,
             created = now,
             updated = now,
         )
@@ -38,6 +49,16 @@ class RcaCaseCreationService(
         rcaCase.problem = problem
         rcaCase.causes.add(problem)
         rcaCaseRepository.update(rcaCase)
+        importedCase?.id?.let(rcaCaseRepository::getClassificationsByCaseId)?.forEach { classification ->
+            classificationRepository.create(
+                caseId,
+                ownerId,
+                classification.classificationDimension,
+                classification.name,
+                classification.abbreviation,
+                classification.explanation,
+            )
+        }
         if (creator.addRcaCase(caseId)) {
             userRepository.save(creator)
         }

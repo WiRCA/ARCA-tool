@@ -2,10 +2,7 @@ package org.wirca.arca.rca
 
 import jakarta.servlet.http.HttpServletRequest
 import java.time.LocalDateTime
-import java.util.UUID
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
-import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
@@ -13,12 +10,8 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RequestParam
-import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
-import org.springframework.web.servlet.mvc.support.RedirectAttributes
-import org.wirca.arca.user.Invitation
-import org.wirca.arca.user.InvitationRepository
+import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 
 @Controller
@@ -26,63 +19,37 @@ import org.wirca.arca.user.UserRepository
 class RcaCaseController(
     private val repository: RcaCaseRepository,
     private val userRepository: UserRepository,
-    private val invitationRepository: InvitationRepository,
+    private val creationService: RcaCaseCreationService,
 ) {
-    private lateinit var creationService: RcaCaseCreationService
-
-    @Autowired
-    fun configureCreationService(creationService: RcaCaseCreationService) {
-        this.creationService = creationService
-    }
-
     @GetMapping
-    fun index(request: HttpServletRequest, model: Model): String {
-        request.session?.setAttribute("activePage", "index")
-        model.addAttribute("cases", repository.findAll())
-        return "RcaCaseController/index"
-    }
+    fun index(): String = "redirect:/user"
 
     @GetMapping("/{rcaCaseId}")
-    fun show(@PathVariable rcaCaseId: Long, model: Model): String {
-        val rcaCase = repository.findById(rcaCaseId)
-            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
-
-        if (!canAccessCase(rcaCase)) {
+    fun show(@PathVariable rcaCaseId: Long): String {
+        val rcaCase = findCase(rcaCaseId)
+        if (!userRepository.currentUser().canView(rcaCase)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
         }
-
-        model.addAttribute("rcaCase", rcaCase)
-        model.addAttribute("canManageCase", canManageCase(rcaCase))
-        return "RcaCaseController/show"
+        return "redirect:/${rcaCase.URLHash}"
     }
 
     @GetMapping("/{rcaCaseId}/edit")
     fun edit(@PathVariable rcaCaseId: Long, model: Model): String {
-        val rcaCase = repository.findById(rcaCaseId)
-            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
-
-        if (!canAccessCase(rcaCase)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
-        }
-
-        model.addAttribute("rcaCase", rcaCase)
-        model.addAttribute("canManageCase", canManageCase(rcaCase))
-        model.addAttribute(
-            "form",
-            RcaCaseForm(
-                caseName = rcaCase.caseName,
-                problemName = rcaCase.problem?.name ?: "",
-                description = rcaCase.description,
-                companyName = rcaCase.companyName,
-                caseGoals = rcaCase.caseGoals,
-                companyProducts = rcaCase.companyProducts,
-                isMultinational = rcaCase.isMultinational,
-                caseType = rcaCase.caseTypeValue,
-                companySize = rcaCase.companySizeValue,
-                isCasePublic = rcaCase.isCasePublic,
-            )
+        val rcaCase = findCase(rcaCaseId)
+        val user = requireMember(rcaCase)
+        val form = RcaCaseForm(
+            caseName = rcaCase.caseName,
+            problemName = rcaCase.problem?.name ?: "",
+            description = rcaCase.description,
+            companyName = rcaCase.companyName,
+            caseGoals = rcaCase.caseGoals,
+            companyProducts = rcaCase.companyProducts,
+            isMultinational = rcaCase.isMultinational,
+            caseType = rcaCase.caseTypeValue,
+            companySize = rcaCase.companySizeValue,
+            isCasePublic = rcaCase.isCasePublic,
         )
-        return "RcaCaseController/edit"
+        return editView(rcaCase, user, form, model)
     }
 
     @PostMapping("/{rcaCaseId}/edit")
@@ -91,123 +58,89 @@ class RcaCaseController(
         @ModelAttribute("form") form: RcaCaseForm,
         model: Model,
     ): String {
-        val current = repository.findById(rcaCaseId) ?: return "redirect:/rcacases"
-        if (!canAccessCase(current)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        val rcaCase = findCase(rcaCaseId)
+        val user = requireMember(rcaCase)
+        if (!isValid(form, model)) {
+            return editView(rcaCase, user, form, model)
         }
 
-        val trimmedName = form.caseName.trim()
-        if (trimmedName.isBlank()) {
-            model.addAttribute("rcaCase", current)
-            model.addAttribute("error", "Case name is required.")
-            return "RcaCaseController/edit"
+        rcaCase.caseName = form.caseName.trim()
+        rcaCase.caseTypeValue = form.caseType ?: RcaCaseType.OTHER
+        rcaCase.companySizeValue = form.companySize ?: CompanySize.MORE
+        rcaCase.caseGoals = form.caseGoals
+        rcaCase.description = form.description
+        rcaCase.companyName = form.companyName
+        rcaCase.companyProducts = form.companyProducts
+        rcaCase.isMultinational = form.isMultinational
+        if (user.owns(rcaCase)) {
+            rcaCase.isCasePublic = form.isCasePublic
         }
+        rcaCase.updated = LocalDateTime.now()
 
-        current.caseName = trimmedName
-        current.caseTypeValue = form.caseType ?: RcaCaseType.OTHER
-        current.companySizeValue = form.companySize ?: CompanySize.MORE
-        current.caseGoals = form.caseGoals
-        current.description = form.description ?: ""
-        current.companyName = form.companyName ?: ""
-        current.companyProducts = form.companyProducts ?: ""
-        current.isMultinational = form.isMultinational
-        current.isCasePublic = form.isCasePublic
-        current.updated = LocalDateTime.now()
-
-        repository.update(current)
-        return "redirect:/rcacases/$rcaCaseId"
+        repository.update(rcaCase)
+        return "redirect:/${rcaCase.URLHash}"
     }
 
     @GetMapping("/new")
     fun newCase(request: HttpServletRequest, model: Model): String {
         request.session?.setAttribute("activePage", "index")
-        model.addAttribute("form", RcaCaseForm())
-        return "RcaCaseController/create"
+        return createView(requireUser(), RcaCaseForm(), model)
     }
 
     @PostMapping("/new")
-    fun createCase(
-        @ModelAttribute("form") form: RcaCaseForm,
-        model: Model,
-    ): String {
-        val trimmedName = form.caseName.trim()
-        if (trimmedName.isBlank()) {
-            model.addAttribute("error", "Case name is required.")
-            return "RcaCaseController/create"
+    fun createCase(@ModelAttribute("form") form: RcaCaseForm, model: Model): String {
+        val creator = requireUser()
+        if (!isValid(form, model)) {
+            return createView(creator, form, model)
         }
-
-        val creator = requireCurrentUser()
-        creationService.create(form.copy(caseName = trimmedName), creator)
-        return "redirect:/rcacases"
+        return "redirect:/${creationService.create(form, creator).URLHash}"
     }
 
-    @PostMapping("/{rcaCaseId}/invite")
-    fun inviteUser(
-        @PathVariable rcaCaseId: Long,
-        @RequestParam("email") invitedEmail: String,
-        redirectAttributes: RedirectAttributes,
-    ): String {
-        val rcaCase = repository.findById(rcaCaseId) ?: return "redirect:/rcacases"
-
-        requireCurrentUser()
-        if (!canManageCase(rcaCase)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to share this RCA case")
-        }
-
-        val normalizedEmail = invitedEmail.trim()
-        if (normalizedEmail.isBlank() || !normalizedEmail.contains('@')) {
-            redirectAttributes.addFlashAttribute("error", "A valid email address is required.")
-            return "redirect:/rcacases/$rcaCaseId"
-        }
-
-        val invitedUser = userRepository.findByEmail(normalizedEmail).orElse(null)
-        if (invitedUser != null) {
-            if (invitedUser.addRcaCase(rcaCase.id!!)) {
-                userRepository.save(invitedUser)
-            }
-            redirectAttributes.addFlashAttribute("success", "${normalizedEmail} now has access to this case.")
-        } else {
-            val invitation = invitationRepository.findByEmail(normalizedEmail)
-                .orElseGet { Invitation(email = normalizedEmail) }
-            invitation.addCase(rcaCase.id!!)
-            invitationRepository.save(invitation)
-            redirectAttributes.addFlashAttribute("success", "An invitation was created for ${normalizedEmail}.")
-        }
-
-        return "redirect:/rcacases/$rcaCaseId"
+    private fun createView(user: User, form: RcaCaseForm, model: Model): String {
+        model.addAttribute("form", form)
+        model.addAttribute("importableCases", repository.findAllById(user.caseIds))
+        addOptions(model)
+        return "RcaCaseController/create"
     }
 
-    private fun canAccessCase(rcaCase: RcaCase): Boolean {
-        if (rcaCase.isCasePublic) {
-            return true
+    private fun editView(rcaCase: RcaCase, user: User, form: RcaCaseForm, model: Model): String {
+        model.addAttribute("form", form)
+        model.addAttribute("rcaCase", rcaCase)
+        model.addAttribute("isOwner", user.owns(rcaCase))
+        addOptions(model)
+        return "RcaCaseController/edit"
+    }
+
+    private fun addOptions(model: Model) {
+        model.addAttribute("caseTypes", RcaCaseType.entries)
+        model.addAttribute("companySizes", CompanySize.entries)
+    }
+
+    /** Adds message keys under "errors" for the invalid fields. */
+    private fun isValid(form: RcaCaseForm, model: Model): Boolean {
+        val errors = buildMap {
+            if (form.caseName.isBlank()) put("caseName", "validation.required")
+            if (form.caseName.trim().length > MAX_LENGTH) put("caseName", "validation.tooLong")
+            if (form.problemName.trim().length > MAX_LENGTH) put("problemName", "validation.tooLong")
+            if (form.companyName.length > MAX_LENGTH) put("companyName", "validation.tooLong")
         }
-
-        val authenticatedUser = currentUser() ?: return false
-        return authenticatedUser.caseIds.contains(rcaCase.id) || authenticatedUser.id == rcaCase.ownerId
+        if (errors.isNotEmpty()) model.addAttribute("errors", errors)
+        return errors.isEmpty()
     }
 
-    private fun canManageCase(rcaCase: RcaCase): Boolean {
-        val authenticatedUser = currentUser() ?: return false
-        return authenticatedUser.id == rcaCase.ownerId || authenticatedUser.caseIds.contains(rcaCase.id)
+    private fun findCase(rcaCaseId: Long): RcaCase =
+        repository.findById(rcaCaseId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
+
+    private fun requireUser(): User =
+        userRepository.currentUser()
+            ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")
+
+    private fun requireMember(rcaCase: RcaCase): User =
+        userRepository.currentUser()?.takeIf { it.isMemberOf(rcaCase) }
+            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to edit this RCA case")
+
+    private companion object {
+        const val MAX_LENGTH = 255
     }
-
-    private fun requireCurrentUser(): org.wirca.arca.user.User {
-        val authentication = SecurityContextHolder.getContext().authentication
-        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required to perform this action")
-        }
-
-        return userRepository.findByEmail(authentication.name)
-            .orElseThrow { ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user not found") }
-    }
-
-    private fun currentUser(): org.wirca.arca.user.User? {
-        val authenticatedUserName = SecurityContextHolder.getContext().authentication?.name ?: return null
-        return userRepository.findByEmail(authenticatedUserName).orElse(null)
-    }
-
-    @GetMapping("/{rcaCaseId}/health")
-    @ResponseBody
-    fun health(@PathVariable rcaCaseId: Long): Map<String, Any> =
-        mapOf("status" to "ok", "rcaCaseId" to rcaCaseId)
 }

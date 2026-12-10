@@ -13,3 +13,14 @@ spring:
       username: ${ARCA_DB_USERNAME:root}
       password: ${ARCA_DB_PASSWORD:password}
       driverClassName: org.postgresql.Driver
+
+# Invitations are mailed when spring.mail.host (SPRING_MAIL_HOST) is set; otherwise their links are only logged.
+arca:
+  base-url: ${ARCA_BASE_URL:http://localhost:8080}
+  mail:
+    from: ${ARCA_MAIL_FROM:ARCA-tool <noreply@localhost>}
+
+management:
+  health:
+    mail:
+      enabled: false

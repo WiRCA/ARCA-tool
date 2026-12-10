@@ -23,7 +23,7 @@ class RcaCaseCreationServiceTest {
         }
         val causes = mock(CauseRepository::class.java)
         val users = mock(UserRepository::class.java)
-        val service = RcaCaseCreationService(cases, causes, users)
+        val service = RcaCaseCreationService(cases, causes, users, mock(ClassificationRepository::class.java))
         val user = User(id = 7L, email = "owner@example.com", name = "Owner", password = "hash")
         val root = Cause(id = 22L, name = "Initial problem", creatorId = 7L)
 

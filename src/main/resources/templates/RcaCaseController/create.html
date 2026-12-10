@@ -1,69 +1,47 @@
-<html th:replace="~{ main :: common_content('Create RCA case', _, _, 'Create RCA case', 'New analysis', ~{::.content-body}) }">
+<!--
+  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
+  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
+  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
+  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+
+<html th:replace="~{ main :: common_content(#{createRCA.title}, _, _, #{createRCA.title}, '', ~{::.content-body}) }">
 <div class="content-body">
-    <h2>Create RCA case</h2>
+    <form id="createRCACase" th:action="@{/rcacases/new}" th:object="${form}" method="post">
+        <th:block th:replace="~{RcaCaseController/fields :: fields(true, true)}"></th:block>
 
-    <div th:if="${error != null}" class="alert-message error">
-        <p th:text="${error}">Validation error</p>
-    </div>
-
-    <form th:action="@{/rcacases/new}" th:object="${form}" method="post" style="max-width: 560px;">
-        <fieldset>
-            <div>
-                <label for="caseName">Case name</label>
-                <input id="caseName" type="text" th:field="*{caseName}" required />
-            </div>
-            <div>
-                <label for="problemName">Initial problem</label>
-                <input id="problemName" type="text" th:field="*{problemName}" />
-            </div>
-            <div>
-                <label for="companyName">Company name</label>
-                <input id="companyName" type="text" th:field="*{companyName}" />
-            </div>
-            <div>
-                <label for="isMultinational">
-                    <input id="isMultinational" type="checkbox" th:field="*{isMultinational}" /> Multinational company
-                </label>
-            </div>
-            <div>
-                <label for="caseGoals">Goal of the case</label>
-                <textarea id="caseGoals" th:field="*{caseGoals}"></textarea>
-            </div>
-            <div>
-                <label for="description">Description</label>
-                <textarea id="description" th:field="*{description}"></textarea>
-            </div>
-            <div>
-                <label for="companyProducts">Products</label>
-                <textarea id="companyProducts" th:field="*{companyProducts}"></textarea>
-            </div>
-            <div>
-                <label for="caseType">Case type</label>
-                <select id="caseType" th:field="*{caseType}">
-                    <option th:value="${T(org.wirca.arca.rca.RcaCaseType).SOFT}" th:text="${T(org.wirca.arca.rca.RcaCaseType).SOFT.text}"></option>
-                    <option th:value="${T(org.wirca.arca.rca.RcaCaseType).HR}" th:text="${T(org.wirca.arca.rca.RcaCaseType).HR.text}"></option>
-                    <option th:value="${T(org.wirca.arca.rca.RcaCaseType).OTHER}" th:text="${T(org.wirca.arca.rca.RcaCaseType).OTHER.text}"></option>
+        <div class="clearfix" id="import-id-selection">
+            <label for="importId" th:text="#{createRCA.import}"></label>
+            <div class="input">
+                <select th:field="*{importId}">
+                    <option value=""></option>
+                    <option th:each="importable : ${importableCases}" th:value="${importable.id}" th:text="${importable.caseName}"></option>
                 </select>
             </div>
-            <div>
-                <label for="companySize">Company size</label>
-                <select id="companySize" th:field="*{companySize}">
-                    <option th:value="${T(org.wirca.arca.rca.CompanySize).TEN}" th:text="${T(org.wirca.arca.rca.CompanySize).TEN.text}"></option>
-                    <option th:value="${T(org.wirca.arca.rca.CompanySize).FIFTY}" th:text="${T(org.wirca.arca.rca.CompanySize).FIFTY.text}"></option>
-                    <option th:value="${T(org.wirca.arca.rca.CompanySize).HUNDRED}" th:text="${T(org.wirca.arca.rca.CompanySize).HUNDRED.text}"></option>
-                    <option th:value="${T(org.wirca.arca.rca.CompanySize).THREEHUNDRED}" th:text="${T(org.wirca.arca.rca.CompanySize).THREEHUNDRED.text}"></option>
-                    <option th:value="${T(org.wirca.arca.rca.CompanySize).MORE}" th:text="${T(org.wirca.arca.rca.CompanySize).MORE.text}"></option>
-                </select>
-            </div>
-            <div>
-                <label for="isCasePublic">
-                    <input id="isCasePublic" type="checkbox" th:field="*{isCasePublic}" /> Public case
-                </label>
-            </div>
-            <div style="margin-top: 12px;">
-                <button type="submit" class="btn primary">Create case</button>
-            </div>
-        </fieldset>
+        </div>
+
+        <div class="actions">
+            <input class="btn success" type="submit" id="create" th:value="#{createRCA.create}" />
+            <a class="btn cancel" th:href="@{/user}" th:text="#{dialog.cancel}"></a>
+        </div>
     </form>
 </div>
 </html>

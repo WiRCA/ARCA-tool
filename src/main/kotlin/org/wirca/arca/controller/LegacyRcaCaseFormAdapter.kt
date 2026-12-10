@@ -9,11 +9,6 @@ import org.wirca.arca.rca.RcaCaseType
 
 internal object LegacyRcaCaseFormAdapter {
     fun toForm(parameters: MultiValueMap<String, String>): RcaCaseForm {
-        val importId = parameters.singleValue("rcaCase.importId")
-        if (!importId.isNullOrBlank()) {
-            badRequest("Importing an existing RCA case is not supported by the migrated route.")
-        }
-
         return RcaCaseForm(
             caseName = parameters.singleValue("rcaCase.caseName").orEmpty(),
             caseType = parameters.numericValue("rcaCase.caseTypeValue")?.let { value ->
@@ -30,6 +25,9 @@ internal object LegacyRcaCaseFormAdapter {
             companyProducts = parameters.singleValue("rcaCase.companyProducts").orEmpty(),
             isMultinational = parameters.booleanValue("rcaCase.isMultinational"),
             isCasePublic = parameters.booleanValue("rcaCase.isCasePublic"),
+            importId = parameters.singleValue("rcaCase.importId")?.trim()?.takeIf(String::isNotEmpty)?.let {
+                it.toLongOrNull() ?: badRequest("Invalid rcaCase.importId.")
+            },
         )
     }
 

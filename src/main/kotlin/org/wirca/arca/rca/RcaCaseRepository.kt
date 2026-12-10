@@ -150,6 +150,23 @@ open class RcaCaseRepository(
             mapRow(rs)
         }
 
+    /** Finds the cases without their causes, ordered by id. */
+    fun findAllById(ids: Collection<Long>): List<RcaCase> {
+        if (ids.isEmpty()) return emptyList()
+        return jdbcTemplate.query(
+            """
+                SELECT id, URLHash, importId, problemId, ownerId, name, companyName, caseTypeValue,
+                       companySizeValue, isMultinational, isCasePublic, caseGoals, companyProducts,
+                       description, created, updated
+                FROM rcacase
+                WHERE id IN (${ids.joinToString { "?" }})
+                ORDER BY id ASC
+            """.trimIndent(),
+            { rs: ResultSet, _: Int -> mapRow(rs) },
+            *ids.toTypedArray(),
+        )
+    }
+
     fun findById(id: Long): RcaCase? =
         jdbcTemplate.query(
             """

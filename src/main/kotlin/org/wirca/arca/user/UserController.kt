@@ -48,15 +48,13 @@ class UserController(
         request.getSession(false)?.setAttribute("activePage", "index")
 
         val account = userRepository.findByEmail(principal.username).orElse(null)
-        val visibleCases = if (account == null) {
-            emptyList()
-        } else {
-            rcaCaseRepository.findAll().filter { it.id in account.caseIds }
-        }
+            ?: return "redirect:/"
+        val cases = rcaCaseRepository.findAllById(account.caseIds)
+        val ownerNames = userRepository.findAllById(cases.map { it.ownerId }.distinct()).associate { it.id to it.name }
 
         model.addAttribute("user", account)
-        model.addAttribute("username", principal.username)
-        model.addAttribute("cases", visibleCases)
+        model.addAttribute("cases", cases)
+        model.addAttribute("ownerNames", ownerNames)
         return "UserController/index"
     }
 }
