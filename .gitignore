@@ -51,6 +51,9 @@ cobertura.ser
 ### VS Code ###
 .vscode/
 
+### Vim ###
+*.swp
+
 ### Kotlin ###
 .kotlin
 
