@@ -1,3 +1,5 @@
+> **Superseded.** Historical notes from the first migration batch; parts are outdated. See `SPRING_BOOT_MIGRATION_PLAN.md`.
+
 # RCA first batch implementation guide
 
 This document is the execution brief for the first migration batch: the RCA domain cluster. The batch is now substantially implemented. This guide is retained as the implementation record; its completed items and intentional deviations are reconciled below before the next migration slice begins.

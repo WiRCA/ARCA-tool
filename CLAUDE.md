@@ -1,0 +1,42 @@
+# ARCA-tool
+
+Root cause analysis web application, migrated from Play Framework 1.x to Kotlin and Spring Boot. `SPRING_BOOT_MIGRATION_PLAN.md` has the migration status and open decisions; update it when they change.
+
+## Commands
+
+```bash
+./gradlew check                                             # all JVM tests (H2, no database needed)
+./gradlew test --tests org.wirca.arca.ApplicationFlowTest   # whole application with security and templates
+docker compose -f docker-compose.acceptance.yml up -d --wait   # or podman compose
+SPRING_PROFILES_ACTIVE=acceptance ./gradlew bootRun
+cd e2e && npm install && npm test                           # browser test against the running application
+```
+
+There is no linter. Run the browser test after changing templates, JavaScript or the endpoints they call: the JVM tests do not execute JavaScript.
+
+## Structure
+
+- `src/main/kotlin/org/wirca/arca/`: `rca` (cases, causes, classifications, sharing), `user` (accounts, invitations), `controller` (pages and graph endpoints), `config`.
+- `src/main/resources/templates/`: Thymeleaf. `main.html` is the normal layout and `case-page.html` the full-screen layout of the graph, diagram and table.
+- `src/main/resources/public/javascripts/`: the original jQuery 1.7 client, without a build step. Pages pass data and URLs to it in `window.arca`.
+- `docker/postgres/init/`: the PostgreSQL schema, also used by `ApplicationFlowTest`. `db/migrate/` is the historical MySQL schema.
+
+## Finding legacy behaviour
+
+The Play sources are only in git history. Commit `5a2ab84^` has the controllers, models, views, routes and tests; the navigation, login and message files were removed earlier:
+
+```bash
+git show 5a2ab84^:app/controllers/RCACaseController.java
+git show f24a522^:app/views/tags/login.html
+```
+
+## Rules
+
+- There are two databases, `maindb` (cases) and `userdb` (accounts, case membership), without a shared transaction. Use the qualified JDBC template or transaction manager.
+- `maindb` is accessed with explicit `JdbcTemplate` SQL and `userdb` with Spring Data JPA. Keep the legacy table and column names.
+- `/{urlHash}` matches any one-segment path. A new page that requires login must be listed in the first matcher of `SecurityConfiguration`.
+- Check access with the functions in `CaseAccess.kt`. Viewing a public case never implies managing it: members may edit, only the owner may share, change visibility or edit classifications.
+- State changes are POSTs. `arca-common.js` adds the CSRF token to jQuery requests.
+- Names are stored and sent as plain text. In JavaScript use `.text()` or `escapeHtml()`, never `.html()` with user text.
+- Add message keys to both `messages.properties` and `messages_fi.properties`.
+- Keep the MIT copyright header in files that have one.
