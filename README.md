@@ -54,7 +54,7 @@ The application is then available at `http://localhost:8080`. To use another Pos
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | Mail server for invitations. Without a host, invitation links are only written to the log |
 | `ARCA_MAIL_FROM` | Sender of the invitations |
 
-Run only one copy of the application per database: live updates of the graph are not shared between copies.
+Run only one copy of the application per database: live updates of the graph and login sessions are not shared between copies.
 
 `SPRING_BOOT_MIGRATION_PLAN.md` has notes for upgrading an installation of the original Play version.
 

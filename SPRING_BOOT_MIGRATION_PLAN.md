@@ -50,5 +50,5 @@ Users keep their passwords.
 
 ## Operational limits
 
-- Run one copy of the application per database. Live updates go through the memory of the process (200 events per case), so people connected to different copies would not see each other's changes until they reload. Nothing is lost: the changes themselves are in the database. After a restart open pages reload themselves.
+- Run one copy of the application per database. Live updates go through the memory of the process (200 events per case), so people connected to different copies would not see each other's changes until they reload. Nothing is lost: the changes themselves are in the database. After a restart open pages reload themselves. Login sessions are in memory too, so a restart logs people out.
 - The two databases have no shared transaction. A case is rolled back if saving its membership fails. If the final commit of the case fails after that, the user has a membership to a case that does not exist, which is ignored. Back up both databases together.
