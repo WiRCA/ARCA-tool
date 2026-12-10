@@ -199,6 +199,9 @@ open class RcaCaseRepository(
             urlHash,
         ).firstOrNull()
 
+    /** Finds only the case itself, without its causes. Enough for checking access. */
+    fun findWithoutCauses(id: Long): RcaCase? = findAllById(listOf(id)).firstOrNull()
+
     fun findIdByURLHash(urlHash: String): Long? =
         jdbcTemplate.query(
             "SELECT id FROM rcacase WHERE URLHash = ?",
@@ -287,7 +290,7 @@ open class RcaCaseRepository(
             Unit
         }
 
-        jdbcTemplate.query(
+        val correctionsById = jdbcTemplate.query(
             """
                 SELECT id, causeId, name, description, statusValue
                 FROM correction
@@ -296,51 +299,19 @@ open class RcaCaseRepository(
             """.trimIndent(),
             arrayOf(caseId),
         ) { rs: ResultSet, _: Int ->
-            val correction = Correction(
+            val cause = causesById[rs.getLong("causeId")]
+                ?: throw IllegalStateException("Correction references missing cause ${rs.getLong("causeId")}")
+            Correction(
                 id = rs.getLong("id"),
                 name = rs.getString("name") ?: "",
                 description = rs.getString("description") ?: "",
                 statusValue = rs.getInt("statusValue"),
-                cause = causesById[rs.getLong("causeId")]
-                    ?: throw IllegalStateException("Correction references missing cause ${rs.getLong("causeId")}"),
-            )
-            causesById[rs.getLong("causeId")]?.corrections?.add(correction)
-            correction
-        }.forEach { correction ->
-            jdbcTemplate.query(
-                """
-                    SELECT id, correctionId, userId, comment, tag, created, updated
-                    FROM correctioncomments
-                    WHERE correctionId = ?
-                    ORDER BY id ASC
-                """.trimIndent(),
-                arrayOf(correction.id),
-            ) { rs: ResultSet, _: Int ->
-                correction.comments.add(
-                    Comment(
-                        id = rs.getLong("id"),
-                        correction = correction,
-                        creatorId = rs.getLong("userId"),
-                        comment = rs.getString("comment") ?: "",
-                        commentType = rs.getInt("tag"),
-                        created = rs.getTimestamp("created")?.toLocalDateTime(),
-                        updated = rs.getTimestamp("updated")?.toLocalDateTime(),
-                    ),
-                )
-                Unit
-            }
-            jdbcTemplate.query(
-                """
-                    SELECT userId
-                    FROM correctionlikes
-                    WHERE correctionId = ?
-                    ORDER BY id ASC
-                """.trimIndent(),
-                arrayOf(correction.id),
-            ) { rs: ResultSet, _: Int ->
-                correction.likes.add(rs.getLong("userId"))
-                Unit
-            }
+                cause = cause,
+            ).also(cause.corrections::add)
+        }.associateBy { it.id!! }
+
+        if (correctionsById.isNotEmpty()) {
+            hydrateCorrections(caseId, correctionsById)
         }
 
         val classifications = getClassificationsByCaseId(caseId).associateBy { it.id!! }
@@ -367,6 +338,50 @@ open class RcaCaseRepository(
                     ),
                 )
             }
+            Unit
+        }
+    }
+
+    /** Loads the comments and likes of all corrections of the case with one query each. */
+    private fun hydrateCorrections(caseId: Long, correctionsById: Map<Long, Correction>) {
+        jdbcTemplate.query(
+            """
+                SELECT m.id, m.correctionId, m.userId, m.comment, m.tag, m.created, m.updated
+                FROM correctioncomments m
+                JOIN correction x ON x.id = m.correctionId
+                JOIN cause c ON c.id = x.causeId
+                WHERE c.rcaCaseId = ?
+                ORDER BY m.id ASC
+            """.trimIndent(),
+            arrayOf(caseId),
+        ) { rs: ResultSet, _: Int ->
+            correctionsById[rs.getLong("correctionId")]?.let { correction ->
+                correction.comments.add(
+                    Comment(
+                        id = rs.getLong("id"),
+                        correction = correction,
+                        creatorId = rs.getLong("userId"),
+                        comment = rs.getString("comment") ?: "",
+                        commentType = rs.getInt("tag"),
+                        created = rs.getTimestamp("created")?.toLocalDateTime(),
+                        updated = rs.getTimestamp("updated")?.toLocalDateTime(),
+                    ),
+                )
+            }
+            Unit
+        }
+        jdbcTemplate.query(
+            """
+                SELECT l.correctionId, l.userId
+                FROM correctionlikes l
+                JOIN correction x ON x.id = l.correctionId
+                JOIN cause c ON c.id = x.causeId
+                WHERE c.rcaCaseId = ?
+                ORDER BY l.id ASC
+            """.trimIndent(),
+            arrayOf(caseId),
+        ) { rs: ResultSet, _: Int ->
+            correctionsById[rs.getLong("correctionId")]?.likes?.add(rs.getLong("userId"))
             Unit
         }
     }

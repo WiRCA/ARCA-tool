@@ -75,7 +75,7 @@ class CaseSharingController(
     private fun requireOwnedCase(rcaCaseId: Long): Pair<User, RcaCase> {
         val user = userRepository.currentUser()
             ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")
-        val rcaCase = rcaCaseRepository.findById(rcaCaseId)
+        val rcaCase = rcaCaseRepository.findWithoutCauses(rcaCaseId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
         if (!user.owns(rcaCase)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Only the case owner can manage sharing")

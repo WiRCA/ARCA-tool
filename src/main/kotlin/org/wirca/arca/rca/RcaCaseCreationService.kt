@@ -22,7 +22,7 @@ class RcaCaseCreationService(
     fun create(form: RcaCaseForm, creator: User): RcaCase {
         val ownerId = creator.id ?: error("Cannot create an RCA case for a user without an id")
         val importedCase = form.importId
-            ?.let(rcaCaseRepository::findById)
+            ?.let { rcaCaseRepository.findWithoutCauses(it) }
             ?.takeIf(creator::canView)
         val now = LocalDateTime.now()
         val rcaCase = RcaCase(

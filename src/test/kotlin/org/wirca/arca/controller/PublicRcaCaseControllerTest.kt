@@ -360,7 +360,7 @@ class PublicRcaCaseControllerTest {
             ownerId = 99L,
         )
 
-        `when`(repository.findById(50L)).thenReturn(sharedCase)
+        `when`(repository.findWithoutCauses(50L)).thenReturn(sharedCase)
         `when`(userRepository.findByEmail("collab@example.com")).thenReturn(Optional.of(collaborator))
         SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken(
             collaborator.email,
@@ -394,7 +394,7 @@ class PublicRcaCaseControllerTest {
             isCasePublic = false,
             ownerId = 99L,
         )
-        `when`(repository.findById(51L)).thenReturn(privateCase)
+        `when`(repository.findWithoutCauses(51L)).thenReturn(privateCase)
 
         val exception = assertThrows(ResponseStatusException::class.java) {
             controller.updateCase(
@@ -419,7 +419,7 @@ class PublicRcaCaseControllerTest {
             ownerId = 9L,
             isMultinational = true,
         )
-        `when`(repository.findById(52L)).thenReturn(rcaCase)
+        `when`(repository.findWithoutCauses(52L)).thenReturn(rcaCase)
         `when`(users.findByEmail(owner.email)).thenReturn(Optional.of(owner))
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(owner.email, null, listOf(SimpleGrantedAuthority("ROLE_USER")))

@@ -39,7 +39,6 @@ class RcaCaseController(
         val user = requireMember(rcaCase)
         val form = RcaCaseForm(
             caseName = rcaCase.caseName,
-            problemName = rcaCase.problem?.name ?: "",
             description = rcaCase.description,
             companyName = rcaCase.companyName,
             caseGoals = rcaCase.caseGoals,
@@ -129,7 +128,7 @@ class RcaCaseController(
     }
 
     private fun findCase(rcaCaseId: Long): RcaCase =
-        repository.findById(rcaCaseId)
+        repository.findWithoutCauses(rcaCaseId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
 
     private fun requireUser(): User =

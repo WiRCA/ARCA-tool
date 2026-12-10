@@ -136,7 +136,7 @@ class RegisterController(
 
         val invitedCaseHash = form.rcaCaseId
             ?.takeIf(user.caseIds::contains)
-            ?.let { rcaCaseRepository.findById(it)?.URLHash }
+            ?.let { rcaCaseRepository.findWithoutCauses(it)?.URLHash }
         if (invitedCaseHash != null) {
             return "redirect:/$invitedCaseHash"
         }

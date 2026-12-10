@@ -57,7 +57,7 @@ class RegisterInvitationAccessTest {
         invitation.addCase(21L)
         `when`(invitations.findById(4L)).thenReturn(Optional.of(invitation))
         `when`(users.findByEmail("invitee@example.com")).thenReturn(Optional.empty())
-        `when`(cases.findById(21L)).thenReturn(RcaCase(id = 21L, URLHash = "invited-case"))
+        `when`(cases.findWithoutCauses(21L)).thenReturn(RcaCase(id = 21L, URLHash = "invited-case"))
 
         val request = MockHttpServletRequest()
         val response = MockHttpServletResponse()
