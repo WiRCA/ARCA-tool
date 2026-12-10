@@ -1,8 +1,4 @@
-### Build Status
-
-[![Build Status](http://wirca.soberit.hut.fi:8000/jenkins/buildStatus/icon?job=GitHub ARCA Test)](http://wirca.soberit.hut.fi:8000/jenkins/job/GitHub%20ARCA%20Test/)
-
-# ARCA-tool Readme
+# ARCA-tool
 
 ARCA-tool is the finalist project of the [Software Development Project (2011-2012)](http://www.soberit.hut.fi/T-76.4115/) course in Aalto University.
 
@@ -29,22 +25,29 @@ Current version includes:
   - Sharing RCA Cases by email
   - Users can be invited even if they do not have an account
   - Cause-effect diagrams can be made simultaneously by multiple people, collaboratively
-  - Causes can be downloaded as a cvs file
+  - Causes can be downloaded as a CSV file
   - Causes and corrective actions can be monitored through a separate monitoring view
     - Search can be filtered with multiple ways
     - Causes and corrective actions can be liked
     - States of causes and corrective actions can be changed
 
-# Installation
+# Running
 
-You need a Java 25 JDK and PostgreSQL. Docker or Podman can provide the database:
+With Docker or Podman, and nothing else installed:
 
 ```bash
-docker compose up -d --wait
-./gradlew bootRun
+docker compose --profile app up -d --build
 ```
 
-The application is then available at `http://localhost:8080`. To use another PostgreSQL server, create the empty databases `arca_db` and `user_db` and set the variables below. The application creates and updates the tables when it starts. `./gradlew bootJar` builds a runnable jar.
+The application is then available at `http://localhost:8080`, with its data in a Docker volume.
+
+## In production
+
+Build the image with `docker build -t arca-tool .` and give it a PostgreSQL server with two empty databases, `arca_db` and `user_db`. The application creates and updates the tables when it starts, so its database user needs the right to do that.
+
+```bash
+docker run -d --name arca --stop-timeout 35 -p 127.0.0.1:8080:8080 --env-file arca.env arca-tool
+```
 
 | Variable | Purpose |
 |---|---|
@@ -53,11 +56,23 @@ The application is then available at `http://localhost:8080`. To use another Pos
 | `ARCA_BASE_URL` | Public address of the application, used in invitation links |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | Mail server for invitations. Without a host, invitation links are only written to the log |
 | `ARCA_MAIL_FROM` | Sender of the invitations |
+| `TZ` | Time zone of the dates shown to users, for example `Europe/Helsinki`. The default in a container is UTC |
+| `SERVER_FORWARD_HEADERS_STRATEGY` | Set to `framework` behind a reverse proxy that handles HTTPS and sets the `X-Forwarded-*` headers itself |
 
-Run only one copy of the application per database: live updates of the graph and login sessions are not shared between copies.
+- Use HTTPS through a reverse proxy. The proxy has to allow requests of 30 seconds, because open case pages wait for updates.
+- Run only one copy of the application per database: live updates of the graph and login sessions are kept in memory. A restart logs people out, and open pages of private cases then lead through the login back to the case.
+- Back up both databases together, because cases and the rights to them are in different ones.
+- `/actuator/health` tells whether the application and its databases are working.
 
-`SPRING_BOOT_MIGRATION_PLAN.md` has notes for upgrading an installation of the original Play version.
+`UPGRADING.md` is for installations of the original Play version.
 
-# Testing
+# Development
+
+You need a Java 25 JDK. Start the database and the application:
+
+```bash
+docker compose up -d --wait
+./gradlew bootRun
+```
 
 `./gradlew check` runs the JVM tests. `ACCEPTANCE_TESTING.md` describes the browser tests.

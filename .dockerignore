@@ -1,0 +1,8 @@
+# Only what the build in the Dockerfile needs
+*
+!gradlew
+!gradle
+!settings.gradle.kts
+!build.gradle.kts
+!src
+src/test
