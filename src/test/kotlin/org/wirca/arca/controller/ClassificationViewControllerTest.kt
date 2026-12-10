@@ -3,13 +3,14 @@ package org.wirca.arca.controller
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.context.support.StaticMessageSource
+import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.ui.ExtendedModelMap
-import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.rca.ClassificationTableData
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.user.UserRepository
@@ -27,26 +28,30 @@ class ClassificationViewControllerTest {
         `when`(repository.getRcaCase("public")).thenReturn(
             RcaCase(id = 1L, caseName = "Public", URLHash = "public", isCasePublic = true),
         )
-        val controller = ClassificationTableController(repository, mock(UserRepository::class.java))
+        val controller = ClassificationTableController(
+            CasePageAccess(repository, mock(UserRepository::class.java)),
+            StaticMessageSource().apply { setUseCodeAsDefaultMessage(true) },
+        )
         val model = ExtendedModelMap()
 
-        assertEquals("ClassificationTableController/index", controller.index("public", model))
+        assertEquals("ClassificationTableController/index", controller.index("public", model, MockHttpServletRequest()))
         assertEquals("Public", (model.getAttribute("rcaCase") as RcaCase).caseName)
-        assertEquals(true, (model.getAttribute("classificationTableJson") as String).contains("\"table\""))
+        assertEquals(
+            listOf("classificationTablePage.total"),
+            (model.getAttribute("classificationTable") as ClassificationTableData).rowNames,
+        )
     }
 
     @Test
-    fun `private dimension diagram rejects an unauthenticated visitor`() {
+    fun `private dimension diagram asks an anonymous visitor to log in`() {
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken("anonymousUser", null)
         val repository = mock(RcaCaseRepository::class.java)
         `when`(repository.getRcaCase("private")).thenReturn(
             RcaCase(id = 2L, caseName = "Private", URLHash = "private", ownerId = 9L),
         )
-        val controller = DimensionDiagramController(repository, mock(UserRepository::class.java))
+        val controller = DimensionDiagramController(CasePageAccess(repository, mock(UserRepository::class.java)))
 
-        assertThrows<ResponseStatusException> {
-            controller.show("private", ExtendedModelMap())
-        }
+        assertEquals("redirect:/", controller.show("private", ExtendedModelMap(), MockHttpServletRequest()))
     }
 }

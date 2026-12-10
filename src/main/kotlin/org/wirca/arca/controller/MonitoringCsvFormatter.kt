@@ -1,6 +1,9 @@
 package org.wirca.arca.controller
 
-object MonitoringCsvFormatter {
+import org.springframework.context.MessageSource
+import org.springframework.context.i18n.LocaleContextHolder
+
+class MonitoringCsvFormatter(private val messageSource: MessageSource) {
     fun format(
         showCauses: Boolean,
         showCorrections: Boolean,
@@ -9,42 +12,47 @@ object MonitoringCsvFormatter {
     ): String = buildString {
         if (showCauses) {
             if (showCorrections) {
-                appendLine("Number of corrections;Cause and correction name;Related case and correction description;Status;Score")
+                header("monitoring.numberOfCorrections", "monitoring.csv.causeAndCorrectionName", "monitoring.csv.relatedCaseAndCorrectionDescription", "monitoring.status", "monitoring.score")
                 causes.forEach { cause ->
                     append(cause.correctionCount).append(';')
                     append(csv(cause.name)).append(';')
                     append(csv(cause.caseName)).append(';')
-                    append(cause.status.name).append(';')
+                    append(message("monitoring.statusCause.${cause.status.name}")).append(';')
                     append(cause.likes).appendLine(';')
                     corrections.filter { it.causeId == cause.id }.forEach { correction ->
                         append(';')
                         append(csv(correction.name)).append(';')
                         append(csv(correction.description)).append(';')
-                        append(correction.status.name).append(';')
+                        append(message("monitoring.statusCorrection.${correction.status.name}")).append(';')
                         append(correction.likes).appendLine(';')
                     }
                 }
             } else {
-                appendLine("Cause name;Related case;Status;Score")
+                header("monitoring.causeName", "monitoring.relatedCase", "monitoring.status", "monitoring.score")
                 causes.forEach { cause ->
                     append(csv(cause.name)).append(';')
                     append(csv(cause.caseName)).append(';')
-                    append(cause.status.name).append(';')
+                    append(message("monitoring.statusCause.${cause.status.name}")).append(';')
                     append(cause.likes).appendLine(';')
                 }
             }
         } else if (showCorrections) {
-            appendLine("Correction name;Correction description;Related case;Status;Score")
+            header("monitoring.csv.correctionName", "monitoring.csv.correctionDescription", "monitoring.relatedCase", "monitoring.status", "monitoring.score")
             corrections.forEach { correction ->
                 append(csv(correction.name)).append(';')
                 append(csv(correction.description)).append(';')
                 append(csv(correction.caseName)).append(';')
-                append(correction.status.name).append(';')
+                append(message("monitoring.statusCorrection.${correction.status.name}")).append(';')
                 append(correction.likes).appendLine(';')
             }
         }
     }
 
-    private fun csv(value: String): String =
-        "\"${value.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ")}\""
+    private fun StringBuilder.header(vararg keys: String) {
+        keys.forEach { append(message(it)).append(';') }
+        appendLine()
+    }
+
+    private fun message(key: String): String =
+        messageSource.getMessage(key, null, LocaleContextHolder.getLocale())
 }

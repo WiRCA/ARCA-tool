@@ -26,21 +26,11 @@ class RcaCaseCsvFormatter(private val messageSource: MessageSource) {
                 append(';')
                 append(csv(cause.getCauses().mapNotNull(Cause::id).sorted().joinToString(", ")))
                 append(';')
-                append(csv(incidentRelationIds(cause)))
+                append(csv(cause.getRelations().mapNotNull(Cause::id).sorted().joinToString(", ")))
                 appendLine(';')
             }
     }
 
-    private fun incidentRelationIds(cause: Cause): String =
-        (cause.causeRelations + cause.effectRelations)
-            .mapNotNull { it.id }
-            .distinct()
-            .sorted()
-            .joinToString(", ")
-
     private fun message(key: String): String =
         messageSource.getMessage(key, null, LocaleContextHolder.getLocale())
-
-    private fun csv(value: String): String =
-        "\"${value.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ")}\""
 }

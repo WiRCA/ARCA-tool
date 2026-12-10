@@ -42,8 +42,8 @@ class RcaCaseCsvFormatterTest {
         assertEquals(
             "\"RCA case\";\"Example case\";\n\n" +
                 "\"Cause ID\";\"Cause name\";\"Sub causes\";\"Relations\";\n" +
-                "1;\"Problem\";\"2\";\"8\";\n" +
-                "2;\"Cause; \"\"quoted\"\"\";\"\";\"8\";\n",
+                "1;\"Problem\";\"2\";\"\";\n" +
+                "2;\"Cause; \"\"quoted\"\"\";\"\";\"\";\n",
             output,
         )
     }

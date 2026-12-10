@@ -68,7 +68,7 @@ function initMonitoring(loggedIn) {
             ajaxRequest.abort();
         }
 
-        ajaxRequest = $.get(arca.ajax.caseSelecting({showCases:caseSelections}), function (html) {
+        ajaxRequest = $.get(arca.urls.caseSelecting, {showCases:caseSelections}, function (html) {
             $("#rcaCaseSelect").html(html);
         });
     } else {
@@ -177,7 +177,7 @@ $(function() {
                 ajaxRequest.abort();
             }
 
-            ajaxRequest = $.get(arca.ajax.caseSelecting({showCases: caseSelections}), function (html) {
+            ajaxRequest = $.get(arca.urls.caseSelecting, {showCases: caseSelections}, function (html) {
                 $("#rcaCaseSelect").html(html).show();
             });
         } else {
@@ -198,27 +198,27 @@ $(function() {
             if (caseRequest != undefined) { caseRequest.abort(); }
             if (tableRequest != undefined) { tableRequest.abort(); }
 
-            ajaxRequest = $.get(arca.ajax.causesAndCorrections({
+            ajaxRequest = $.get(arca.urls.causesAndCorrections, {
                     whatToShow:whatToShow,
                     selectedCases:selectedCases,
                     allCases:allCases,
                     selectedCauseStatuses:selectedCauseStatuses,
                     selectedCorrectionStatuses:selectedCorrectionStatuses,
                     csvExport:'false'
-                }), function (html) {
+                }, function (html) {
                     $('#causesAndCorrectionsSection').slideDown();
                     $("#causesAndCorrections").html(html).show();
                 }
             );
 
             if ($('#showDimensionDiagram:checked').val()) {
-                caseRequest = $.get(arca.ajax.dimensionDiagram({selectedCases:selectedCases}), showDimensionDiagram);
+                caseRequest = $.get(arca.urls.dimensionDiagram, {selectedCases:selectedCases}, showDimensionDiagram);
             } else {
                 $('#dimensionDiagramSection').slideUp();
             }
 
             if ($('#showClassificationTable:checked').val()) {
-                tableRequest = $.get(arca.ajax.classificationTable({selectedCases:selectedCases}), showClassificationTable);
+                tableRequest = $.get(arca.urls.classificationTable, {selectedCases:selectedCases}, showClassificationTable);
             } else {
                 $('#classificationTableSection').slideUp();
             }
@@ -232,7 +232,7 @@ $(function() {
     $('#export-csv-link').live("click", function () {
         collectSelectionsWhatToShow();
         if ((allCases || selectedCases != "") && whatToShow != "") {
-             var csv = arca.ajax.causesAndCorrections({
+             location = arca.urls.causesAndCorrections + '?' + $.param({
                           whatToShow: whatToShow,
                           selectedCases: selectedCases,
                           allCases: allCases,
@@ -240,7 +240,6 @@ $(function() {
                           selectedCorrectionStatuses: selectedCorrectionStatuses,
                           csvExport: 'true'
                         });
-            location = csv;
         }
     });
 

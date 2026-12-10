@@ -128,7 +128,7 @@ function populateRelatedCauses() {
     var name;
     for (name in nameArray) {
         var new_element = document.createElement('li');
-        new_element.innerHTML = nameArray[name];
+        new_element.textContent = nameArray[name];
         container.insertBefore(new_element, container.firstChild);
     }
 }
@@ -393,7 +393,12 @@ function initGraph(graph_id, radial_menu_id, width, height, respondToResize) {
                     $(domElement).addClass('nodeBox');
                 }
             }
-            $(domElement).html(node.name);
+            // The names of other nodes are HTML from newNode()
+            if (node.id == 0) {
+                $(domElement).text(node.name);
+            } else {
+                $(domElement).html(node.name);
+            }
         }
     });
     implementEdgeTypes();
@@ -428,14 +433,14 @@ function doResize() {
  * @return object
  */
 function newNode(data, id, type) {
-    var name = data.title;
+    var name = escapeHtml(data.title);
 
     if (data.dimension == WHAT) {
         name = data.abbreviation;
         if (!name) {
             name = data.title.substring(0,2);
         }
-        name = '<a href="#" rel="twipsy" title="'+data.title+'">'+name+'</a>';
+        name = '<a href="#" rel="twipsy" title="' + escapeHtml(data.title) + '">' + escapeHtml(name) + '</a>';
     }
     return {
         id: id,
@@ -542,6 +547,8 @@ function show_edge_radial_menu(eventInfo, mouseEvent) {
      // jQuery("#radial_menu").radmenu("show");
     radmenu_fadeIn(selectedEdge);
     $("#radial_menu").disableSelection();
+    // The monitoring page has only the first item
+    if (jQuery("#radial_menu").radmenu("items").length < 3) { return; }
     if (selectedEdge.nodeTo.data.dimension == WHERE && selectedEdge.nodeFrom.data.dimension == WHERE) {
         jQuery("#radial_menu").radmenu("items")[0].style.visibility = "visible";
         jQuery("#radial_menu").radmenu("items")[1].style.visibility = "visible";
@@ -626,7 +633,7 @@ function showSimpleGraph(minNodeRelevance, minEdgeRelevance, keepNodes,
 
     var openedEdges = JSON.parse(sessionStorage.getItem("openedEdges"));
     var data = window.arca.relationMap.simpleRelations;
-    var graphData = [window.arca.rootNode];
+    var graphData = [{id: window.arca.rootNode.id, name: window.arca.rootNode.name}];
 
     // Settings
     var colorRelations = forceColorRelations || ($('input:radio[name=groupProposed]:checked').val() == "1");
@@ -828,7 +835,7 @@ function showSimpleGraph(minNodeRelevance, minEdgeRelevance, keepNodes,
         if (!created.hasOwnProperty(first)) {
             firstNodeData = arca.classifications[first];
             if (firstNodeData.relevance < minNodeRelevance && keepNodes.indexOf(first) == -1) { continue; }
-            graphData.push(newNode(firstNodeData));
+            graphData.push(newNode(firstNodeData, firstNodeData.id));
             created[first] = graphData.length - 1;
         }
 

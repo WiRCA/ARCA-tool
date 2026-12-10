@@ -15,6 +15,7 @@ data class MonitoringCauseRow(
     val status: StatusOfCause,
     val likes: Int,
     val correctionCount: Int,
+    val hasLiked: Boolean = false,
 )
 
 data class MonitoringCorrectionRow(
@@ -27,15 +28,20 @@ data class MonitoringCorrectionRow(
     val ownerId: Long,
     val status: StatusOfCorrection,
     val likes: Int,
+    val hasLiked: Boolean = false,
 )
 
 @Repository
 class MonitoringRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
 ) {
-    fun findCauses(caseIds: Collection<Long>, statuses: Collection<Int>?): List<MonitoringCauseRow> {
+    fun findCauses(
+        caseIds: Collection<Long>,
+        statuses: Collection<Int>?,
+        userId: Long? = null,
+    ): List<MonitoringCauseRow> {
         if (caseIds.isEmpty()) return emptyList()
-        val params = caseIds.toMutableList<Any>()
+        val params = mutableListOf<Any>(userId ?: NO_USER).apply { addAll(caseIds) }
         val casePlaceholders = caseIds.joinToString { "?" }
         val statusClause = if (statuses.isNullOrEmpty()) "" else {
             params.addAll(statuses)
@@ -45,6 +51,7 @@ class MonitoringRepository(
             """
                 SELECT c.id, c.name, c.rcaCaseId, r.name AS caseName, r.ownerId, c.statusValue,
                        (SELECT COUNT(*) FROM causelikes l WHERE l.causeId = c.id) AS likes,
+                       (SELECT COUNT(*) FROM causelikes l WHERE l.causeId = c.id AND l.userId = ?) AS ownLikes,
                        (SELECT COUNT(*) FROM correction x WHERE x.causeId = c.id) AS correctionCount
                 FROM cause c
                 JOIN rcacase r ON r.id = c.rcaCaseId
@@ -62,13 +69,18 @@ class MonitoringRepository(
                 StatusOfCause.entries.firstOrNull { it.value == rs.getInt("statusValue") } ?: StatusOfCause.DETECTED,
                 rs.getInt("likes"),
                 rs.getInt("correctionCount"),
+                rs.getInt("ownLikes") > 0,
             )
         }
     }
 
-    fun findCorrections(caseIds: Collection<Long>, statuses: Collection<Int>?): List<MonitoringCorrectionRow> {
+    fun findCorrections(
+        caseIds: Collection<Long>,
+        statuses: Collection<Int>?,
+        userId: Long? = null,
+    ): List<MonitoringCorrectionRow> {
         if (caseIds.isEmpty()) return emptyList()
-        val params = caseIds.toMutableList<Any>()
+        val params = mutableListOf<Any>(userId ?: NO_USER).apply { addAll(caseIds) }
         val casePlaceholders = caseIds.joinToString { "?" }
         val statusClause = if (statuses.isNullOrEmpty()) "" else {
             params.addAll(statuses)
@@ -77,7 +89,8 @@ class MonitoringRepository(
         return jdbcTemplate.query(
             """
                 SELECT x.id, x.causeId, x.name, x.description, c.rcaCaseId, r.name AS caseName, r.ownerId, x.statusValue,
-                       (SELECT COUNT(*) FROM correctionlikes l WHERE l.correctionId = x.id) AS likes
+                       (SELECT COUNT(*) FROM correctionlikes l WHERE l.correctionId = x.id) AS likes,
+                       (SELECT COUNT(*) FROM correctionlikes l WHERE l.correctionId = x.id AND l.userId = ?) AS ownLikes
                 FROM correction x
                 JOIN cause c ON c.id = x.causeId
                 JOIN rcacase r ON r.id = c.rcaCaseId
@@ -96,6 +109,7 @@ class MonitoringRepository(
                 rs.getLong("ownerId"),
                 StatusOfCorrection.entries.firstOrNull { it.value == rs.getInt("statusValue") } ?: StatusOfCorrection.IDEA,
                 rs.getInt("likes"),
+                rs.getInt("ownLikes") > 0,
             )
         }
     }
@@ -124,4 +138,8 @@ class MonitoringRepository(
             correctionId,
             ownerId,
         )
+
+    private companion object {
+        const val NO_USER = -1L
+    }
 }

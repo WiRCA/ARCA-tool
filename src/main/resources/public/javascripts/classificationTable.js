@@ -23,16 +23,19 @@
  * THE SOFTWARE.
  */
 
-google.load("visualization", "1", {packages:["corechart"]});
+// The charts come from an external server; the table itself works without them
+if (window.google) {
+    google.charts.load('current', {packages: ['corechart']});
+}
+
 function drawChart(chartData, divName, title) {
-    var data = google.visualization.arrayToDataTable(chartData);
-    var options = {
-        title: title
-    };
-    var chartElement = document.getElementById(divName);
-    chartElement.className = 'classificationCharts';
-    var chart = new google.visualization.PieChart(chartElement);
-    chart.draw(data, options);
+    if (!window.google) { return; }
+    google.charts.setOnLoadCallback(function () {
+        var chartElement = document.getElementById(divName);
+        chartElement.className = 'classificationCharts';
+        new google.visualization.PieChart(chartElement)
+            .draw(google.visualization.arrayToDataTable(chartData), {title: title});
+    });
 }
 
 
@@ -101,12 +104,12 @@ function generateClassificationTable(targetElement, showAll, showLiked, showCorr
 
                 // Top row
                 else if (r == -1) {
-                    $('<th colspan=' + buttonsChecked + '">' + arca.classificationTable.colNames[c] + '</th>').appendTo(tr);
+                    $('<th colspan="' + buttonsChecked + '">' + escapeHtml(arca.classificationTable.colNames[c]) + '</th>').appendTo(tr);
                 }
 
                 // First column
                 else if (c == -1) {
-                    $('<th>' + arca.classificationTable.rowNames[r] + '</th>').appendTo(tr);
+                    $('<th>' + escapeHtml(arca.classificationTable.rowNames[r]) + '</th>').appendTo(tr);
                     pieSlice = new Array();
                     pieSlice.push(arca.classificationTable.rowNames[r]);
                 }
@@ -124,12 +127,12 @@ function generateClassificationTable(targetElement, showAll, showLiked, showCorr
                         $('<td> - </td>').appendTo(tr);
                     } else {
                         $('<td id="causes' + (r + 1) + '_' + (c + 1) + '" title="' + arca.localization.causes + '">' + percentOfCauses + ' %</td>').appendTo(tr);
-                        if (c == cols - 1) {
+                        if (c == cols - 1 && r < rows - 1) {
                             pieSlice.push(percentOfCauses);
                             percentOfCausesRowDataArray.push(pieSlice.slice());
                             pieSlice.pop();
                         }
-                        if (r == rows - 1) {
+                        if (r == rows - 1 && c < cols - 1) {
                             pieSlice_2 = new Array();
                             pieSlice_2.push(arca.classificationTable.colNames[c]);
                             pieSlice_2.push(percentOfCauses);
@@ -144,12 +147,12 @@ function generateClassificationTable(targetElement, showAll, showLiked, showCorr
                     } else {
                         $('<td title="' + arca.localization.liked + '">' + percentOfProposedCauses +
                           ' %</td>').appendTo(tr);
-                        if (c == cols - 1) {
+                        if (c == cols - 1 && r < rows - 1) {
                             pieSlice.push(percentOfProposedCauses);
                             percentOfProposedCausesRowDataArray.push(pieSlice.slice());
                             pieSlice.pop();
                         }
-                        if (r == rows - 1) {
+                        if (r == rows - 1 && c < cols - 1) {
                             pieSlice_2 = new Array();
                             pieSlice_2.push(arca.classificationTable.colNames[c]);
                             pieSlice_2.push(percentOfProposedCauses);
@@ -164,12 +167,12 @@ function generateClassificationTable(targetElement, showAll, showLiked, showCorr
                     } else {
                         $('<td title="' + arca.localization.corrections + '">' + percentOfCorrectionCauses +
                           ' %</td>').appendTo(tr);
-                        if (c == cols - 1) {
+                        if (c == cols - 1 && r < rows - 1) {
                             pieSlice.push(percentOfCorrectionCauses);
                             percentOfCorrectionCausesRowDataArray.push(pieSlice.slice());
                             pieSlice.pop();
                         }
-                        if (r == rows - 1) {
+                        if (r == rows - 1 && c < cols - 1) {
                             pieSlice_2 = new Array();
                             pieSlice_2.push(arca.classificationTable.colNames[c]);
                             pieSlice_2.push(percentOfCorrectionCauses);
