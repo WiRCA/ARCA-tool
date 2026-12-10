@@ -59,7 +59,6 @@ class SecurityConfiguration {
                     "/invitation/**",
                     "/password/forgot",
                     "/password/reset/**",
-                    "/googleplus",
                     "/about",
                     "/AboutController/index",
                     "/contact",
