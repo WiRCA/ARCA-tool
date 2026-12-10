@@ -46,7 +46,11 @@ npm install
 npm test
 ```
 
-The test registers new users on every run and saves screenshots in `e2e/screenshots`. Set `ARCA_URL` if the application is not at `http://localhost:8080`, and `ARCA_BROWSER_CHANNEL` to use another installed browser such as `msedge`.
+The tests are independent of each other and register new users on every run, so the database does not need to be reset. To run some of them, use for example `npm test -- graph` or `npm test -- -g "renamed"`.
+
+After a failure `npm run report` shows a screenshot and a trace, in which you can step through what the browser did. `npm test -- --ui` runs the tests interactively.
+
+Set `ARCA_URL` if the application is not at `http://localhost:8080`, and `ARCA_BROWSER_CHANNEL` to use another installed browser such as `msedge`.
 
 ## Stop and reset
 

@@ -2,6 +2,9 @@
   "name": "arca-e2e",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node acceptance.mjs" },
-  "devDependencies": { "playwright": "1.65.2" }
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": { "@playwright/test": "1.65.2" }
 }
