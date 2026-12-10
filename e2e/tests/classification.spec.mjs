@@ -41,3 +41,78 @@ test('the table and the diagram summarize the classified causes', async ({ owner
     await page.click('#dimensionButton a');
     await expect(page.locator('#graph-label div.node')).toHaveText(['Late release', 'Testing', 'Deployment']);
 });
+
+test('the owner edits and removes classifications', async ({ owner, guest }) => {
+    const { page } = owner;
+    const casePath = await owner.createCase('Late release');
+    await owner.shareCase(casePath, guest);
+    const mine = await Graph.open(owner, casePath);
+    await Graph.open(guest, casePath);
+    await expect(guest.page.locator('#tagArea')).toBeHidden();
+    await mine.prepareClassification('Testing', 2);
+    await mine.prepareClassification('Deployment', 2);
+    const processAreas = guest.page.locator('#tagAreaLeft > div');
+    await expect(processAreas).toHaveText(['Testing', 'Deployment']);
+
+    await page.click('#tagIcon');
+    await page.click('#editTag');
+    await page.selectOption('#edit-classificationId', { label: 'Testing' });
+    await expect(page.locator('#edit-classificationTitle')).toHaveValue('Testing');
+    await page.fill('#edit-classificationTitle', 'System testing');
+    await page.click('#editClassification-edit');
+    await expect(processAreas).toHaveText(['System testing', 'Deployment']);
+
+    await page.click('#removeTag');
+    await page.selectOption('#remove-classificationId', { label: 'Deployment' });
+    await page.click('#removeClassification-submit');
+    await expect(processAreas).toHaveText(['System testing']);
+});
+
+test('a classification in use cannot be removed', async ({ owner }) => {
+    const { page } = owner;
+    const graph = await Graph.open(owner, await owner.createCase('Late release'));
+    await graph.prepareCause('Late release', 'Slow testing');
+    const testing = await graph.prepareClassification('Testing', 2);
+    await graph.prepareClassified('Slow testing', testing, await graph.prepareClassification('Methods', 1));
+
+    await page.click('#tagIcon');
+    await page.click('#removeTag');
+    await page.selectOption('#remove-classificationId', { label: 'Testing' });
+    await page.click('#removeClassification-submit');
+
+    await expect(page.locator('#removeClassification-modal .error-field')).toContainText('in use');
+});
+
+test('a connection in the diagram opens into cause classes and lists its causes', async ({ owner }) => {
+    const { page } = owner;
+    const casePath = await owner.createCase('Late release');
+    const graph = await Graph.open(owner, casePath);
+    await graph.prepareCause('Late release', 'Slow testing');
+    await graph.prepareCause('Slow testing', 'Manual deployment');
+    const testing = await graph.prepareClassification('Testing', 2);
+    const deployment = await graph.prepareClassification('Deployment', 2);
+    const methods = await graph.prepareClassification('Methods', 1);
+    const tools = await graph.prepareClassification('Tools', 1);
+    await graph.prepareClassified('Slow testing', testing, methods);
+    await graph.prepareClassified('Manual deployment', deployment, tools);
+    // With only two process areas the root would be drawn on top of their connection.
+    await graph.prepareCause('Late release', 'Late planning');
+    await graph.prepareClassified('Late planning', await graph.prepareClassification('Planning', 2), methods);
+    await page.goto(`${casePath}/dimensions`);
+    const causeClasses = page.locator('#graph-label div.whatNodeBox');
+
+    await graph.clickConnection(testing, deployment);
+    await graph.menuItem('showRelatedCauseNames').click();
+    await expect(page.locator('#causeNameList li')).toHaveCount(2);
+    await expect(page.locator('#causeNameList')).toContainText('Manual deployment');
+    await page.click('#btn_secondary');
+    await expect(page.locator('#showCauses-modal')).toBeHidden();
+
+    await graph.clickConnection(testing, deployment);
+    await graph.menuItem('openEdge').click();
+    await expect(causeClasses).toHaveText(['Me', 'To']);
+
+    await graph.clickConnection(`${testing}:${methods}`, `${deployment}:${tools}`);
+    await graph.menuItem('closeEdge').click();
+    await expect(causeClasses).toHaveCount(0);
+});

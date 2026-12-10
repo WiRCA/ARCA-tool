@@ -99,3 +99,23 @@ test('a deleted cause disappears from both', async () => {
     await expect(mine.node('Scope grew')).toHaveCount(0);
     await expect(theirs.node('Scope grew')).toHaveCount(0);
 });
+
+test('a relation can be deleted from its dot', async () => {
+    await mine.prepareCause('Late release', 'Manual tests');
+    await mine.prepareCause('Late release', 'Scope grew');
+    const ids = [await mine.causeId('Manual tests'), await mine.causeId('Scope grew')];
+    await mine.send('addRelation', { causeId: ids[0], toId: ids[1] });
+    const related = graph => graph.page.evaluate(ids => !!fd.graph.getAdjacence(...ids), ids);
+    await expect.poll(() => related(mine)).toBe(true);
+    await expect.poll(() => related(theirs)).toBe(true);
+
+    await mine.clickConnection(...ids);
+    await mine.menuItem('removeRelation').click();
+
+    await expect.poll(() => related(mine)).toBe(false);
+    await expect.poll(() => related(theirs)).toBe(false);
+    await mine.page.reload();
+    await mine.settled();
+    expect(await related(mine)).toBe(false);
+    await expect(mine.node('Scope grew')).toBeVisible();
+});

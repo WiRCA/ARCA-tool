@@ -30,6 +30,29 @@ export class Graph {
         await this.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     }
 
+    /** Clicks the dot in the middle of the connection between two nodes. */
+    async clickConnection(firstId, secondId) {
+        await this.settled();
+        const point = await this.page.evaluate(([firstId, secondId]) => {
+            const edge = fd.graph.getAdjacence(firstId, secondId);
+            const type = fd.fx.edgeTypes[edge.getData('type')];
+            const from = edge.nodeFrom.pos.getc(true), to = edge.nodeTo.pos.getc(true);
+            const hits = [];
+            for (let t = 0; t <= 1; t += 0.01) {
+                const position = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+                if (type.contains.call(fd.fx, edge, position)) hits.push(position);
+            }
+            const { x, y } = hits[Math.floor(hits.length / 2)];
+            const { canvas } = fd, size = canvas.getSize(), corner = canvas.getPos(true);
+            return {
+                x: corner.x + size.width / 2 + canvas.translateOffsetX + x * canvas.scaleOffsetX - window.scrollX,
+                y: corner.y + size.height / 2 + canvas.translateOffsetY + y * canvas.scaleOffsetY - window.scrollY,
+            };
+        }, [firstId, secondId]);
+        await this.page.mouse.move(point.x, point.y);
+        await this.page.mouse.click(point.x, point.y);
+    }
+
     menuItem(action) {
         return this.page.locator(`#radmenu-event-${action}:visible`);
     }
