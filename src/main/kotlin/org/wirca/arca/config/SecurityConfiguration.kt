@@ -66,6 +66,7 @@ class SecurityConfiguration {
                     "/stylesheets/**",
                     "/javascripts/**",
                     "/images/**",
+                    "/documents/**",
                     "/public/**",
                     "/actuator/health",
                 ).permitAll()

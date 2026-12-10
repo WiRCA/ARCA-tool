@@ -25,6 +25,6 @@
 
 <html th:replace="~{ main :: common_content(#{helpPage.title}, _, _, #{helpPage.title}, '', ~{::.content-body}) }">
 <div class="content-body">
-    <p>[[#{helpPage.content}]] <a href="https://docs.google.com/file/d/0B5ktevlyNZrkMzVBb21uSXdtUEE/edit?usp=sharing" th:text="#{helpPage.manual}"></a></p>
+    <p>[[#{helpPage.content}]] <a th:href="@{/documents/arca-user-manual.pdf}" th:text="#{helpPage.manual}"></a></p>
 </div>
 </html>
