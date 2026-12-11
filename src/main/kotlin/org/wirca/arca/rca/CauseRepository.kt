@@ -3,6 +3,7 @@ package org.wirca.arca.rca
 import com.fasterxml.jackson.annotation.JsonProperty
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.query
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
@@ -170,7 +171,7 @@ class CauseRepository(
                 JOIN rcacase r ON r.id = c.rcaCaseId
                 WHERE c.id = ?
             """.trimIndent(),
-            arrayOf(causeId),
+            *arrayOf(causeId),
         ) { rs, _ ->
             CauseAccess(
                 caseId = rs.getLong("rcaCaseId"),
@@ -274,7 +275,7 @@ class CauseRepository(
                     EXISTS(SELECT 1 FROM causelikes WHERE causeId = ? AND userId = ?) AS hasLiked
                 FROM cause WHERE id = ?
             """.trimIndent(),
-            arrayOf(causeId, causeId, userId, causeId),
+            *arrayOf(causeId, causeId, userId, causeId),
         ) { rs, _ ->
             CauseLikeState(
                 count = rs.getInt("likeCount"),

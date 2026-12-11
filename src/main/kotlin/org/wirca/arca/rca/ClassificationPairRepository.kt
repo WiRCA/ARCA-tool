@@ -27,6 +27,7 @@ package org.wirca.arca.rca
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.query
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
@@ -86,7 +87,7 @@ class ClassificationPairRepository(
                 FROM classificationpair
                 WHERE parent_id = ? AND child_id = ?
             """.trimIndent(),
-            arrayOf(parentId, childId),
+            *arrayOf(parentId, childId),
         ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()
 
         if (existing != null) {
@@ -137,7 +138,7 @@ class ClassificationPairRepository(
                 WHERE cp.cause_id = ?
                 ORDER BY p.id
             """.trimIndent(),
-            arrayOf(causeId),
+            *arrayOf(causeId),
         ) { rs: ResultSet, _: Int -> mapRow(rs) }
 
     private fun mapRow(rs: ResultSet): ClassificationPair {

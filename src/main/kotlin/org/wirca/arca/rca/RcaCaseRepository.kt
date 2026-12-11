@@ -27,6 +27,7 @@ package org.wirca.arca.rca
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.query
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
@@ -236,7 +237,7 @@ open class RcaCaseRepository(
                 WHERE rcaCaseId = ?
                 ORDER BY id ASC
             """.trimIndent(),
-            arrayOf(caseId),
+            *arrayOf(caseId),
         ) { rs: ResultSet, _: Int ->
             Cause(
                 id = rs.getLong("id"),
@@ -264,7 +265,7 @@ open class RcaCaseRepository(
                    OR causeTo IN (SELECT id FROM cause WHERE rcaCaseId = ?)
                 ORDER BY id ASC
             """.trimIndent(),
-            arrayOf(caseId, caseId),
+            *arrayOf(caseId, caseId),
         ) { rs: ResultSet, _: Int ->
             val from = causesById[rs.getLong("causeFrom")]
             val to = causesById[rs.getLong("causeTo")]
@@ -284,7 +285,7 @@ open class RcaCaseRepository(
                 WHERE causeId IN (SELECT id FROM cause WHERE rcaCaseId = ?)
                 ORDER BY causeId ASC, id ASC
             """.trimIndent(),
-            arrayOf(caseId),
+            *arrayOf(caseId),
         ) { rs: ResultSet, _: Int ->
             causesById[rs.getLong("causeId")]?.likes?.add(rs.getLong("userId"))
             Unit
@@ -297,7 +298,7 @@ open class RcaCaseRepository(
                 WHERE causeId IN (SELECT id FROM cause WHERE rcaCaseId = ?)
                 ORDER BY id ASC
             """.trimIndent(),
-            arrayOf(caseId),
+            *arrayOf(caseId),
         ) { rs: ResultSet, _: Int ->
             val cause = causesById[rs.getLong("causeId")]
                 ?: throw IllegalStateException("Correction references missing cause ${rs.getLong("causeId")}")
@@ -324,7 +325,7 @@ open class RcaCaseRepository(
                 WHERE c.rcaCaseId = ?
                 ORDER BY ccp.cause_id ASC, cp.id ASC
             """.trimIndent(),
-            arrayOf(caseId),
+            *arrayOf(caseId),
         ) { rs: ResultSet, _: Int ->
             val parent = classifications[rs.getLong("parent_id")]
             val child = classifications[rs.getLong("child_id")]
@@ -353,7 +354,7 @@ open class RcaCaseRepository(
                 WHERE c.rcaCaseId = ?
                 ORDER BY m.id ASC
             """.trimIndent(),
-            arrayOf(caseId),
+            *arrayOf(caseId),
         ) { rs: ResultSet, _: Int ->
             correctionsById[rs.getLong("correctionId")]?.let { correction ->
                 correction.comments.add(
@@ -379,7 +380,7 @@ open class RcaCaseRepository(
                 WHERE c.rcaCaseId = ?
                 ORDER BY l.id ASC
             """.trimIndent(),
-            arrayOf(caseId),
+            *arrayOf(caseId),
         ) { rs: ResultSet, _: Int ->
             correctionsById[rs.getLong("correctionId")]?.likes?.add(rs.getLong("userId"))
             Unit

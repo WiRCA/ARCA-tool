@@ -3,6 +3,7 @@ package org.wirca.arca.rca
 import com.fasterxml.jackson.annotation.JsonProperty
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.query
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 
@@ -66,7 +67,7 @@ class CorrectionRepository(
                 WHERE x.causeId = ?
                 ORDER BY x.id
             """.trimIndent(),
-            arrayOf(userId, causeId),
+            *arrayOf(userId, causeId),
         ) { rs, _ ->
             CorrectionSummary(
                 id = rs.getLong("id"),
@@ -86,7 +87,7 @@ class CorrectionRepository(
                 JOIN rcacase r ON r.id = c.rcaCaseId
                 WHERE x.id = ?
             """.trimIndent(),
-            arrayOf(correctionId),
+            *arrayOf(correctionId),
         ) { rs, _ ->
             CorrectionAccess(
                 caseId = rs.getLong("rcaCaseId"),
@@ -136,7 +137,7 @@ class CorrectionRepository(
                     EXISTS(SELECT 1 FROM correctionlikes WHERE correctionId = ? AND userId = ?) AS hasLiked
                 FROM correction WHERE id = ?
             """.trimIndent(),
-            arrayOf(correctionId, correctionId, userId, correctionId),
+            *arrayOf(correctionId, correctionId, userId, correctionId),
         ) { rs, _ ->
             CorrectionLikeState(
                 count = rs.getInt("likeCount"),

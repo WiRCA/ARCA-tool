@@ -2,6 +2,7 @@ package org.wirca.arca.controller
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.query
 import org.springframework.stereotype.Repository
 import org.wirca.arca.rca.StatusOfCause
 import org.wirca.arca.rca.StatusOfCorrection
@@ -58,7 +59,7 @@ class MonitoringRepository(
                 WHERE c.rcaCaseId IN ($casePlaceholders)$statusClause
                 ORDER BY c.id ASC
             """.trimIndent(),
-            params.toTypedArray(),
+            *params.toTypedArray(),
         ) { rs, _ ->
             MonitoringCauseRow(
                 rs.getLong("id"),
@@ -97,7 +98,7 @@ class MonitoringRepository(
                 WHERE c.rcaCaseId IN ($casePlaceholders)$statusClause
                 ORDER BY x.id ASC
             """.trimIndent(),
-            params.toTypedArray(),
+            *params.toTypedArray(),
         ) { rs, _ ->
             MonitoringCorrectionRow(
                 rs.getLong("id"),

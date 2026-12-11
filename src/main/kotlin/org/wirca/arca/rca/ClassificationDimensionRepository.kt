@@ -27,6 +27,7 @@ package org.wirca.arca.rca
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.query
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 
@@ -46,7 +47,7 @@ class ClassificationDimensionRepository(
     fun valueOf(classificationDimensionId: Int): ClassificationDimension? =
         jdbcTemplate.query(
             "SELECT id, dimensionId, name FROM dimension WHERE dimensionId = ?",
-            arrayOf(classificationDimensionId),
+            *arrayOf(classificationDimensionId),
         ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()
 
     private fun mapRow(rs: ResultSet): ClassificationDimension {

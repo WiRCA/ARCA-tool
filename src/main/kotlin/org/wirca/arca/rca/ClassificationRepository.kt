@@ -27,6 +27,7 @@ package org.wirca.arca.rca
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.query
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
@@ -119,7 +120,7 @@ class ClassificationRepository(
                 FROM classification
                 WHERE id = ?
             """.trimIndent(),
-            arrayOf(id),
+            *arrayOf(id),
         ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()
 
     private fun mapRow(rs: ResultSet): Classification =
