@@ -23,7 +23,7 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.config
+package org.wirca.arca.user
 
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse

@@ -21,7 +21,6 @@ import org.springframework.ui.ExtendedModelMap
 import org.springframework.ui.Model
 import org.springframework.web.server.ResponseStatusException
 import jakarta.servlet.http.HttpServletRequest
-import org.wirca.arca.config.PrivateCaseLoginSuccessHandler
 import org.wirca.arca.rca.Cause
 import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.rca.Classification
@@ -35,6 +34,7 @@ import org.wirca.arca.rca.RcaCaseGraphBootstrapData
 import org.wirca.arca.rca.RcaCaseGraphBootstrapService
 import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.rca.RcaCaseType
+import org.wirca.arca.user.PrivateCaseLoginSuccessHandler
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import java.util.Optional

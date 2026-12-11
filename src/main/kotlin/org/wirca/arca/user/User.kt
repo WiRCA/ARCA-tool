@@ -12,7 +12,6 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
 import java.util.SortedSet
 import java.util.TreeSet
-import org.wirca.arca.config.LegacyAwarePasswordEncoder
 
 @Entity
 @Table(name = "\"user\"")

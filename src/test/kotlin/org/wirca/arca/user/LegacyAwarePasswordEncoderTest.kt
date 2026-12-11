@@ -1,4 +1,4 @@
-package org.wirca.arca.config
+package org.wirca.arca.user
 
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue

@@ -23,7 +23,7 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.config
+package org.wirca.arca.user
 
 import java.security.MessageDigest
 import org.springframework.security.crypto.password.PasswordEncoder

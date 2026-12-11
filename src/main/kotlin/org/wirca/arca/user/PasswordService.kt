@@ -37,7 +37,6 @@ import org.springframework.core.task.TaskExecutor
 import org.springframework.stereotype.Service
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
-import org.wirca.arca.config.LegacyAwarePasswordEncoder
 
 /** Changes passwords, either with the current password or with a link that is mailed to the user. */
 @Service
