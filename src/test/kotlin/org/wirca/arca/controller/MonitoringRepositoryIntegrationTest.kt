@@ -4,67 +4,23 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.datasource.DriverManagerDataSource
+import org.wirca.arca.rca.MainDatabase
 import org.wirca.arca.rca.StatusOfCause
 import org.wirca.arca.rca.StatusOfCorrection
 
 class MonitoringRepositoryIntegrationTest {
-    private lateinit var jdbcTemplate: JdbcTemplate
-    private lateinit var repository: MonitoringRepository
+    private val db = MainDatabase()
+    private val repository = MonitoringRepository(db.jdbc)
 
     @BeforeEach
     fun setUp() {
-        val dataSource = DriverManagerDataSource().apply {
-            setDriverClassName("org.h2.Driver")
-            url = "jdbc:h2:mem:monitoring-${System.nanoTime()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false"
-            username = "sa"
-            password = ""
-        }
-        jdbcTemplate = JdbcTemplate(dataSource)
-        jdbcTemplate.execute(
-            """
-                CREATE TABLE rcacase (
-                    id BIGINT PRIMARY KEY,
-                    name VARCHAR(255) NOT NULL,
-                    ownerId BIGINT NOT NULL,
-                    isCasePublic BOOLEAN NOT NULL
-                )
-            """.trimIndent(),
-        )
-        jdbcTemplate.execute(
-            """
-                CREATE TABLE cause (
-                    id BIGINT PRIMARY KEY,
-                    name VARCHAR(255) NOT NULL,
-                    rcaCaseId BIGINT NOT NULL,
-                    statusValue SMALLINT NOT NULL
-                )
-            """.trimIndent(),
-        )
-        jdbcTemplate.execute(
-            """
-                CREATE TABLE correction (
-                    id BIGINT PRIMARY KEY,
-                    causeId BIGINT NOT NULL,
-                    name VARCHAR(255) NOT NULL,
-                    description TEXT NOT NULL,
-                    statusValue SMALLINT NOT NULL
-                )
-            """.trimIndent(),
-        )
-        jdbcTemplate.execute("CREATE TABLE causelikes (id BIGINT PRIMARY KEY, causeId BIGINT NOT NULL, userId BIGINT NOT NULL)")
-        jdbcTemplate.execute("CREATE TABLE correctionlikes (id BIGINT PRIMARY KEY, correctionId BIGINT NOT NULL, userId BIGINT NOT NULL)")
-
-        jdbcTemplate.update("INSERT INTO rcacase (id, name, ownerId, isCasePublic) VALUES (1, 'Public case', 10, TRUE)")
-        jdbcTemplate.update("INSERT INTO rcacase (id, name, ownerId, isCasePublic) VALUES (2, 'Private case', 20, FALSE)")
-        jdbcTemplate.update("INSERT INTO cause (id, name, rcaCaseId, statusValue) VALUES (11, 'Public cause', 1, 1)")
-        jdbcTemplate.update("INSERT INTO cause (id, name, rcaCaseId, statusValue) VALUES (12, 'Private cause', 2, 4)")
-        jdbcTemplate.update("INSERT INTO correction (id, causeId, name, description, statusValue) VALUES (21, 11, 'Public fix', 'Fix description', 1)")
-        jdbcTemplate.update("INSERT INTO causelikes (id, causeId, userId) VALUES (31, 11, 99)")
-        jdbcTemplate.update("INSERT INTO causelikes (id, causeId, userId) VALUES (32, 11, 100)")
-        jdbcTemplate.update("INSERT INTO correctionlikes (id, correctionId, userId) VALUES (41, 21, 99)")
-        repository = MonitoringRepository(jdbcTemplate)
+        db.case(1L, ownerId = 10L, isPublic = true, name = "Public case")
+        db.case(2L, ownerId = 20L, isPublic = false, name = "Private case")
+        db.cause(11L, 1L, "Public cause", status = StatusOfCause.DETECTED.value)
+        db.cause(12L, 2L, "Private cause", status = StatusOfCause.FIXED.value)
+        db.correction(21L, 11L, "Public fix", "Fix description")
+        db.jdbc.update("INSERT INTO causelikes (causeId, userId) VALUES (11, 99), (11, 100)")
+        db.jdbc.update("INSERT INTO correctionlikes (correctionId, userId) VALUES (21, 99)")
     }
 
     @Test
@@ -84,12 +40,12 @@ class MonitoringRepositoryIntegrationTest {
     fun `status updates require the case owner`() {
         assertEquals(0, repository.updateCauseStatus(11L, StatusOfCause.FIXED, 999L))
         assertEquals(1, repository.updateCauseStatus(11L, StatusOfCause.FIXED, 10L))
-        assertEquals(StatusOfCause.FIXED.value, jdbcTemplate.queryForObject("SELECT statusValue FROM cause WHERE id = 11", Int::class.java))
+        assertEquals(StatusOfCause.FIXED.value, db.value("SELECT statusValue FROM cause WHERE id = 11", Int::class.java))
 
         assertEquals(0, repository.updateCorrectionStatus(21L, StatusOfCorrection.IMPLEMENTED, 999L))
         assertEquals(1, repository.updateCorrectionStatus(21L, StatusOfCorrection.IMPLEMENTED, 10L))
         assertTrue(
-            jdbcTemplate.queryForObject("SELECT statusValue FROM correction WHERE id = 21", Int::class.java) ==
+            db.value("SELECT statusValue FROM correction WHERE id = 21", Int::class.java) ==
                 StatusOfCorrection.IMPLEMENTED.value,
         )
     }

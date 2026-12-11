@@ -4,66 +4,53 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Test
-import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.datasource.DriverManagerDataSource
-import java.time.LocalDateTime
-import java.util.UUID
 
 class ClassificationGraphTest {
 
     @Test
     fun `cause classification set uses the legacy join table and preserves pair membership`() {
-        val jdbcTemplate = testJdbcTemplate()
-        val classificationRepository = ClassificationRepository(jdbcTemplate)
-        val pairRepository = ClassificationPairRepository(jdbcTemplate, classificationRepository)
-        insertClassification(jdbcTemplate, 1L, "What parent", 1)
-        insertClassification(jdbcTemplate, 2L, "What child", 1)
-        insertClassification(jdbcTemplate, 3L, "Where child", 2)
-        insertPair(jdbcTemplate, 10L, 1L, 2L)
-        insertPair(jdbcTemplate, 11L, 1L, 3L)
+        val db = MainDatabase()
+        val pairRepository = ClassificationPairRepository(db.jdbc, ClassificationRepository(db.jdbc))
+        db.case(1L)
+        db.classification(1001L, 1L, "What parent", 1)
+        db.classification(1002L, 1L, "What child", 1)
+        db.classification(1003L, 1L, "Where child", 2)
+        db.pair(1010L, 1001L, 1002L)
+        db.pair(1011L, 1001L, 1003L)
 
-        val first = pairRepository.createFromIds(1L, 2L)
-        val second = pairRepository.createFromIds(1L, 3L)
-        val cause = Cause(id = 20L, name = "Cause")
+        val first = pairRepository.createFromIds(1001L, 1002L)
+        val second = pairRepository.createFromIds(1001L, 1003L)
+        val cause = Cause(id = db.cause(1020L, 1L), name = "Cause")
         cause.replaceClassifications(linkedSetOf(first, second))
 
         assertEquals(linkedSetOf(first, second), cause.classifications)
 
-        jdbcTemplate.update(
-            "INSERT INTO cause_classificationpair (cause_id, classifications_id) VALUES (?, ?)",
-            cause.id,
-            first.id,
-        )
-        jdbcTemplate.update(
-            "INSERT INTO cause_classificationpair (cause_id, classifications_id) VALUES (?, ?)",
-            cause.id,
-            second.id,
-        )
+        db.classify(cause.id!!, first.id!!)
+        db.classify(cause.id!!, second.id!!)
 
-        assertEquals(listOf(10L, 11L), pairRepository.findByCauseId(cause.id!!).map { it.id })
+        assertEquals(listOf(1010L, 1011L), pairRepository.findByCauseId(cause.id!!).map { it.id })
     }
 
     @Test
     fun `replace cause classifications validates case ownership before replacing membership`() {
-        val jdbcTemplate = testJdbcTemplate()
-        val classificationRepository = ClassificationRepository(jdbcTemplate)
-        val pairRepository = ClassificationPairRepository(jdbcTemplate, classificationRepository)
-        insertClassification(jdbcTemplate, 1L, "Parent", 1)
-        insertClassification(jdbcTemplate, 2L, "Child", 1)
-        insertClassification(jdbcTemplate, 3L, "Other case", 2)
-        jdbcTemplate.update("UPDATE classification SET rcaCaseId = 2 WHERE id = 3")
-        jdbcTemplate.update("INSERT INTO cause (id, rcaCaseId) VALUES (20, 1)")
-        insertPair(jdbcTemplate, 10L, 1L, 2L)
-        jdbcTemplate.update("INSERT INTO cause_classificationpair (cause_id, classifications_id) VALUES (20, 10)")
+        val db = MainDatabase()
+        val pairRepository = ClassificationPairRepository(db.jdbc, ClassificationRepository(db.jdbc))
+        db.case(1L)
+        db.case(2L)
+        db.classification(1001L, 1L, "Parent", 1)
+        db.classification(1002L, 1L, "Child", 1)
+        db.classification(1003L, 2L, "Other case", 2)
+        val cause = db.cause(1020L, 1L)
+        db.classify(cause, db.pair(1010L, 1001L, 1002L))
 
-        assertTrue(pairRepository.replaceForCause(20L, listOf(1L to 2L, 1L to 2L)))
-        assertEquals(listOf(10L), pairRepository.findByCauseId(20L).map { it.id })
+        assertTrue(pairRepository.replaceForCause(cause, listOf(1001L to 1002L, 1001L to 1002L)))
+        assertEquals(listOf(1010L), pairRepository.findByCauseId(cause).map { it.id })
         assertThrows<IllegalArgumentException> {
-            pairRepository.replaceForCause(20L, listOf(1L to 3L))
+            pairRepository.replaceForCause(cause, listOf(1001L to 1003L))
         }
-        assertEquals(listOf(10L), pairRepository.findByCauseId(20L).map { it.id })
-        assertTrue(pairRepository.replaceForCause(20L, emptyList()))
-        assertEquals(emptyList<Long>(), pairRepository.findByCauseId(20L).map { it.id })
+        assertEquals(listOf(1010L), pairRepository.findByCauseId(cause).map { it.id })
+        assertTrue(pairRepository.replaceForCause(cause, emptyList()))
+        assertEquals(emptyList<Long>(), pairRepository.findByCauseId(cause).map { it.id })
         assertEquals(false, pairRepository.replaceForCause(999L, emptyList()))
     }
 
@@ -128,75 +115,5 @@ class ClassificationGraphTest {
         cause.replaceClassifications(linkedSetOf(first, second))
 
         assertEquals(listOf(5L, 10L), cause.orderedClassifications().map { it.id })
-    }
-
-    private fun insertClassification(jdbcTemplate: JdbcTemplate, id: Long, name: String, dimension: Int) {
-        jdbcTemplate.update(
-            """
-                INSERT INTO classification
-                    (id, name, explanation, abbreviation, rcaCaseId, creatorId,
-                     updated, classificationDimension)
-                VALUES (?, ?, '', ?, 1, 1, ?, ?)
-            """.trimIndent(),
-            id,
-            name,
-            name.take(2).uppercase(),
-            java.sql.Timestamp.valueOf(LocalDateTime.of(2026, 9, 19, 17, 30)),
-            dimension,
-        )
-    }
-
-    private fun insertPair(jdbcTemplate: JdbcTemplate, id: Long, parentId: Long, childId: Long) {
-        jdbcTemplate.update(
-            "INSERT INTO classificationpair (id, parent_id, child_id) VALUES (?, ?, ?)",
-            id,
-            parentId,
-            childId,
-        )
-    }
-
-    private fun testJdbcTemplate(): JdbcTemplate {
-        val dataSource = DriverManagerDataSource().apply {
-            setDriverClassName("org.h2.Driver")
-            url = "jdbc:h2:mem:classification-graph-${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false"
-            username = "sa"
-            password = ""
-        }
-        val jdbcTemplate = JdbcTemplate(dataSource)
-        jdbcTemplate.execute(
-            """
-                CREATE TABLE classification (
-                    id BIGINT PRIMARY KEY,
-                    name VARCHAR(255),
-                    explanation VARCHAR(255),
-                    abbreviation VARCHAR(255),
-                    rcaCaseId BIGINT,
-                    creatorId BIGINT,
-                    updated TIMESTAMP NOT NULL,
-                    classificationDimension INT NOT NULL,
-                    cause_id BIGINT
-                )
-            """.trimIndent(),
-        )
-        jdbcTemplate.execute(
-            """
-                CREATE TABLE classificationpair (
-                    id BIGINT PRIMARY KEY,
-                    parent_id BIGINT,
-                    child_id BIGINT
-                )
-            """.trimIndent(),
-        )
-        jdbcTemplate.execute(
-            """
-                CREATE TABLE cause_classificationpair (
-                    cause_id BIGINT NOT NULL,
-                    classifications_id BIGINT NOT NULL,
-                    PRIMARY KEY (cause_id, classifications_id)
-                )
-            """.trimIndent(),
-        )
-        jdbcTemplate.execute("CREATE TABLE cause (id BIGINT PRIMARY KEY, rcaCaseId BIGINT NOT NULL)")
-        return jdbcTemplate
     }
 }
