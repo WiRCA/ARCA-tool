@@ -1,4 +1,4 @@
-package org.wirca.arca.rca
+package org.wirca.arca.cause
 
 import jakarta.persistence.CascadeType
 import jakarta.persistence.CollectionTable

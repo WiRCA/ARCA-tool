@@ -6,6 +6,8 @@ import jakarta.persistence.Lob
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.wirca.arca.cause.Comment
+import org.wirca.arca.cause.Correction
 
 class RcaCaseEnumConverterTest {
 

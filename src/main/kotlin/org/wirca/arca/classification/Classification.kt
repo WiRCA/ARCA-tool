@@ -36,7 +36,7 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.PrePersist
 import jakarta.persistence.PreUpdate
 import jakarta.persistence.Table
-import org.wirca.arca.rca.Cause
+import org.wirca.arca.cause.Cause
 import org.wirca.arca.rca.RcaCase
 import java.time.LocalDateTime
 

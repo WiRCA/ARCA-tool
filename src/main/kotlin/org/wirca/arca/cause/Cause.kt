@@ -23,7 +23,7 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.cause
 
 import jakarta.persistence.CascadeType
 import jakarta.persistence.CollectionTable
@@ -43,6 +43,7 @@ import jakarta.persistence.PrePersist
 import jakarta.persistence.PreUpdate
 import jakarta.persistence.Table
 import org.wirca.arca.classification.ClassificationPair
+import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.user.User
 import java.time.LocalDateTime
 

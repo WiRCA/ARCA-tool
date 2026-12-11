@@ -7,6 +7,8 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.jdbc.core.JdbcTemplate
+import org.wirca.arca.cause.Cause
+import org.wirca.arca.cause.CauseRepository
 import org.wirca.arca.classification.ClassificationRepository
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository

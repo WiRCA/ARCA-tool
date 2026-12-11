@@ -4,8 +4,8 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.query
 import org.springframework.stereotype.Repository
-import org.wirca.arca.rca.StatusOfCause
-import org.wirca.arca.rca.StatusOfCorrection
+import org.wirca.arca.cause.StatusOfCause
+import org.wirca.arca.cause.StatusOfCorrection
 
 data class MonitoringCauseRow(
     val id: Long,

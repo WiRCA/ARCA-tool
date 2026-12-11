@@ -9,6 +9,11 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockingDetails
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import org.wirca.arca.cause.Cause
+import org.wirca.arca.cause.CauseEventNode
+import org.wirca.arca.cause.CauseRepository
+import org.wirca.arca.cause.CorrectionRepository
+import org.wirca.arca.cause.RelationRepository
 import org.wirca.arca.classification.ClassificationDimensionId
 import org.wirca.arca.classification.ClassificationRepository
 import org.wirca.arca.user.User

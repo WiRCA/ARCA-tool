@@ -31,7 +31,7 @@ import org.springframework.jdbc.core.query
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
-import org.wirca.arca.rca.Cause
+import org.wirca.arca.cause.Cause
 import org.wirca.arca.rca.RcaCase
 import java.sql.ResultSet
 

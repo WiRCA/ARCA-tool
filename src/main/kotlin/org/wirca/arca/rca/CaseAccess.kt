@@ -26,6 +26,7 @@
 package org.wirca.arca.rca
 
 import org.springframework.security.core.context.SecurityContextHolder
+import org.wirca.arca.cause.CauseAccess
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 

@@ -1,4 +1,4 @@
-package org.wirca.arca.rca
+package org.wirca.arca.cause
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import org.springframework.beans.factory.annotation.Qualifier

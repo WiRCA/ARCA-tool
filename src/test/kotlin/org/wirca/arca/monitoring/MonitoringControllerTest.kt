@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.springframework.context.support.StaticMessageSource
-import org.wirca.arca.rca.RcaCase
 import org.mockito.Mockito.`when`
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
@@ -18,8 +17,9 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.ui.ExtendedModelMap
-import org.wirca.arca.rca.StatusOfCause
-import org.wirca.arca.rca.StatusOfCorrection
+import org.wirca.arca.cause.StatusOfCause
+import org.wirca.arca.cause.StatusOfCorrection
+import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository

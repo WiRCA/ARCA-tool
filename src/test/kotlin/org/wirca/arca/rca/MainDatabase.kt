@@ -1,5 +1,6 @@
 package org.wirca.arca.rca
 
+import org.wirca.arca.cause.StatusOfCause
 import java.util.UUID
 import org.flywaydb.core.Flyway
 import org.springframework.jdbc.core.JdbcTemplate

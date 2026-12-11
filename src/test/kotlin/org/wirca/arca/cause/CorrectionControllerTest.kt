@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.cause
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import org.junit.jupiter.api.AfterEach
@@ -12,12 +12,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.ui.ExtendedModelMap
 import org.springframework.web.server.ResponseStatusException
-import org.wirca.arca.rca.CauseAccess
-import org.wirca.arca.rca.CauseRepository
-import org.wirca.arca.rca.CorrectionAccess
-import org.wirca.arca.rca.CorrectionLikeState
-import org.wirca.arca.rca.CorrectionRepository
-import org.wirca.arca.rca.CorrectionSummary
+import org.wirca.arca.controller.CaseEventStream
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import java.util.Optional

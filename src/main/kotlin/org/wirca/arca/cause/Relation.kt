@@ -1,4 +1,4 @@
-package org.wirca.arca.rca
+package org.wirca.arca.cause
 
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue

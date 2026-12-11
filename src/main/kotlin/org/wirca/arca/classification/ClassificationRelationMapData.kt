@@ -25,7 +25,7 @@
 
 package org.wirca.arca.classification
 
-import org.wirca.arca.rca.Cause
+import org.wirca.arca.cause.Cause
 import org.wirca.arca.rca.RcaCase
 
 /**

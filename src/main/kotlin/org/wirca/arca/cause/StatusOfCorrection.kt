@@ -1,4 +1,4 @@
-package org.wirca.arca.rca
+package org.wirca.arca.cause
 
 enum class StatusOfCorrection(val value: Int) {
     IDEA(1),

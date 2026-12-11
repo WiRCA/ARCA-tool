@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.wirca.arca.cause.Cause
+import org.wirca.arca.cause.Correction
+import org.wirca.arca.cause.Relation
 import org.wirca.arca.classification.Classification
 import org.wirca.arca.classification.ClassificationPair
 import tools.jackson.databind.ObjectMapper

@@ -1,7 +1,9 @@
-package org.wirca.arca.rca
+package org.wirca.arca.cause
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.wirca.arca.rca.MainDatabase
+import org.wirca.arca.rca.RcaCaseRepository
 
 class CorrectionCommentHydrationTest {
 

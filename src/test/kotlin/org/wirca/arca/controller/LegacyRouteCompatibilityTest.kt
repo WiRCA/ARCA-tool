@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
+import org.wirca.arca.cause.CauseController
+import org.wirca.arca.cause.CorrectionController
 import org.wirca.arca.monitoring.MonitoringController
 import org.wirca.arca.user.UserController
 import org.wirca.arca.web.AboutController

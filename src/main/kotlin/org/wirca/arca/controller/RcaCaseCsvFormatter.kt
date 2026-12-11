@@ -2,7 +2,7 @@ package org.wirca.arca.controller
 
 import org.springframework.context.MessageSource
 import org.springframework.context.i18n.LocaleContextHolder
-import org.wirca.arca.rca.Cause
+import org.wirca.arca.cause.Cause
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.web.csv
 

@@ -39,6 +39,7 @@ import jakarta.persistence.OrderBy
 import jakarta.persistence.PrePersist
 import jakarta.persistence.PreUpdate
 import jakarta.persistence.Table
+import org.wirca.arca.cause.Cause
 import java.time.LocalDateTime
 import java.util.UUID
 

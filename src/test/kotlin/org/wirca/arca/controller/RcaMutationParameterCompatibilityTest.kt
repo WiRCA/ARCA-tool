@@ -11,12 +11,14 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.wirca.arca.cause.CauseAccess
+import org.wirca.arca.cause.CauseRepository
+import org.wirca.arca.cause.CorrectionController
+import org.wirca.arca.cause.CorrectionRepository
+import org.wirca.arca.cause.RelationController
+import org.wirca.arca.cause.RelationRepository
 import org.wirca.arca.classification.CauseClassificationController
 import org.wirca.arca.classification.ClassificationPairRepository
-import org.wirca.arca.rca.CauseAccess
-import org.wirca.arca.rca.CauseRepository
-import org.wirca.arca.rca.CorrectionRepository
-import org.wirca.arca.rca.RelationRepository
 import org.wirca.arca.user.UserRepository
 
 class RcaMutationParameterCompatibilityTest {

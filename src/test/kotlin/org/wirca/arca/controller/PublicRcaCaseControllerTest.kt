@@ -21,10 +21,10 @@ import org.springframework.ui.ExtendedModelMap
 import org.springframework.ui.Model
 import org.springframework.web.server.ResponseStatusException
 import jakarta.servlet.http.HttpServletRequest
+import org.wirca.arca.cause.Cause
+import org.wirca.arca.cause.CauseRepository
 import org.wirca.arca.classification.Classification
 import org.wirca.arca.classification.ClassificationRepository
-import org.wirca.arca.rca.Cause
-import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.rca.CompanySize
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseController

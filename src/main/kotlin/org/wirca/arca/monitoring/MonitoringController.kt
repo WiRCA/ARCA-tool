@@ -14,12 +14,12 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
+import org.wirca.arca.cause.StatusOfCause
+import org.wirca.arca.cause.StatusOfCorrection
 import org.wirca.arca.classification.ClassificationRelationMapData
 import org.wirca.arca.classification.ClassificationTableData
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseRepository
-import org.wirca.arca.rca.StatusOfCause
-import org.wirca.arca.rca.StatusOfCorrection
 import org.wirca.arca.rca.canView
 import org.wirca.arca.rca.currentUser
 import org.wirca.arca.user.UserRepository

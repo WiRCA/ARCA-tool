@@ -30,6 +30,10 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.query
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
+import org.wirca.arca.cause.Cause
+import org.wirca.arca.cause.Comment
+import org.wirca.arca.cause.Correction
+import org.wirca.arca.cause.Relation
 import org.wirca.arca.classification.Classification
 import org.wirca.arca.classification.ClassificationPair
 import java.sql.ResultSet
