@@ -11,11 +11,12 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CauseRepository
-import org.wirca.arca.rca.canEditGraph
 import org.wirca.arca.rca.CorrectionLikeState
 import org.wirca.arca.rca.CorrectionRepository
+import org.wirca.arca.rca.canEditGraph
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
+import org.wirca.arca.web.resolveParameterAlias
 
 @Controller
 class CorrectionController(

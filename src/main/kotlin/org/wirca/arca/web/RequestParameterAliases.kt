@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.web
 
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException

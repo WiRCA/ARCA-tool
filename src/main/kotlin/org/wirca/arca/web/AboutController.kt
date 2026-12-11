@@ -1,15 +1,15 @@
-package org.wirca.arca.controller
+package org.wirca.arca.web
 
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
 
 @Controller
-class HelpController {
+class AboutController {
 
-    @GetMapping("/help", "/HelpController/index")
+    @GetMapping("/about", "/AboutController/index")
     fun index(request: HttpServletRequest): String {
-        request.getSession(false)?.setAttribute("activePage", "help")
-        return "HelpController/index"
+        request.getSession(false)?.setAttribute("activePage", "about")
+        return "AboutController/index"
     }
 }

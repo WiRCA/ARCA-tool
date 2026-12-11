@@ -3,9 +3,9 @@ package org.wirca.arca.monitoring
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.context.support.StaticMessageSource
-import org.wirca.arca.controller.csv
 import org.wirca.arca.rca.StatusOfCause
 import org.wirca.arca.rca.StatusOfCorrection
+import org.wirca.arca.web.csv
 
 class MonitoringCsvFormatterTest {
     private val messages = StaticMessageSource().apply { setUseCodeAsDefaultMessage(true) }

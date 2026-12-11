@@ -6,6 +6,10 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.wirca.arca.monitoring.MonitoringController
 import org.wirca.arca.user.UserController
+import org.wirca.arca.web.AboutController
+import org.wirca.arca.web.ContactController
+import org.wirca.arca.web.HelpController
+import org.wirca.arca.web.IndexPageController
 
 class LegacyRouteCompatibilityTest {
     @Test

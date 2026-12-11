@@ -23,7 +23,7 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.controller
+package org.wirca.arca.web
 
 private val FORMULA_START = charArrayOf('=', '+', '-', '@', '\t', '\r')
 
