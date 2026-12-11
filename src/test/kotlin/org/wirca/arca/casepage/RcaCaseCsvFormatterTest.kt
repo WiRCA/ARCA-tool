@@ -7,7 +7,7 @@ import org.springframework.context.support.StaticMessageSource
 import org.springframework.context.i18n.LocaleContextHolder
 import org.wirca.arca.cause.Cause
 import org.wirca.arca.cause.Relation
-import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rcacase.RcaCase
 import java.util.Locale
 
 class RcaCaseCsvFormatterTest {

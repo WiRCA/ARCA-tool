@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 import org.wirca.arca.cause.Cause
 import org.wirca.arca.cause.Correction
 import org.wirca.arca.cause.Relation
-import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rcacase.RcaCase
 
 class ClassificationAnalysisTest {
     private var nextId = 100L

@@ -26,7 +26,7 @@
 package org.wirca.arca.classification
 
 import org.wirca.arca.cause.Cause
-import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rcacase.RcaCase
 
 /**
  * The data of the classification (dimension) diagram: how strongly classifications are connected through the causes

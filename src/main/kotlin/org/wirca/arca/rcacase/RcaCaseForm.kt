@@ -1,4 +1,4 @@
-package org.wirca.arca.rca
+package org.wirca.arca.rcacase
 
 data class RcaCaseForm(
     var caseName: String = "",

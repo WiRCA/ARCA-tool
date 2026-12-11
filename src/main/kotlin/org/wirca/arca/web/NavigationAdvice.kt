@@ -28,7 +28,7 @@ package org.wirca.arca.web
 import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.thymeleaf.context.LazyContextVariable
-import org.wirca.arca.rca.currentUser
+import org.wirca.arca.rcacase.currentUser
 import org.wirca.arca.user.UserRepository
 
 /** The signed-in user as shown in the navigation bar. */

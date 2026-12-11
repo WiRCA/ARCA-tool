@@ -11,14 +11,14 @@ import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import jakarta.servlet.http.HttpServletRequest
-import java.nio.charset.StandardCharsets
-import org.wirca.arca.rca.RcaCaseGraphBootstrapService
-import org.wirca.arca.rca.RcaCaseRepository
-import org.wirca.arca.rca.canEditGraph
-import org.wirca.arca.rca.currentUser
-import org.wirca.arca.rca.isMemberOf
-import org.wirca.arca.rca.owns
+import org.wirca.arca.rcacase.RcaCaseGraphBootstrapService
+import org.wirca.arca.rcacase.RcaCaseRepository
+import org.wirca.arca.rcacase.canEditGraph
+import org.wirca.arca.rcacase.currentUser
+import org.wirca.arca.rcacase.isMemberOf
+import org.wirca.arca.rcacase.owns
 import org.wirca.arca.user.UserRepository
+import java.nio.charset.StandardCharsets
 
 @Controller
 class PublicRcaCaseController(

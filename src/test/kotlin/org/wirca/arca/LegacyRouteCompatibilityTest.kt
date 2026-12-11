@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca
 
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.wirca.arca.cause.CauseController
 import org.wirca.arca.cause.CorrectionController
 import org.wirca.arca.monitoring.MonitoringController
+import org.wirca.arca.rcacase.LegacyRcaCaseCreationController
 import org.wirca.arca.user.UserController
 import org.wirca.arca.web.AboutController
 import org.wirca.arca.web.ContactController

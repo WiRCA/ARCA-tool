@@ -23,15 +23,25 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.rcacase
 
-import jakarta.persistence.AttributeConverter
-import jakarta.persistence.Converter
+/**
+ * @author Juha Viljanen
+ */
+enum class CompanySize(val value: Int, val text: String) {
 
-@Converter
-class RcaCaseTypeConverter : AttributeConverter<RcaCaseType, Int> {
-    override fun convertToDatabaseColumn(attribute: RcaCaseType?): Int? = attribute?.value
+	TEN(1, "1-10"),
+	FIFTY(2, "11-50"),
+	HUNDRED(3, "51-100"),
+	THREEHUNDRED(4, "101-300"),
+	MORE(5, "301->");
 
-    override fun convertToEntityAttribute(dbData: Int?): RcaCaseType =
-        dbData?.let(RcaCaseType::valueOf) ?: RcaCaseType.OTHER
+	companion object {
+		/**
+		 * Get the CompanySize vith value
+		 * @param value of the type
+		 * @return found CompanySize or null
+		 */
+		fun valueOf(value: Int): CompanySize? = entries.firstOrNull { it.value == value }
+	}
 }

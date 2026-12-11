@@ -23,7 +23,7 @@
  *  THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.rcacase
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate

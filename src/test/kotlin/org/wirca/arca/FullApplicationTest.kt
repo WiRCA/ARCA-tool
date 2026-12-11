@@ -28,11 +28,11 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
+import org.wirca.arca.rcacase.RcaCaseRepository
 import org.wirca.arca.user.InvitationMailer
 import org.wirca.arca.user.InvitationRepository
 import org.wirca.arca.user.PasswordService
 import org.wirca.arca.user.UserRepository
-import org.wirca.arca.rca.RcaCaseRepository
 
 
 /**

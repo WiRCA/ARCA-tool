@@ -18,10 +18,10 @@ import org.wirca.arca.cause.StatusOfCause
 import org.wirca.arca.cause.StatusOfCorrection
 import org.wirca.arca.classification.ClassificationRelationMapData
 import org.wirca.arca.classification.ClassificationTableData
-import org.wirca.arca.rca.RcaCase
-import org.wirca.arca.rca.RcaCaseRepository
-import org.wirca.arca.rca.canView
-import org.wirca.arca.rca.currentUser
+import org.wirca.arca.rcacase.RcaCase
+import org.wirca.arca.rcacase.RcaCaseRepository
+import org.wirca.arca.rcacase.canView
+import org.wirca.arca.rcacase.currentUser
 import org.wirca.arca.user.UserRepository
 
 @Controller

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rcacase.RcaCase
 
 class CauseTreeTest {
 

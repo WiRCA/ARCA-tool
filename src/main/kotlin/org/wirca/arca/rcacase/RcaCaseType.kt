@@ -23,7 +23,7 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.rcacase
 
 /**
  * @author Juha Viljanen

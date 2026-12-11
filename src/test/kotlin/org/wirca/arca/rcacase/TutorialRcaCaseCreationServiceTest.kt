@@ -1,4 +1,4 @@
-package org.wirca.arca.rca
+package org.wirca.arca.rcacase
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

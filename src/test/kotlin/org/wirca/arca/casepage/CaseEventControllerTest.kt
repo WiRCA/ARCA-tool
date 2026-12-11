@@ -9,8 +9,8 @@ import org.mockito.Mockito.`when`
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
-import org.wirca.arca.rca.RcaCase
-import org.wirca.arca.rca.RcaCaseRepository
+import org.wirca.arca.rcacase.RcaCase
+import org.wirca.arca.rcacase.RcaCaseRepository
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import java.util.Optional

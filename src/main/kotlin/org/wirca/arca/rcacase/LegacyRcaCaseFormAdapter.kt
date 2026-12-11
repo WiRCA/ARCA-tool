@@ -1,11 +1,8 @@
-package org.wirca.arca.controller
+package org.wirca.arca.rcacase
 
 import org.springframework.http.HttpStatus
 import org.springframework.util.MultiValueMap
 import org.springframework.web.server.ResponseStatusException
-import org.wirca.arca.rca.CompanySize
-import org.wirca.arca.rca.RcaCaseForm
-import org.wirca.arca.rca.RcaCaseType
 
 internal object LegacyRcaCaseFormAdapter {
     fun toForm(parameters: MultiValueMap<String, String>): RcaCaseForm {

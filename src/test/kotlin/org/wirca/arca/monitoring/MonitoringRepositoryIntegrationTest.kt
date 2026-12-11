@@ -4,9 +4,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.wirca.arca.MainDatabase
 import org.wirca.arca.cause.StatusOfCause
 import org.wirca.arca.cause.StatusOfCorrection
-import org.wirca.arca.rca.MainDatabase
 
 class MonitoringRepositoryIntegrationTest {
     private val db = MainDatabase()

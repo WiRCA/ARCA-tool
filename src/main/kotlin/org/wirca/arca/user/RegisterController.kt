@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
-import org.wirca.arca.rca.TutorialRcaCaseCreationService
-import org.wirca.arca.rca.RcaCaseRepository
+import org.wirca.arca.rcacase.RcaCaseRepository
+import org.wirca.arca.rcacase.TutorialRcaCaseCreationService
 
 @Controller
 class RegisterController(

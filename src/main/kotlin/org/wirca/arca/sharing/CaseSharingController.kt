@@ -33,10 +33,10 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
-import org.wirca.arca.rca.RcaCase
-import org.wirca.arca.rca.RcaCaseRepository
-import org.wirca.arca.rca.currentUser
-import org.wirca.arca.rca.owns
+import org.wirca.arca.rcacase.RcaCase
+import org.wirca.arca.rcacase.RcaCaseRepository
+import org.wirca.arca.rcacase.currentUser
+import org.wirca.arca.rcacase.owns
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import org.wirca.arca.user.normalizeEmail

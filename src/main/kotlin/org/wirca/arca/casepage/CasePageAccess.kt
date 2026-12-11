@@ -29,10 +29,10 @@ import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
 import org.springframework.web.server.ResponseStatusException
-import org.wirca.arca.rca.RcaCase
-import org.wirca.arca.rca.RcaCaseRepository
-import org.wirca.arca.rca.canView
-import org.wirca.arca.rca.currentUser
+import org.wirca.arca.rcacase.RcaCase
+import org.wirca.arca.rcacase.RcaCaseRepository
+import org.wirca.arca.rcacase.canView
+import org.wirca.arca.rcacase.currentUser
 import org.wirca.arca.user.PrivateCaseLoginSuccessHandler
 import org.wirca.arca.user.UserRepository
 

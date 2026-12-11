@@ -23,7 +23,7 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.rcacase
 
 import jakarta.persistence.AttributeConverter
 import jakarta.persistence.Converter

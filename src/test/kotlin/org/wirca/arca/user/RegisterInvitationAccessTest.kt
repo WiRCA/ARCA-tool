@@ -15,9 +15,9 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirec
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.bind.annotation.GetMapping
-import org.wirca.arca.rca.RcaCase
-import org.wirca.arca.rca.RcaCaseRepository
-import org.wirca.arca.rca.TutorialRcaCaseCreationService
+import org.wirca.arca.rcacase.RcaCase
+import org.wirca.arca.rcacase.RcaCaseRepository
+import org.wirca.arca.rcacase.TutorialRcaCaseCreationService
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.Optional

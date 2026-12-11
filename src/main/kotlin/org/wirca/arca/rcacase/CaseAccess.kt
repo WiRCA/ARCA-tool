@@ -23,7 +23,7 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.rcacase
 
 import org.springframework.security.core.context.SecurityContextHolder
 import org.wirca.arca.cause.CauseAccess

@@ -43,7 +43,7 @@ import jakarta.persistence.PrePersist
 import jakarta.persistence.PreUpdate
 import jakarta.persistence.Table
 import org.wirca.arca.classification.ClassificationPair
-import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rcacase.RcaCase
 import org.wirca.arca.user.User
 import java.time.LocalDateTime
 

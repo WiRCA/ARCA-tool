@@ -17,7 +17,15 @@ There is no linter. Run the browser tests after changing templates, JavaScript o
 
 ## Structure
 
-- `src/main/kotlin/org/wirca/arca/`: `rca` (cases, causes, classifications, sharing), `user` (accounts, passwords, invitations, mail), `controller` (pages and graph endpoints), `config`.
+- `src/main/kotlin/org/wirca/arca/`: one package per domain, each with its model, repository, services and controllers:
+  - `rcacase`: the case itself, its creation (also the tutorial case), editing under `/rcacases`, and the access rules in `CaseAccess.kt`.
+  - `casepage`: the shared case page at `/{urlHash}`, its CSV, and the live event stream that the graph endpoints publish to.
+  - `cause`: causes, relations and corrections, with their graph endpoints.
+  - `classification`: classifications, dimensions, the classification table and diagrams.
+  - `sharing`: the owner's sharing dialog and invitations to a case.
+  - `monitoring`: the monitoring pages across cases.
+  - `user`: accounts, login, passwords, registration and mail.
+  - `web`: the static pages and helpers shared by controllers; `config`: Spring setup only.
 - `src/main/resources/templates/`: Thymeleaf. `main.html` is the normal layout and `case-page.html` the full-screen layout of the graph, diagram and table.
 - `src/main/resources/public/javascripts/`: the original jQuery 1.7 client, without a build step. Pages pass data and URLs to it in `window.arca`.
 - `e2e/`: Playwright tests. Prepare data with the `prepare…` and `createCase` helpers, use the menus only for what the test is about, and never wait for a fixed time.

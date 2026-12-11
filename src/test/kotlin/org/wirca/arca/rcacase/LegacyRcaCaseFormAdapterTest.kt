@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.rcacase
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -7,9 +7,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.util.LinkedMultiValueMap
 import org.springframework.web.server.ResponseStatusException
-import org.wirca.arca.rca.CompanySize
-import org.wirca.arca.rca.RcaCaseForm
-import org.wirca.arca.rca.RcaCaseType
 
 class LegacyRcaCaseFormAdapterTest {
     @Test

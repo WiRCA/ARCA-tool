@@ -1,4 +1,4 @@
-package org.wirca.arca.rca
+package org.wirca.arca.rcacase
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional

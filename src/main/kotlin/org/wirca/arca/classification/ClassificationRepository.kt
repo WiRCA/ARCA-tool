@@ -32,7 +32,7 @@ import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import org.wirca.arca.cause.Cause
-import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rcacase.RcaCase
 import java.sql.ResultSet
 
 data class ClassificationCaseAccess(

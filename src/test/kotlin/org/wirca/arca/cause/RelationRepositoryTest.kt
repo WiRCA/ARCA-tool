@@ -3,7 +3,7 @@ package org.wirca.arca.cause
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.wirca.arca.rca.MainDatabase
+import org.wirca.arca.MainDatabase
 
 class RelationRepositoryTest {
     private val db = MainDatabase()

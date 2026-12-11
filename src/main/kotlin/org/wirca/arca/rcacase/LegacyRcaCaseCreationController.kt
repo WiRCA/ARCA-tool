@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.rcacase
 
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Controller
@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.util.MultiValueMap
-import org.wirca.arca.rca.RcaCaseController
 
 @Controller
 class LegacyRcaCaseCreationController(

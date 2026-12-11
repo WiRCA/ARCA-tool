@@ -27,6 +27,7 @@ package org.wirca.arca.user
 
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.wirca.arca.rcacase.currentUser
 import java.util.Locale
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
@@ -35,7 +36,6 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
-import org.wirca.arca.rca.currentUser
 
 @Controller
 @RequestMapping("/password")

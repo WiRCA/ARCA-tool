@@ -25,11 +25,11 @@
 
 package org.wirca.arca.user
 
+import org.wirca.arca.rcacase.RcaCase
 import java.nio.charset.StandardCharsets
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import org.springframework.web.util.UriUtils
-import org.wirca.arca.rca.RcaCase
 
 /** Mails invitation links to people who do not have an account yet. */
 @Component

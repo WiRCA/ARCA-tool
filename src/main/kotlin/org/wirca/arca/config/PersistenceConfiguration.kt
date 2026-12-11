@@ -80,7 +80,7 @@ class PersistenceConfiguration {
     ): LocalContainerEntityManagerFactoryBean {
         return LocalContainerEntityManagerFactoryBean().apply {
             this.dataSource = dataSource
-            setPackagesToScan("org.wirca.arca.rca", "org.wirca.arca.cause", "org.wirca.arca.classification")
+            setPackagesToScan("org.wirca.arca.rcacase", "org.wirca.arca.cause", "org.wirca.arca.classification")
             jpaVendorAdapter = HibernateJpaVendorAdapter().apply {
                 setGenerateDdl(false)
             }

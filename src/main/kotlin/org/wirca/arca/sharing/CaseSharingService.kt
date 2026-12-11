@@ -30,7 +30,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
-import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rcacase.RcaCase
 import org.wirca.arca.user.Invitation
 import org.wirca.arca.user.InvitationMailer
 import org.wirca.arca.user.InvitationRepository

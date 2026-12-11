@@ -1,4 +1,4 @@
-package org.wirca.arca.rca
+package org.wirca.arca.rcacase
 
 import jakarta.persistence.Column
 import jakarta.persistence.Convert
