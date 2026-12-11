@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
-import org.wirca.arca.controller.CaseEventStream
+import org.wirca.arca.casepage.CaseEventStream
 import org.wirca.arca.rca.canEditGraph
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository

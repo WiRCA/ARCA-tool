@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.casepage
 
 import org.springframework.http.HttpStatus
 import org.springframework.http.ContentDisposition

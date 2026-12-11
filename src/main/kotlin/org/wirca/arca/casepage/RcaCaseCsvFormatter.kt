@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.casepage
 
 import org.springframework.context.MessageSource
 import org.springframework.context.i18n.LocaleContextHolder

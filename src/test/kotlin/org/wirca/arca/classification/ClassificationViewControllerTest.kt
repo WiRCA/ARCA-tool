@@ -10,7 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.context.support.StaticMessageSource
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.ui.ExtendedModelMap
-import org.wirca.arca.controller.CasePageAccess
+import org.wirca.arca.casepage.CasePageAccess
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseRepository
 import org.wirca.arca.user.UserRepository

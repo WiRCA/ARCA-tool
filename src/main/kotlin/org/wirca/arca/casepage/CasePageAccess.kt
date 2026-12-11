@@ -23,7 +23,7 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.controller
+package org.wirca.arca.casepage
 
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
