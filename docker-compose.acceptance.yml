@@ -19,7 +19,7 @@ services:
 
   # Catches all mail. The messages are shown at http://localhost:58025.
   mail-acceptance:
-    image: axllent/mailpit:v1.33.1
+    image: axllent/mailpit:v1.34.1
     ports:
       - "127.0.0.1:51025:1025"
       - "127.0.0.1:58025:8025"
