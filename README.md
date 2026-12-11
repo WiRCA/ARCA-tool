@@ -57,7 +57,7 @@ docker run -d --name arca --stop-timeout 35 -p 127.0.0.1:8080:8080 --env-file ar
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | Mail server for invitations and password reset links. Without a host, the mails are only written to the log, where anyone who can read it could use the links |
 | `ARCA_MAIL_FROM` | Sender of the mails |
 | `TZ` | Time zone of the dates shown to users, for example `Europe/Helsinki`. The default in a container is UTC |
-| `SERVER_FORWARD_HEADERS_STRATEGY` | Set to `framework` behind a reverse proxy that handles HTTPS and sets the `X-Forwarded-*` headers itself |
+| `SERVER_REQUEST_HEADER_FORWARDED_STRATEGY` | Set to `framework` behind a reverse proxy that handles HTTPS and sets the `X-Forwarded-*` headers itself |
 
 - Use HTTPS through a reverse proxy. The proxy has to allow requests of 30 seconds, because open case pages wait for updates.
 - Run only one copy of the application per database: live updates of the graph and login sessions are kept in memory. A restart logs people out, and open pages of private cases then lead through the login back to the case.
