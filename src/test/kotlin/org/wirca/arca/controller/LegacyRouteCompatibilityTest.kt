@@ -4,11 +4,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
-import org.wirca.arca.controller.AboutController
-import org.wirca.arca.controller.ContactController
-import org.wirca.arca.controller.HelpController
-import org.wirca.arca.controller.IndexPageController
-import org.wirca.arca.controller.MonitoringController
+import org.wirca.arca.monitoring.MonitoringController
 import org.wirca.arca.user.UserController
 
 class LegacyRouteCompatibilityTest {

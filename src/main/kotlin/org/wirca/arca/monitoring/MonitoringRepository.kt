@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.monitoring
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate

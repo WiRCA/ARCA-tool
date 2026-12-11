@@ -12,6 +12,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CauseAccess
+import org.wirca.arca.rca.CauseEventNode
 import org.wirca.arca.rca.CauseLikeState
 import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.user.User
@@ -60,8 +61,8 @@ class CauseControllerTest {
         `when`(users.findByEmail(user.email)).thenReturn(Optional.of(user))
         `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 10L, false))
         `when`(repository.createChild(12L, "New cause", 7L)).thenReturn(13L)
-        `when`(repository.findEventNode(12L)).thenReturn(org.wirca.arca.rca.CauseEventNode(12L, "Root", 10L, 100, 100, true))
-        `when`(repository.findEventNode(13L)).thenReturn(org.wirca.arca.rca.CauseEventNode(13L, "New cause", 7L, 106, 106))
+        `when`(repository.findEventNode(12L)).thenReturn(CauseEventNode(12L, "Root", 10L, 100, 100, true))
+        `when`(repository.findEventNode(13L)).thenReturn(CauseEventNode(13L, "New cause", 7L, 106, 106))
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
         val events = CaseEventStream(0L)
@@ -178,7 +179,7 @@ class CauseControllerTest {
         val owner = User(id = 10L, email = "owner@example.com", name = "Owner", password = "hash")
         `when`(users.findByEmail(owner.email)).thenReturn(Optional.of(owner))
         `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, false, 7L, false))
-        `when`(repository.findEventNode(12L)).thenReturn(org.wirca.arca.rca.CauseEventNode(12L, "Cause", 7L, 0, 0))
+        `when`(repository.findEventNode(12L)).thenReturn(CauseEventNode(12L, "Cause", 7L, 0, 0))
         `when`(repository.deleteCause(12L, 10L)).thenReturn(true)
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(owner.email, null, emptyList())

@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.monitoring
 
 import jakarta.servlet.http.HttpServletRequest
 import org.junit.jupiter.api.AfterEach

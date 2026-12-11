@@ -21,11 +21,12 @@ import org.springframework.ui.ExtendedModelMap
 import org.springframework.ui.Model
 import org.springframework.web.server.ResponseStatusException
 import jakarta.servlet.http.HttpServletRequest
-import org.wirca.arca.rca.CompanySize
+import org.wirca.arca.config.PrivateCaseLoginSuccessHandler
 import org.wirca.arca.rca.Cause
 import org.wirca.arca.rca.CauseRepository
 import org.wirca.arca.rca.Classification
 import org.wirca.arca.rca.ClassificationRepository
+import org.wirca.arca.rca.CompanySize
 import org.wirca.arca.rca.RcaCase
 import org.wirca.arca.rca.RcaCaseController
 import org.wirca.arca.rca.RcaCaseCreationService
@@ -195,18 +196,18 @@ class PublicRcaCaseControllerTest {
         assertEquals("redirect:/", view)
         assertEquals(
             "private-hash",
-            request.getSession(false)!!.getAttribute(org.wirca.arca.config.PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH),
+            request.getSession(false)!!.getAttribute(PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH),
         )
     }
 
     @Test
     fun `login success returns to encoded local case path or signed in home`() {
-        val handler = org.wirca.arca.config.PrivateCaseLoginSuccessHandler()
+        val handler = PrivateCaseLoginSuccessHandler()
         val authentication = UsernamePasswordAuthenticationToken("user@example.com", null)
         val request = MockHttpServletRequest().apply {
             contextPath = "/arca"
             getSession(true)!!.setAttribute(
-                org.wirca.arca.config.PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH,
+                PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH,
                 "https://example.org/path",
             )
         }
@@ -217,7 +218,7 @@ class PublicRcaCaseControllerTest {
         assertEquals("/arca/https:%2F%2Fexample.org%2Fpath", response.redirectedUrl)
         assertEquals(
             null,
-            request.getSession(false)!!.getAttribute(org.wirca.arca.config.PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH),
+            request.getSession(false)!!.getAttribute(PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH),
         )
 
         val noCaseRequest = MockHttpServletRequest().apply { contextPath = "/arca" }

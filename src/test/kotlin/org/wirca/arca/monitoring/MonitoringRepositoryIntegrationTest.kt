@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.monitoring
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
