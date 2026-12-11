@@ -34,40 +34,8 @@ import org.wirca.arca.user.PasswordService
 import org.wirca.arca.user.UserRepository
 import org.wirca.arca.rca.RcaCaseRepository
 
-/** Runs the whole application, including the security filters, the templates and the database migrations, on H2. */
-@SpringBootTest
-@ActiveProfiles("test")
-@TestPropertySource(
-    properties = [
-        "spring.datasource.maindb.url=jdbc:h2:mem:flow-main;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1",
-        "spring.datasource.userdb.url=jdbc:h2:mem:flow-user;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1",
-    ],
-)
-class ApplicationFlowTest @Autowired constructor(
-    context: WebApplicationContext,
-    @Qualifier("springSecurityFilterChain") securityFilter: Filter,
-    @Qualifier("mainDbJdbcTemplate") private val mainDb: JdbcTemplate,
-    @Qualifier("userDbJdbcTemplate") private val userDb: JdbcTemplate,
-    @Qualifier("mainDbFlyway") private val mainDbFlyway: Flyway,
-    @Qualifier("userDbFlyway") private val userDbFlyway: Flyway,
-    private val users: UserRepository,
-    private val invitations: InvitationRepository,
-    private val cases: RcaCaseRepository,
-    private val mailer: InvitationMailer,
-    private val passwords: PasswordService,
-) {
-    private val mvc: MockMvc = MockMvcBuilders.webAppContextSetup(context)
-        .addFilters<DefaultMockMvcBuilder>(securityFilter)
-        .build()
-
-    @BeforeEach
-    fun createSchema() {
-        listOf(mainDb to mainDbFlyway, userDb to userDbFlyway).forEach { (db, flyway) ->
-            db.execute("DROP ALL OBJECTS")
-            flyway.migrate()
-        }
-    }
-
+/** Account, access and page flows through the whole application. */
+class ApplicationFlowTest : FullApplicationTest() {
     @Test
     fun `anonymous visitors cannot list, open or edit cases through the management pages`() {
         val owner = register("owner@example.com")
@@ -365,39 +333,4 @@ class ApplicationFlowTest @Autowired constructor(
 
     private fun canLogIn(email: String, password: String): Boolean =
         Browser().post("/login", "username" to email, "password" to password).andReturn().response.redirectedUrl == "/user"
-
-    private data class CreatedCase(val id: Long, val hash: String)
-
-    private fun register(email: String): Browser = Browser().apply {
-        post("/register", "name" to email.substringBefore('@'), "email" to email, "password" to "secret", "passwordConfirmation" to "secret")
-            .andExpect(redirectedUrl("/user"))
-    }
-
-    private fun Browser.createCase(name: String, public: Boolean, importId: Long? = null): CreatedCase {
-        val location = post(
-            "/rcacases/new",
-            "caseName" to name, "isCasePublic" to public.toString(), "importId" to (importId?.toString() ?: ""),
-        ).andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
-        val hash = location.removePrefix("/")
-        return CreatedCase(cases.findIdByURLHash(hash)!!, hash)
-    }
-
-    /** Keeps a session and sends the CSRF token that the pages contain. */
-    private inner class Browser {
-        var session = MockHttpSession()
-
-        fun get(url: String): ResultActions = mvc.perform(getRequest(java.net.URI(url)).session(session)).also(::keepSession)
-
-        fun post(url: String, vararg parameters: Pair<String, String>): ResultActions {
-            val page = get("/about").andReturn().response.contentAsString
-            val token = Regex("name=\"csrf-token\" content=\"([^\"]+)\"").find(page)!!.groupValues[1]
-            val request = postRequest(url).session(session).header("X-CSRF-TOKEN", token)
-            parameters.forEach { (name, value) -> request.param(name, value) }
-            return mvc.perform(request).also(::keepSession)
-        }
-
-        private fun keepSession(result: ResultActions) {
-            (result.andReturn().request.getSession(false) as? MockHttpSession)?.let { session = it }
-        }
-    }
 }
