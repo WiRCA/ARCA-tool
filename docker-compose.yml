@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16
+    image: postgres:18
     container_name: arca-postgres
     restart: unless-stopped
     environment:
@@ -10,8 +10,9 @@ services:
     ports:
       # The default address in application.yaml
       - "127.0.0.1:3306:5432"
+    # PostgreSQL 18 keeps its data in a subdirectory named after the version.
     volumes:
-      - arca_postgres_data:/var/lib/postgresql/data
+      - arca_postgres_data:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U root -d user_db"]
