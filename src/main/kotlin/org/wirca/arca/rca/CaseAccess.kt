@@ -44,6 +44,22 @@ fun User?.owns(rcaCase: RcaCase): Boolean =
 fun User?.isMemberOf(rcaCase: RcaCase): Boolean =
     owns(rcaCase) || (this != null && rcaCase.id in caseIds)
 
+/**
+ * Whether the user may change the cause graph of a case: add causes, relations and corrective actions, classify causes
+ * and move them. Members always may. In a public case any signed-in user may, and anonymous visitors only if the owner
+ * has allowed it. Likes, renaming and deleting have their own rules.
+ */
+fun User?.canEditGraph(rcaCase: RcaCase): Boolean =
+    canEditGraph(requireNotNull(rcaCase.id), rcaCase.ownerId, rcaCase.isCasePublic, rcaCase.anonymousEditing)
+
+fun User?.canEditGraph(access: CauseAccess): Boolean =
+    canEditGraph(access.caseId, access.caseOwnerId, access.isCasePublic, access.anonymousEditing)
+
+private fun User?.canEditGraph(caseId: Long, ownerId: Long, isPublic: Boolean, anonymousEditing: Boolean): Boolean {
+    val isMember = this != null && (id == ownerId || caseId in caseIds)
+    return isMember || (isPublic && (this != null || anonymousEditing))
+}
+
 /** Public cases are visible to everyone, including anonymous visitors. */
 fun User?.canView(rcaCase: RcaCase): Boolean =
     rcaCase.isCasePublic || isMemberOf(rcaCase)

@@ -21,12 +21,12 @@ class RelationControllerTest {
     }
 
     @Test
-    fun `anonymous user can add relation within a public case`() {
+    fun `anonymous user can add relation within a public case open to anonymous editing`() {
         val causes = mock(CauseRepository::class.java)
         val relations = mock(RelationRepository::class.java)
         val users = mock(UserRepository::class.java)
-        `when`(causes.findAccess(11L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
-        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(causes.findAccess(11L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
         `when`(relations.createByCauseIds(11L, 12L)).thenReturn(1)
         SecurityContextHolder.clearContext()
         val events = CaseEventStream(0L)
@@ -42,8 +42,8 @@ class RelationControllerTest {
         val causes = mock(CauseRepository::class.java)
         val relations = mock(RelationRepository::class.java)
         val users = mock(UserRepository::class.java)
-        `when`(causes.findAccess(11L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
-        `when`(causes.findAccess(13L)).thenReturn(CauseAccess(4L, 10L, true, 10L, false))
+        `when`(causes.findAccess(11L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
+        `when`(causes.findAccess(13L)).thenReturn(CauseAccess(4L, 10L, true, 10L, false, anonymousEditing = true))
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {
@@ -74,8 +74,8 @@ class RelationControllerTest {
         val causes = mock(CauseRepository::class.java)
         val relations = mock(RelationRepository::class.java)
         val users = mock(UserRepository::class.java)
-        `when`(causes.findAccess(11L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
-        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(causes.findAccess(11L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
         `when`(relations.deleteByCauseIds(11L, 12L)).thenReturn(0)
         SecurityContextHolder.clearContext()
 

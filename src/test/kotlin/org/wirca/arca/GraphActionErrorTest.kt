@@ -164,6 +164,46 @@ class GraphActionErrorTest : FullApplicationTest() {
         assertEquals(emptyList<String>(), cases.getClassificationsByCaseId(case.id).map { it.name })
     }
 
+    @Test
+    fun `anonymous visitors change a public case only when its owner allows it`() {
+        val owner = register("owner@example.com")
+        val member = register("member@example.com")
+        val case = owner.createCase("Workshop", public = true)
+        owner.post("/rcacases/${case.id}/invite", "invitedEmail" to "member@example.com").andExpect(status().isOk)
+        val cause = owner.addCause(case, root(case), "Existing")
+        val other = owner.addCause(case, root(case), "Other")
+        val visitor = Browser()
+        fun changes(): List<ResultActions> = listOf(
+            visitor.post("/CauseController/addCause", "causeId" to "${root(case)}", "name" to "Anonymous idea"),
+            visitor.post("/CauseController/nodeMoved", "causeId" to "$cause", "x" to "1", "y" to "2"),
+            visitor.post("/CauseController/addRelation", "causeId" to "$cause", "toId" to "$other"),
+            visitor.post("/CauseController/deleteRelation", "causeId" to "$cause", "toId" to "${root(case)}"),
+            visitor.post("/CauseController/addCorrection", "causeId" to "$cause", "name" to "Fix", "description" to "Soon"),
+            visitor.post("/CauseController/setClassifications", "causeId" to "$cause", "classifications" to ""),
+        )
+        fun Browser.allowAnonymous(allow: Boolean) = post(
+            "/rcacases/${case.id}/edit",
+            "caseName" to "Workshop", "isCasePublic" to "true", "anonymousEditing" to "$allow",
+        )
+
+        changes().forEach { it.andExpect(status().isForbidden) }
+        member.allowAnonymous(true).andExpect(status().is3xxRedirection)
+        changes().forEach { it.andExpect(status().isForbidden) }
+
+        owner.allowAnonymous(true).andExpect(status().is3xxRedirection)
+        changes().forEach { it.andExpect(status().isOk) }
+        assertEquals(null, mainDb.queryForObject("SELECT creatorId FROM cause WHERE name = 'Anonymous idea'", Long::class.java))
+        visitor.post("/CauseController/like", "causeId" to "$cause").andExpect(status().isForbidden)
+        visitor.post("/CauseController/renameCause", "causeId" to "$cause", "name" to "Renamed").andExpect(status().isUnauthorized)
+        visitor.post("/CauseController/deleteCause", "causeId" to "$cause").andExpect(status().isForbidden)
+
+        owner.post(
+            "/rcacases/${case.id}/edit",
+            "caseName" to "Workshop", "isCasePublic" to "false", "anonymousEditing" to "true",
+        ).andExpect(status().is3xxRedirection)
+        visitor.post("/CauseController/addCause", "causeId" to "${root(case)}", "name" to "Too late").andExpect(status().isForbidden)
+    }
+
     private fun root(case: CreatedCase): Long =
         mainDb.queryForObject("SELECT problemId FROM rcacase WHERE id = ?", Long::class.java, case.id)!!
 

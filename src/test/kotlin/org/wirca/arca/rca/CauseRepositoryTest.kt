@@ -20,7 +20,7 @@ class CauseRepositoryTest {
         }
         jdbcTemplate = JdbcTemplate(dataSource)
         jdbcTemplate.execute(
-            "CREATE TABLE rcacase (id BIGINT PRIMARY KEY, ownerId BIGINT NOT NULL, isCasePublic BOOLEAN NOT NULL, problemId BIGINT)",
+            "CREATE TABLE rcacase (id BIGINT PRIMARY KEY, ownerId BIGINT NOT NULL, isCasePublic BOOLEAN NOT NULL, anonymousEditing BOOLEAN NOT NULL DEFAULT FALSE, problemId BIGINT)",
         )
         jdbcTemplate.execute(
             """

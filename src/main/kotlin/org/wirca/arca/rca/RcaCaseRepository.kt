@@ -58,12 +58,13 @@ open class RcaCaseRepository(
                 companySizeValue,
                 isMultinational,
                 isCasePublic,
+                anonymousEditing,
                 caseGoals,
                 companyProducts,
                 description,
                 created,
                 updated
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """.trimIndent()
 
         val keyHolder = GeneratedKeyHolder()
@@ -79,11 +80,12 @@ open class RcaCaseRepository(
             ps.setInt(8, rcaCase.companySizeValue.value)
             ps.setBoolean(9, rcaCase.isMultinational)
             ps.setBoolean(10, rcaCase.isCasePublic)
-            ps.setString(11, rcaCase.caseGoals)
-            ps.setString(12, rcaCase.companyProducts)
-            ps.setString(13, rcaCase.description)
-            ps.setObject(14, created)
-            ps.setObject(15, rcaCase.updated)
+            ps.setBoolean(11, rcaCase.anonymousEditing)
+            ps.setString(12, rcaCase.caseGoals)
+            ps.setString(13, rcaCase.companyProducts)
+            ps.setString(14, rcaCase.description)
+            ps.setObject(15, created)
+            ps.setObject(16, rcaCase.updated)
             ps
         }, keyHolder)
 
@@ -108,6 +110,7 @@ open class RcaCaseRepository(
                 companySizeValue = ?,
                 isMultinational = ?,
                 isCasePublic = ?,
+                anonymousEditing = ?,
                 caseGoals = ?,
                 companyProducts = ?,
                 description = ?,
@@ -128,6 +131,7 @@ open class RcaCaseRepository(
             rcaCase.companySizeValue.value,
             rcaCase.isMultinational,
             rcaCase.isCasePublic,
+            rcaCase.anonymousEditing,
             rcaCase.caseGoals,
             rcaCase.companyProducts,
             rcaCase.description,
@@ -142,7 +146,7 @@ open class RcaCaseRepository(
         jdbcTemplate.query(
             """
                 SELECT id, URLHash, importId, problemId, ownerId, name, companyName, caseTypeValue,
-                       companySizeValue, isMultinational, isCasePublic, caseGoals, companyProducts,
+                       companySizeValue, isMultinational, isCasePublic, anonymousEditing, caseGoals, companyProducts,
                        description, created, updated
                 FROM rcacase
                 ORDER BY id DESC
@@ -157,7 +161,7 @@ open class RcaCaseRepository(
         return jdbcTemplate.query(
             """
                 SELECT id, URLHash, importId, problemId, ownerId, name, companyName, caseTypeValue,
-                       companySizeValue, isMultinational, isCasePublic, caseGoals, companyProducts,
+                       companySizeValue, isMultinational, isCasePublic, anonymousEditing, caseGoals, companyProducts,
                        description, created, updated
                 FROM rcacase
                 WHERE id IN (${ids.joinToString { "?" }})
@@ -172,7 +176,7 @@ open class RcaCaseRepository(
         jdbcTemplate.query(
             """
                 SELECT id, URLHash, importId, problemId, ownerId, name, companyName, caseTypeValue,
-                       companySizeValue, isMultinational, isCasePublic, caseGoals, companyProducts,
+                       companySizeValue, isMultinational, isCasePublic, anonymousEditing, caseGoals, companyProducts,
                        description, created, updated
                 FROM rcacase WHERE id = ?
             """.trimIndent(),
@@ -182,7 +186,7 @@ open class RcaCaseRepository(
 
     fun getRcaCase(urlHash: String): RcaCase? =
         jdbcTemplate.query(
-            "SELECT id, URLHash, importId, problemId, ownerId, name, companyName, caseTypeValue, companySizeValue, isMultinational, isCasePublic, caseGoals, companyProducts, description, created, updated FROM rcacase WHERE URLHash = ?",
+            "SELECT id, URLHash, importId, problemId, ownerId, name, companyName, caseTypeValue, companySizeValue, isMultinational, isCasePublic, anonymousEditing, caseGoals, companyProducts, description, created, updated FROM rcacase WHERE URLHash = ?",
             arrayOf(urlHash),
             intArrayOf(Types.VARCHAR)
         ) { rs: ResultSet, _: Int -> mapRow(rs) }.firstOrNull()?.also(::hydrateGraph)
@@ -192,7 +196,7 @@ open class RcaCaseRepository(
         jdbcTemplate.query(
             """
                 SELECT id, URLHash, importId, problemId, ownerId, name, companyName, caseTypeValue,
-                       companySizeValue, isMultinational, isCasePublic, caseGoals, companyProducts,
+                       companySizeValue, isMultinational, isCasePublic, anonymousEditing, caseGoals, companyProducts,
                        description, created, updated
                 FROM rcacase WHERE URLHash = ?
             """.trimIndent(),
@@ -414,6 +418,7 @@ open class RcaCaseRepository(
             companyName = rs.getString("companyName") ?: "",
             companyProducts = rs.getString("companyProducts") ?: "",
             isCasePublic = rs.getBoolean("isCasePublic"),
+            anonymousEditing = rs.getBoolean("anonymousEditing"),
             ownerId = rs.getLong("ownerId"),
             problem = rs.getNullableLong("problemId")?.let { Cause(id = it) },
             causes = linkedSetOf(),

@@ -24,3 +24,4 @@ The table and column names are unchanged, so the data can be copied from MySQL t
 - Only the owner of a case sees who it is shared with.
 - The details of a case can be edited after creating it.
 - The owner of a case can rename and delete causes that others have added.
+- Anonymous visitors can no longer change public cases, unless the owner of the case allows it in its details. In the Play version they could always add causes, relations and corrective actions, at first also in the page and later only through direct requests.

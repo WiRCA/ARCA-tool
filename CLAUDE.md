@@ -37,7 +37,7 @@ git show f24a522^:app/views/tags/login.html
 - There are two databases, `maindb` (cases) and `userdb` (accounts, case membership), without a shared transaction. Use the qualified JDBC template or transaction manager.
 - `maindb` is accessed with explicit `JdbcTemplate` SQL and `userdb` with Spring Data JPA. Keep the legacy table and column names.
 - `/{urlHash}` matches any one-segment path. A new page that requires login must be listed in the first matcher of `SecurityConfiguration`.
-- Check access with the functions in `CaseAccess.kt`. Viewing a public case never implies managing it: members may edit, only the owner may share, change visibility or edit classifications.
+- Check access with the functions in `CaseAccess.kt`. Viewing a public case never implies managing it: members may edit, only the owner may share, change visibility or edit classifications. Changes to the cause graph go through `canEditGraph`: anonymous visitors may change a public case only if its owner has allowed it.
 - Change the schema with a new migration, never by editing one that has been released. `userdb` and `userdb-postgresql` share their version numbers.
 - State changes are POSTs. `arca-common.js` adds the CSRF token to jQuery requests.
 - Names are stored and sent as plain text. In JavaScript use `.text()` or `escapeHtml()`, never `.html()` with user text.

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CauseRepository
+import org.wirca.arca.rca.canEditGraph
 import org.wirca.arca.rca.CorrectionLikeState
 import org.wirca.arca.rca.CorrectionRepository
 import org.wirca.arca.user.User
@@ -48,10 +49,8 @@ class CorrectionController(
         val causeId = resolveParameterAlias("toId", toId, "causeId", legacyCauseId)
         val access = causeRepository.findAccess(causeId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
-        val user = authenticatedUser()
-        val userId = user?.id
-        if (!access.isCasePublic && (userId == null || (access.caseOwnerId != userId && access.caseId !in user.caseIds))) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        if (!authenticatedUser().canEditGraph(access)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You may not change this RCA case")
         }
         if (name.isBlank() || name.length > 255 || description.isBlank()) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Correction name and description are required")

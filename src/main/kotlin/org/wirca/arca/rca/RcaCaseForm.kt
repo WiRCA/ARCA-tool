@@ -11,6 +11,7 @@ data class RcaCaseForm(
     var caseType: RcaCaseType? = RcaCaseType.OTHER,
     var companySize: CompanySize? = CompanySize.MORE,
     var isCasePublic: Boolean = false,
+    var anonymousEditing: Boolean = false,
     /** The case whose classifications are copied to the new case. */
     var importId: Long? = null,
 )

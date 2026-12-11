@@ -114,6 +114,10 @@
                 <input type="radio" id="isCasePublicNo" name="isCasePublic" value="false" th:checked="*{!isCasePublic}" />
                 [[#{createRCA.publicNo}]]
             </label>
+            <label class="radio-option">
+                <input type="checkbox" id="anonymousEditing" name="anonymousEditing" value="true" th:checked="*{anonymousEditing}" />
+                [[#{createRCA.anonymousEditing}]]
+            </label>
         </div>
     </div>
 </th:block>

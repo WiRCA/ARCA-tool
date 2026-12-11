@@ -77,6 +77,9 @@ class RcaCase(
     var companyProducts: String = "",
 
     var isCasePublic: Boolean = false,
+
+    /** Whether anonymous visitors may change the cause graph of this case when it is public. */
+    var anonymousEditing: Boolean = false,
     var ownerId: Long = 0L,
 
     @OneToOne(cascade = [CascadeType.ALL], optional = true)

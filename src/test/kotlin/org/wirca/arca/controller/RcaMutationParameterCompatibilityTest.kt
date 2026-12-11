@@ -29,8 +29,8 @@ class RcaMutationParameterCompatibilityTest {
         val causes = mock(CauseRepository::class.java)
         val relations = mock(RelationRepository::class.java)
         val users = mock(UserRepository::class.java)
-        `when`(causes.findAccess(11L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
-        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(causes.findAccess(11L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
         `when`(relations.createByCauseIds(11L, 12L)).thenReturn(1)
         val mvc = MockMvcBuilders.standaloneSetup(
             RelationController(causes, relations, users, CaseEventStream(0L)),
@@ -57,7 +57,7 @@ class RcaMutationParameterCompatibilityTest {
         val causes = mock(CauseRepository::class.java)
         val corrections = mock(CorrectionRepository::class.java)
         val users = mock(UserRepository::class.java)
-        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
         `when`(corrections.createForCause(12L, "Fix", "Description")).thenReturn(20L)
         val mvc = MockMvcBuilders.standaloneSetup(
             CorrectionController(corrections, users, causes, CaseEventStream(0L)),
@@ -96,7 +96,7 @@ class RcaMutationParameterCompatibilityTest {
         val causes = mock(CauseRepository::class.java)
         val pairs = mock(ClassificationPairRepository::class.java)
         val users = mock(UserRepository::class.java)
-        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
         `when`(pairs.replaceForCause(12L, listOf(1L to 2L))).thenReturn(true)
         `when`(pairs.replaceForCause(12L, listOf(3L to 4L))).thenReturn(true)
         `when`(pairs.replaceForCause(12L, emptyList())).thenReturn(true)

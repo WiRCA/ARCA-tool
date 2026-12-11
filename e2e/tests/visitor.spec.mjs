@@ -13,6 +13,41 @@ test('a visitor can follow a public case but not change it', async ({ owner, vis
     await expect(visitor.page.locator('#login-help-message')).toBeVisible();
     await expect(theirs.menuItem('addCause')).toHaveCount(0);
     await expect(visitor.page.locator('#tagArea')).toBeHidden();
+
+    let saved = false;
+    visitor.page.on('request', request => { if (request.url().includes('nodeMoved')) saved = true; });
+    const { before, after } = await theirs.drag('Added later', 150, 100);
+    expect(after).toEqual(before);
+    expect(saved).toBe(false);
+});
+
+test('in a case open to anonymous editing a visitor adds and moves causes', async ({ owner, visitor }) => {
+    const casePath = await owner.createCase('Workshop', { isPublic: true });
+    await owner.page.goto('/user');
+    await owner.page.locator('tr', { hasText: 'Workshop' }).getByRole('link', { name: 'Edit' }).click();
+    await expect(owner.page.locator('#anonymousEditing')).not.toBeChecked();
+    await owner.page.check('#anonymousEditing');
+    await owner.page.click('#save');
+    const mine = await Graph.open(owner, casePath);
+    const theirs = await Graph.open(visitor, casePath);
+
+    await theirs.addCause('Workshop', 'Idea from the audience');
+    await expect(mine.node('Idea from the audience')).toBeVisible();
+    await theirs.click('Idea from the audience');
+    await expect(theirs.menuItem('addCause')).toBeVisible();
+    await expect(theirs.menuItem('likeCause')).toHaveCount(0);
+    await expect(theirs.menuItem('removeCause')).toHaveCount(0);
+    await visitor.page.keyboard.press('Escape');
+
+    const saved = visitor.page.waitForResponse('**/CauseController/nodeMoved');
+    const { before, after } = await theirs.drag('Idea from the audience', 150, 100);
+    expect((await saved).status()).toBe(200);
+    expect(Math.abs(after.x - before.x)).toBeGreaterThan(50);
+    await mine.page.waitForFunction(
+        ([id, x]) => Math.abs(fd.graph.getNode(id).getPos('end').x - x) < 1,
+        [await theirs.causeId('Idea from the audience'),
+         await visitor.page.evaluate(() => Object.values(fd.graph.nodes).find(n => n.name === 'Idea from the audience').getPos('end').x)],
+    );
 });
 
 test('a visitor can open the table and the diagram of a public case', async ({ owner, visitor }) => {

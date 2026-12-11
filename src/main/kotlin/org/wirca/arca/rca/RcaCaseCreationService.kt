@@ -36,6 +36,7 @@ class RcaCaseCreationService(
             companyProducts = form.companyProducts,
             isMultinational = form.isMultinational,
             isCasePublic = form.isCasePublic,
+            anonymousEditing = form.anonymousEditing,
             ownerId = ownerId,
             importId = importedCase?.id,
             created = now,

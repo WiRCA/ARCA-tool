@@ -214,6 +214,7 @@ class RcaCaseRepositoryTest {
                     companySizeValue SMALLINT NOT NULL,
                     isMultinational BOOLEAN NOT NULL,
                     isCasePublic BOOLEAN NOT NULL,
+                    anonymousEditing BOOLEAN NOT NULL DEFAULT FALSE,
                     caseGoals TEXT NOT NULL,
                     companyProducts TEXT NOT NULL,
                     description TEXT NOT NULL,

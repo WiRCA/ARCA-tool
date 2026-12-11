@@ -47,6 +47,7 @@ class RcaCaseController(
             caseType = rcaCase.caseTypeValue,
             companySize = rcaCase.companySizeValue,
             isCasePublic = rcaCase.isCasePublic,
+            anonymousEditing = rcaCase.anonymousEditing,
         )
         return editView(rcaCase, user, form, model)
     }
@@ -73,6 +74,7 @@ class RcaCaseController(
         rcaCase.isMultinational = form.isMultinational
         if (user.owns(rcaCase)) {
             rcaCase.isCasePublic = form.isCasePublic
+            rcaCase.anonymousEditing = form.anonymousEditing
         }
         rcaCase.updated = LocalDateTime.now()
 

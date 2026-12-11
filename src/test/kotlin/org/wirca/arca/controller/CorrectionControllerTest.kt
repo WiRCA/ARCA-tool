@@ -107,11 +107,11 @@ class CorrectionControllerTest {
     }
 
     @Test
-    fun `anonymous user may add corrective action to public case`() {
+    fun `anonymous user may add corrective action to a public case open to anonymous editing`() {
         val corrections = mock(CorrectionRepository::class.java)
         val users = mock(UserRepository::class.java)
         val causes = mock(CauseRepository::class.java)
-        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
         `when`(corrections.createForCause(12L, "Improve process", "Document the revised procedure")).thenReturn(8L)
         SecurityContextHolder.clearContext()
 
@@ -145,7 +145,7 @@ class CorrectionControllerTest {
         val corrections = mock(CorrectionRepository::class.java)
         val users = mock(UserRepository::class.java)
         val causes = mock(CauseRepository::class.java)
-        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
         `when`(corrections.findByCauseId(12L, null))
             .thenReturn(listOf(CorrectionSummary(20L, "Fix", "Description", 0, false)))
         SecurityContextHolder.clearContext()

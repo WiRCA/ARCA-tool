@@ -59,13 +59,8 @@ test('corrective actions can be added and liked', async () => {
 
 test('a moved cause keeps its place', async () => {
     await mine.prepareCause('Late release', 'Scope grew');
-    await mine.settled();
-    const start = await mine.node('Scope grew').boundingBox();
     const saved = mine.page.waitForResponse('**/CauseController/nodeMoved');
-    await mine.page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
-    await mine.page.mouse.down();
-    await mine.page.mouse.move(start.x + 200, start.y - 150, { steps: 8 });
-    await mine.page.mouse.up();
+    const { before: start } = await mine.drag('Scope grew', 200, -150);
     await saved;
     const moved = await mine.node('Scope grew').boundingBox();
     expect(Math.abs(moved.x - start.x)).toBeGreaterThan(50);

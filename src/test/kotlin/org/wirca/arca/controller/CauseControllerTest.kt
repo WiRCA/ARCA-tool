@@ -98,10 +98,10 @@ class CauseControllerTest {
     }
 
     @Test
-    fun `public case coordinates can be updated without login`() {
+    fun `coordinates of a public case open to anonymous editing can be updated without login`() {
         val repository = mock(CauseRepository::class.java)
         val users = mock(UserRepository::class.java)
-        `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 7L, false))
+        `when`(repository.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 7L, false, anonymousEditing = true))
         `when`(repository.updateCoordinates(12L, -25, 80)).thenReturn(1)
         SecurityContextHolder.clearContext()
 

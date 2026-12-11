@@ -88,7 +88,7 @@ class RcaCaseGraphHydrationTest {
             password = ""
         }
         val jdbc = JdbcTemplate(dataSource)
-        jdbc.execute("CREATE TABLE rcacase (id BIGINT PRIMARY KEY, URLHash VARCHAR(255), importId BIGINT, problemId BIGINT, ownerId BIGINT, name VARCHAR(255), companyName VARCHAR(255), caseTypeValue SMALLINT, companySizeValue SMALLINT, isMultinational BOOLEAN, isCasePublic BOOLEAN, caseGoals TEXT NOT NULL, companyProducts TEXT NOT NULL, description TEXT NOT NULL, created TIMESTAMP NOT NULL, updated TIMESTAMP NOT NULL)")
+        jdbc.execute("CREATE TABLE rcacase (id BIGINT PRIMARY KEY, URLHash VARCHAR(255), importId BIGINT, problemId BIGINT, ownerId BIGINT, name VARCHAR(255), companyName VARCHAR(255), caseTypeValue SMALLINT, companySizeValue SMALLINT, isMultinational BOOLEAN, isCasePublic BOOLEAN, anonymousEditing BOOLEAN NOT NULL DEFAULT FALSE, caseGoals TEXT NOT NULL, companyProducts TEXT NOT NULL, description TEXT NOT NULL, created TIMESTAMP NOT NULL, updated TIMESTAMP NOT NULL)")
         jdbc.execute("CREATE TABLE cause (id BIGINT PRIMARY KEY, name VARCHAR(255), creatorId BIGINT, rcaCaseId BIGINT, updated TIMESTAMP, statusValue SMALLINT, xCoordinate INT, yCoordinate INT)")
         jdbc.execute("CREATE TABLE relation (id BIGINT PRIMARY KEY, causeFrom BIGINT, causeTo BIGINT)")
         jdbc.execute("CREATE TABLE classification (id BIGINT PRIMARY KEY, name VARCHAR(255), explanation VARCHAR(255), abbreviation VARCHAR(255), rcaCaseId BIGINT, creatorId BIGINT, updated TIMESTAMP, classificationDimension INT, cause_id BIGINT)")

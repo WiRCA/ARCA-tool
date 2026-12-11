@@ -17,7 +17,7 @@ class CorrectionCommentHydrationTest {
             username = "sa"
             password = ""
         })
-        jdbc.execute("CREATE TABLE rcacase (id BIGINT PRIMARY KEY, URLHash VARCHAR(255), importId BIGINT, problemId BIGINT, ownerId BIGINT, name VARCHAR(255), companyName VARCHAR(255), caseTypeValue SMALLINT, companySizeValue SMALLINT, isMultinational BOOLEAN, isCasePublic BOOLEAN, caseGoals TEXT NOT NULL, companyProducts TEXT NOT NULL, description TEXT NOT NULL, created TIMESTAMP NOT NULL, updated TIMESTAMP NOT NULL)")
+        jdbc.execute("CREATE TABLE rcacase (id BIGINT PRIMARY KEY, URLHash VARCHAR(255), importId BIGINT, problemId BIGINT, ownerId BIGINT, name VARCHAR(255), companyName VARCHAR(255), caseTypeValue SMALLINT, companySizeValue SMALLINT, isMultinational BOOLEAN, isCasePublic BOOLEAN, anonymousEditing BOOLEAN NOT NULL DEFAULT FALSE, caseGoals TEXT NOT NULL, companyProducts TEXT NOT NULL, description TEXT NOT NULL, created TIMESTAMP NOT NULL, updated TIMESTAMP NOT NULL)")
         jdbc.execute("CREATE TABLE cause (id BIGINT PRIMARY KEY, name VARCHAR(255), creatorId BIGINT, rcaCaseId BIGINT, updated TIMESTAMP, statusValue SMALLINT, xCoordinate INT, yCoordinate INT)")
         jdbc.execute("CREATE TABLE relation (id BIGINT PRIMARY KEY, causeFrom BIGINT, causeTo BIGINT)")
         jdbc.execute("CREATE TABLE causelikes (id BIGINT PRIMARY KEY, causeId BIGINT, userId BIGINT)")
@@ -29,7 +29,7 @@ class CorrectionCommentHydrationTest {
         jdbc.execute("CREATE TABLE correctionlikes (id BIGINT PRIMARY KEY, correctionId BIGINT, userId BIGINT)")
 
         val timestamp = LocalDateTime.of(2026, 9, 19, 17, 0)
-        jdbc.update("INSERT INTO rcacase VALUES (1, 'correction', NULL, 10, 1, 'Case', 'Company', 1, 1, false, true, 'Goal', 'Product', 'Description', ?, ?)", timestamp, timestamp)
+        jdbc.update("INSERT INTO rcacase VALUES (1, 'correction', NULL, 10, 1, 'Case', 'Company', 1, 1, false, true, false, 'Goal', 'Product', 'Description', ?, ?)", timestamp, timestamp)
         jdbc.update("INSERT INTO cause VALUES (10, 'Cause', 1, 1, ?, 1, 100, 100)", timestamp)
         jdbc.update("INSERT INTO correction VALUES (20, 10, 'Fix', 'Description', 3)")
         jdbc.update("INSERT INTO correctioncomments VALUES (30, 20, 7, 'Good fix', 3, ?, ?)", timestamp, timestamp)

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CauseRepository
+import org.wirca.arca.rca.canEditGraph
 import org.wirca.arca.rca.ClassificationPairRepository
 import org.wirca.arca.user.UserRepository
 
@@ -35,9 +36,8 @@ class CauseClassificationController(
         } else {
             userRepository.findByEmail(authentication.name).orElse(null)
         }
-        val userId = user?.id
-        if (!access.isCasePublic && (userId == null || (access.caseOwnerId != userId && access.caseId !in user.caseIds))) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        if (!user.canEditGraph(access)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You may not change this RCA case")
         }
 
         val pairs = parsePairs(rawClassifications)

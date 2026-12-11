@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CauseAccess
 import org.wirca.arca.rca.CauseRepository
+import org.wirca.arca.rca.canEditGraph
 import org.wirca.arca.rca.RelationRepository
 import org.wirca.arca.user.UserRepository
 
@@ -75,16 +76,10 @@ class RelationController(
         } else {
             userRepository.findByEmail(authentication.name).orElse(null)
         }
-        val userId = user?.id
-        if (!hasCaseAccess(fromAccess, userId, user?.caseIds.orEmpty()) ||
-            !hasCaseAccess(toAccess, userId, user?.caseIds.orEmpty())
-        ) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        if (!user.canEditGraph(fromAccess) || !user.canEditGraph(toAccess)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You may not change this RCA case")
         }
         return fromAccess to toAccess
     }
 
-    private fun hasCaseAccess(access: CauseAccess, userId: Long?, caseIds: Set<Long>): Boolean =
-        access.isCasePublic ||
-            (userId != null && (access.caseOwnerId == userId || access.caseId in caseIds))
 }

@@ -28,7 +28,7 @@ class CauseClassificationControllerTest {
         val causes = mock(CauseRepository::class.java)
         val pairs = mock(ClassificationPairRepository::class.java)
         val users = mock(UserRepository::class.java)
-        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
         `when`(pairs.replaceForCause(12L, listOf(1L to 2L))).thenReturn(true)
         `when`(pairs.replaceForCause(12L, emptyList())).thenReturn(true)
         SecurityContextHolder.clearContext()
@@ -64,7 +64,7 @@ class CauseClassificationControllerTest {
         val causes = mock(CauseRepository::class.java)
         val pairs = mock(ClassificationPairRepository::class.java)
         val users = mock(UserRepository::class.java)
-        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false))
+        `when`(causes.findAccess(12L)).thenReturn(CauseAccess(3L, 10L, true, 10L, false, anonymousEditing = true))
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {

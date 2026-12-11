@@ -456,6 +456,7 @@ function init() {
 
             // Change cursor style when the mouse cursor is on a non-root node and we're not in relation mode
             onMouseEnter: function (node) {
+                if (!arca.canEdit) { return; }
                 if (node.data.isRootNode || relationFromNode) {
                     fd.canvas.getElement().style.cursor = 'pointer';
                 } else if (!relationFromNode) {
@@ -470,6 +471,7 @@ function init() {
 
             // Update node positions when dragged
             onDragMove: function (node, eventInfo, e) {
+                if (!arca.canEdit) { return; }
                 jQuery("#radial_menu").radmenu("hide");
                 jQuery("#radial_menu_relation").radmenu("hide");
                 if (!node.data.isRootNode) {
@@ -481,6 +483,7 @@ function init() {
             },
 
             onDragEnd: function (node, eventInfo, e) {
+                if (!arca.canEdit) { return; }
                 var oldX = node.data.xCoordinate;
                 var oldY = node.data.yCoordinate;
                 var pos = node.getPos('end');
@@ -509,7 +512,7 @@ function init() {
             // Add the click handler for opening a radial menu for nodes
             onClick: function (node, eventInfo, e) {
                 $("#help-message").hide();
-                if (arca.currentUser != null) {
+                if (arca.canEdit) {
                     if (node) {
                         if (relationFromNode) {
                             $.post(arca.urls.addRelation, {causeId: relationFromNode.id, toId: node.id});

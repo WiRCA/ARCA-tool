@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.query
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
+import java.sql.Types
 import java.time.LocalDateTime
 import kotlin.math.PI
 import kotlin.math.cos
@@ -18,6 +19,7 @@ data class CauseAccess(
     val isCasePublic: Boolean,
     val creatorId: Long,
     val isRootCause: Boolean,
+    val anonymousEditing: Boolean = false,
 )
 
 data class CauseLikeState(
@@ -74,7 +76,8 @@ class CauseRepository(
     }
 
     @Transactional(transactionManager = "mainDbTransactionManager")
-    fun createChild(parentCauseId: Long, name: String, creatorId: Long): Long {
+    /** An anonymous visitor creates causes without a [creatorId]. */
+    fun createChild(parentCauseId: Long, name: String, creatorId: Long?): Long {
         val parent = jdbcTemplate.query(
             """
                 SELECT c.rcaCaseId,
@@ -111,7 +114,7 @@ class CauseRepository(
                 arrayOf("id"),
             ).apply {
                 setString(1, name)
-                setLong(2, creatorId)
+                setObject(2, creatorId, Types.BIGINT)
                 setLong(3, parent.caseId)
                 setObject(4, updated)
                 setInt(5, StatusOfCause.DETECTED.value)
@@ -166,7 +169,7 @@ class CauseRepository(
     fun findAccess(causeId: Long): CauseAccess? =
         jdbcTemplate.query(
             """
-                SELECT c.rcaCaseId, r.ownerId, r.isCasePublic, c.creatorId, (r.problemId = c.id) AS isRootCause
+                SELECT c.rcaCaseId, r.ownerId, r.isCasePublic, r.anonymousEditing, c.creatorId, (r.problemId = c.id) AS isRootCause
                 FROM cause c
                 JOIN rcacase r ON r.id = c.rcaCaseId
                 WHERE c.id = ?
@@ -177,6 +180,7 @@ class CauseRepository(
                 caseId = rs.getLong("rcaCaseId"),
                 caseOwnerId = rs.getLong("ownerId"),
                 isCasePublic = rs.getBoolean("isCasePublic"),
+                anonymousEditing = rs.getBoolean("anonymousEditing"),
                 creatorId = rs.getLong("creatorId"),
                 isRootCause = rs.getBoolean("isRootCause"),
             )

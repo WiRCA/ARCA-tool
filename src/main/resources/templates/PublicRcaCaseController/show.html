@@ -31,6 +31,7 @@
     <script th:inline="javascript">
         window.arca = /*[[${graph}]]*/ {};
         arca.rcaCaseId = /*[[${rcaCase.id}]]*/ 0;
+        arca.canEdit = /*[[${canEditGraph}]]*/ false;
         arca.singlePoint = ' ' + /*[[#{editor.singlePoint}]]*/ 'point';
         arca.multiplePoints = ' ' + /*[[#{editor.multiplePoints}]]*/ 'points';
         arca.urls = {
@@ -229,7 +230,7 @@
             </div>
 
             <div class="modal-footer">
-                <form action="" onsubmit="addNewCauseAndClassify(); return false;">
+                <form action="" onsubmit="addNewCauseAndClassify(); return false;" th:if="${graph.currentUser != null}">
                     <input type="submit" th:value="#{addNewCauseAndClassify.title}" class="btn success" id="addcauseandclassify-submit" />
                 </form>
                 <form action="" onsubmit="addNewCause(); return false;">

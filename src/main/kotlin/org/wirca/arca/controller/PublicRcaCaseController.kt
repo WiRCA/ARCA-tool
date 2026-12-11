@@ -14,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest
 import java.nio.charset.StandardCharsets
 import org.wirca.arca.rca.RcaCaseGraphBootstrapService
 import org.wirca.arca.rca.RcaCaseRepository
+import org.wirca.arca.rca.canEditGraph
 import org.wirca.arca.rca.currentUser
 import org.wirca.arca.rca.isMemberOf
 import org.wirca.arca.rca.owns
@@ -44,6 +45,7 @@ class PublicRcaCaseController(
         val caseId = requireNotNull(rcaCase.id) { "Accessible RCA case must have an ID" }
         model.addAttribute("canManageCase", user.isMemberOf(rcaCase))
         model.addAttribute("isOwner", user.owns(rcaCase))
+        model.addAttribute("canEditGraph", user.canEditGraph(rcaCase))
         model.addAttribute(
             "graph",
             graphBootstrapService.build(

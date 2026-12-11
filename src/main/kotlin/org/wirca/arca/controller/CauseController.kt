@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rca.CauseLikeState
 import org.wirca.arca.rca.CauseRepository
+import org.wirca.arca.rca.canEditGraph
+import org.wirca.arca.rca.currentUser
 import org.wirca.arca.user.UserRepository
 
 @Controller
@@ -25,24 +27,17 @@ class CauseController(
         @RequestParam name: String,
         @RequestParam(required = false, defaultValue = "false") classify: Boolean,
     ) {
-        val authentication = SecurityContextHolder.getContext().authentication
-        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authentication required")
-        }
-        val user = userRepository.findByEmail(authentication.name).orElse(null)
-            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user not found")
-        val userId = user.id
-            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user has no id")
         val access = causeRepository.findAccess(causeId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
-        if (!access.isCasePublic && access.caseOwnerId != userId && access.caseId !in user.caseIds) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        val user = userRepository.currentUser()
+        if (!user.canEditGraph(access)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You may not change this RCA case")
         }
         val trimmedName = name.trim()
         if (trimmedName.isEmpty() || trimmedName.length > 255) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Cause name must be between 1 and 255 characters")
         }
-        val childId = causeRepository.createChild(causeId, trimmedName, userId)
+        val childId = causeRepository.createChild(causeId, trimmedName, user?.id)
         val parent = causeRepository.findEventNode(causeId)
             ?: error("Parent cause $causeId could not be loaded for its event")
         val child = causeRepository.findEventNode(childId)
@@ -111,15 +106,8 @@ class CauseController(
     ) {
         val access = causeRepository.findAccess(causeId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
-        val authentication = SecurityContextHolder.getContext().authentication
-        val user = if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
-            null
-        } else {
-            userRepository.findByEmail(authentication.name).orElse(null)
-        }
-        val userId = user?.id
-        if (!access.isCasePublic && (userId == null || (access.caseOwnerId != userId && access.caseId !in user.caseIds))) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        if (!userRepository.currentUser().canEditGraph(access)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You may not change this RCA case")
         }
         if (causeRepository.updateCoordinates(causeId, x, y) != 1) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")

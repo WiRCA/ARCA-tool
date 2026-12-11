@@ -53,6 +53,17 @@ export class Graph {
         await this.page.mouse.click(point.x, point.y);
     }
 
+    /** Drags a node with the mouse and returns where it is afterwards. */
+    async drag(name, dx, dy) {
+        await this.settled();
+        const box = await this.node(name).boundingBox();
+        await this.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await this.page.mouse.down();
+        await this.page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy, { steps: 8 });
+        await this.page.mouse.up();
+        return { before: box, after: await this.node(name).boundingBox() };
+    }
+
     menuItem(action) {
         return this.page.locator(`#radmenu-event-${action}:visible`);
     }
