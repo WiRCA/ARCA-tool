@@ -1,8 +1,12 @@
-package org.wirca.arca.rca
+package org.wirca.arca.classification
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.wirca.arca.rca.Cause
+import org.wirca.arca.rca.Correction
+import org.wirca.arca.rca.RcaCase
+import org.wirca.arca.rca.Relation
 
 class ClassificationAnalysisTest {
     private var nextId = 100L

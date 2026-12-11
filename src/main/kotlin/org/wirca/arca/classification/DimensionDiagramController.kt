@@ -23,30 +23,24 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.controller
+package org.wirca.arca.classification
 
 import jakarta.servlet.http.HttpServletRequest
-import org.springframework.context.MessageSource
-import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
-import org.wirca.arca.rca.ClassificationTableData
+import org.wirca.arca.controller.CasePageAccess
 
 @Controller
-class ClassificationTableController(
+class DimensionDiagramController(
     private val casePages: CasePageAccess,
-    private val messageSource: MessageSource,
 ) {
-    @GetMapping("/{urlHash}/table")
-    fun index(@PathVariable urlHash: String, model: Model, request: HttpServletRequest): String {
+    @GetMapping("/{urlHash}/dimensions")
+    fun show(@PathVariable urlHash: String, model: Model, request: HttpServletRequest): String {
         val rcaCase = casePages.findCase(urlHash, request) ?: return CasePageAccess.LOGIN_REDIRECT
         model.addAttribute("rcaCase", rcaCase)
-        model.addAttribute("classificationTable", ClassificationTableData.fromCase(rcaCase, totalName()))
-        return "ClassificationTableController/index"
+        model.addAttribute("diagram", ClassificationRelationMapData.fromCase(rcaCase))
+        return "DimensionDiagramController/show"
     }
-
-    private fun totalName(): String =
-        messageSource.getMessage("classificationTablePage.total", null, LocaleContextHolder.getLocale())
 }

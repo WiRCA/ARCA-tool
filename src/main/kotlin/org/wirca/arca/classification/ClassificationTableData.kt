@@ -23,7 +23,9 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.classification
+
+import org.wirca.arca.rca.RcaCase
 
 /**
  * Shares of classified causes by process area (rows, the "where" dimension) and cause class (columns, "what").

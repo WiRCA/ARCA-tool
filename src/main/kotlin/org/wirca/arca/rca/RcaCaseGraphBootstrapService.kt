@@ -27,6 +27,8 @@ package org.wirca.arca.rca
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import org.springframework.stereotype.Service
+import org.wirca.arca.classification.Classification
+import org.wirca.arca.classification.ClassificationPair
 
 data class RcaCaseGraphBootstrapData(
     val currentUser: Long?,

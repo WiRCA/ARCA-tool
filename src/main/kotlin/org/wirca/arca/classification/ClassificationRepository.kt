@@ -23,7 +23,7 @@
  *  THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.classification
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
@@ -31,6 +31,8 @@ import org.springframework.jdbc.core.query
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
+import org.wirca.arca.rca.Cause
+import org.wirca.arca.rca.RcaCase
 import java.sql.ResultSet
 
 data class ClassificationCaseAccess(

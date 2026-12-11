@@ -23,15 +23,30 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.classification
 
-/**
- * Merges classifications with the same name and dimension, so that several cases can be combined into one
- * classification table or diagram. The first classification seen represents the others.
- */
-internal class ClassificationNormalizer {
-    private val representatives = mutableMapOf<Pair<Int, String>, Classification>()
+import jakarta.servlet.http.HttpServletRequest
+import org.springframework.context.MessageSource
+import org.springframework.context.i18n.LocaleContextHolder
+import org.springframework.stereotype.Controller
+import org.springframework.ui.Model
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.wirca.arca.controller.CasePageAccess
 
-    fun normalize(classification: Classification): Classification =
-        representatives.getOrPut(classification.classificationDimension to classification.name) { classification }
+@Controller
+class ClassificationTableController(
+    private val casePages: CasePageAccess,
+    private val messageSource: MessageSource,
+) {
+    @GetMapping("/{urlHash}/table")
+    fun index(@PathVariable urlHash: String, model: Model, request: HttpServletRequest): String {
+        val rcaCase = casePages.findCase(urlHash, request) ?: return CasePageAccess.LOGIN_REDIRECT
+        model.addAttribute("rcaCase", rcaCase)
+        model.addAttribute("classificationTable", ClassificationTableData.fromCase(rcaCase, totalName()))
+        return "ClassificationTableController/index"
+    }
+
+    private fun totalName(): String =
+        messageSource.getMessage("classificationTablePage.total", null, LocaleContextHolder.getLocale())
 }

@@ -23,37 +23,25 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.classification
 
+import jakarta.persistence.Column
+import jakarta.persistence.Convert
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
-import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 
-/**
- * A representation of a child-parent classification relationship related to a cause - that is, a parent-child pair of
- * classifications.
- */
 @Entity
-@Table(name = "classificationpair")
-class ClassificationPair(
+@Table(name = "dimension")
+class ClassificationDimension(
 	@Id
 	@GeneratedValue
 	var id: Long? = null,
 
-	@ManyToOne
-	var parent: Classification,
+	var name: String,
 
-	@ManyToOne
-	var child: Classification
-) {
-
-	val parentId: Long?
-	    get() = parent.id
-
-	val childId: Long?
-	    get() = child.id
-
-	override fun toString(): String = "${parent.id}:${child.id}"
-}
+	@Convert(converter = ClassificationDimensionIdConverter::class)
+	@Column(name = "dimensionId")
+	var dimensionId: ClassificationDimensionId
+) 

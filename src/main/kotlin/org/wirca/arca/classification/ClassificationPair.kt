@@ -23,57 +23,37 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.classification
 
-import jakarta.persistence.Basic
-import jakarta.persistence.CascadeType
-import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
-import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
-import jakarta.persistence.PrePersist
-import jakarta.persistence.PreUpdate
 import jakarta.persistence.Table
-import java.time.LocalDateTime
 
+/**
+ * A representation of a child-parent classification relationship related to a cause - that is, a parent-child pair of
+ * classifications.
+ */
 @Entity
-@Table(name = "classification")
-class Classification(
-    @Id
-    @GeneratedValue
-    var id: Long? = null,
+@Table(name = "classificationpair")
+class ClassificationPair(
+	@Id
+	@GeneratedValue
+	var id: Long? = null,
 
-    var name: String,
-    var explanation: String,
-    var abbreviation: String,
+	@ManyToOne
+	var parent: Classification,
 
-    @ManyToOne(cascade = [CascadeType.PERSIST])
-    @JoinColumn(name = "rcaCaseId")
-    var rcaCase: RcaCase,
-
-    var creatorId: Long,
-
-    @Column(name = "updated", nullable = false)
-    var updated: LocalDateTime = LocalDateTime.now(),
-
-    @Basic
-    var classificationDimension: Int,
-
-    @ManyToOne
-    var cause: Cause? = null,
+	@ManyToOne
+	var child: Classification
 ) {
 
-    @PrePersist
-    fun onCreate() {
-        updated = LocalDateTime.now()
-        rcaCase.updated = updated
-    }
+	val parentId: Long?
+	    get() = parent.id
 
-    @PreUpdate
-    fun onUpdate() {
-        updated = LocalDateTime.now()
-        rcaCase.updated = updated
-    }
+	val childId: Long?
+	    get() = child.id
+
+	override fun toString(): String = "${parent.id}:${child.id}"
 }

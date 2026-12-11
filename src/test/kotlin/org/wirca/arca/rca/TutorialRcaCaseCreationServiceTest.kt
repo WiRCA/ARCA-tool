@@ -9,6 +9,8 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockingDetails
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import org.wirca.arca.classification.ClassificationDimensionId
+import org.wirca.arca.classification.ClassificationRepository
 import org.wirca.arca.user.User
 
 class TutorialRcaCaseCreationServiceTest {

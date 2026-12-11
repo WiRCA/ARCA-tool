@@ -23,7 +23,7 @@
  *  THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.classification
 
 enum class ClassificationDimensionId(val dimensionId: Int) {
     WHAT(1),

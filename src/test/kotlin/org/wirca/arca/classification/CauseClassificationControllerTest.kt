@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.classification
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -10,9 +10,9 @@ import org.mockito.Mockito.`when`
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.controller.CaseEventStream
 import org.wirca.arca.rca.CauseAccess
 import org.wirca.arca.rca.CauseRepository
-import org.wirca.arca.rca.ClassificationPairRepository
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 import java.util.Optional

@@ -1,9 +1,12 @@
-package org.wirca.arca.rca
+package org.wirca.arca.classification
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Test
+import org.wirca.arca.rca.Cause
+import org.wirca.arca.rca.MainDatabase
+import org.wirca.arca.rca.RcaCase
 
 class ClassificationGraphTest {
 

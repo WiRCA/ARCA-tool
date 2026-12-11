@@ -1,4 +1,4 @@
-package org.wirca.arca.rca
+package org.wirca.arca.classification
 
 import jakarta.persistence.AttributeConverter
 import jakarta.persistence.Converter

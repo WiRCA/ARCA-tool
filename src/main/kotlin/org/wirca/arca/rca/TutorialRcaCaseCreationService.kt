@@ -27,6 +27,8 @@ package org.wirca.arca.rca
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.wirca.arca.classification.ClassificationDimensionId
+import org.wirca.arca.classification.ClassificationRepository
 import org.wirca.arca.user.User
 
 @Service

@@ -23,7 +23,10 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.classification
+
+import org.wirca.arca.rca.Cause
+import org.wirca.arca.rca.RcaCase
 
 /**
  * The data of the classification (dimension) diagram: how strongly classifications are connected through the causes

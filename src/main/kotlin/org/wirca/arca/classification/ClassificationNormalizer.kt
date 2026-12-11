@@ -23,24 +23,15 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.controller
+package org.wirca.arca.classification
 
-import jakarta.servlet.http.HttpServletRequest
-import org.springframework.stereotype.Controller
-import org.springframework.ui.Model
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PathVariable
-import org.wirca.arca.rca.ClassificationRelationMapData
+/**
+ * Merges classifications with the same name and dimension, so that several cases can be combined into one
+ * classification table or diagram. The first classification seen represents the others.
+ */
+internal class ClassificationNormalizer {
+    private val representatives = mutableMapOf<Pair<Int, String>, Classification>()
 
-@Controller
-class DimensionDiagramController(
-    private val casePages: CasePageAccess,
-) {
-    @GetMapping("/{urlHash}/dimensions")
-    fun show(@PathVariable urlHash: String, model: Model, request: HttpServletRequest): String {
-        val rcaCase = casePages.findCase(urlHash, request) ?: return CasePageAccess.LOGIN_REDIRECT
-        model.addAttribute("rcaCase", rcaCase)
-        model.addAttribute("diagram", ClassificationRelationMapData.fromCase(rcaCase))
-        return "DimensionDiagramController/show"
-    }
+    fun normalize(classification: Classification): Classification =
+        representatives.getOrPut(classification.classificationDimension to classification.name) { classification }
 }

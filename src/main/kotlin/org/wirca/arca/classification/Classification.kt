@@ -23,25 +23,59 @@
  * THE SOFTWARE.
  */
 
-package org.wirca.arca.rca
+package org.wirca.arca.classification
 
+import jakarta.persistence.Basic
+import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
-import jakarta.persistence.Convert
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.PrePersist
+import jakarta.persistence.PreUpdate
 import jakarta.persistence.Table
+import org.wirca.arca.rca.Cause
+import org.wirca.arca.rca.RcaCase
+import java.time.LocalDateTime
 
 @Entity
-@Table(name = "dimension")
-class ClassificationDimension(
-	@Id
-	@GeneratedValue
-	var id: Long? = null,
+@Table(name = "classification")
+class Classification(
+    @Id
+    @GeneratedValue
+    var id: Long? = null,
 
-	var name: String,
+    var name: String,
+    var explanation: String,
+    var abbreviation: String,
 
-	@Convert(converter = ClassificationDimensionIdConverter::class)
-	@Column(name = "dimensionId")
-	var dimensionId: ClassificationDimensionId
-) 
+    @ManyToOne(cascade = [CascadeType.PERSIST])
+    @JoinColumn(name = "rcaCaseId")
+    var rcaCase: RcaCase,
+
+    var creatorId: Long,
+
+    @Column(name = "updated", nullable = false)
+    var updated: LocalDateTime = LocalDateTime.now(),
+
+    @Basic
+    var classificationDimension: Int,
+
+    @ManyToOne
+    var cause: Cause? = null,
+) {
+
+    @PrePersist
+    fun onCreate() {
+        updated = LocalDateTime.now()
+        rcaCase.updated = updated
+    }
+
+    @PreUpdate
+    fun onUpdate() {
+        updated = LocalDateTime.now()
+        rcaCase.updated = updated
+    }
+}

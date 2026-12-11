@@ -30,6 +30,8 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.query
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
+import org.wirca.arca.classification.Classification
+import org.wirca.arca.classification.ClassificationPair
 import java.sql.ResultSet
 import java.sql.Types
 import java.time.LocalDateTime

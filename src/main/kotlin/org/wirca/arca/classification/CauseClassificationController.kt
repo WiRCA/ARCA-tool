@@ -1,4 +1,4 @@
-package org.wirca.arca.controller
+package org.wirca.arca.classification
 
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.controller.CaseEventStream
 import org.wirca.arca.rca.CauseRepository
-import org.wirca.arca.rca.ClassificationPairRepository
 import org.wirca.arca.rca.canEditGraph
 import org.wirca.arca.user.UserRepository
 import org.wirca.arca.web.resolveParameterAlias
