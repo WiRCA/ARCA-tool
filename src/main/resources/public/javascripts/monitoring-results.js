@@ -66,24 +66,26 @@ function initMonitoringResults(options) {
     table.find('a.like').click(function () {
         var type = $(this).closest('tr').attr('id').split('-')[0];
         var id = $(this).closest('tr').attr('id').split('-')[1];
-        var parameters = {};
-        parameters[type + 'Id'] = id;
-        $.post(options.urls[$(this).data('action') + type], parameters, function (data) {
+        var method = $(this).data('action') == 'like' ? 'PUT' : 'DELETE';
+        apiRequest(method, itemUrl(type, id, '/like')).success(function (data) {
             $('#' + type + '-' + id + '-likes').text(data.count);
-            $('#' + type + '-' + id + '-likebutton').toggle(!data.hasliked || data.isowner);
-            $('#' + type + '-' + id + '-dislikebutton').toggle(data.hasliked);
+            $('#' + type + '-' + id + '-likebutton').toggle(!data.hasLiked || data.isOwner);
+            $('#' + type + '-' + id + '-dislikebutton').toggle(data.hasLiked);
             table.trigger('update');
         });
     });
 
-    function editableStatus(type, url, parameter, statuses) {
+    // The API address of a cause or a corrective action
+    function itemUrl(type, id, path) {
+        var collection = type == 'cause' ? '/causes/' : '/corrections/';
+        return options.apiUrl + collection + encodeURIComponent(id) + path;
+    }
+
+    function editableStatus(type, statuses) {
         table.find('.editable.' + type + '-status').editable(function (value) {
             var cell = $(this), oldText = this.revert;
-            var parameters = {};
-            parameters[type + 'Id'] = cell.parent().attr('id').replace(type + '-', '');
-            parameters[parameter] = value;
-            $.post(url, parameters, function (changed) {
-                if (!changed) { cell.html(oldText); }
+            var id = cell.parent().attr('id').replace(type + '-', '');
+            apiRequest('PUT', itemUrl(type, id, '/status'), {status: value}).success(function () {
                 table.trigger('update');
             }).error(function () { cell.html(oldText); });
             return escapeHtml(statuses[value]);
@@ -100,6 +102,6 @@ function initMonitoringResults(options) {
             submit: 'ok'
         });
     }
-    editableStatus('cause', options.urls.causeStatus, 'statusOfCause', options.causeStatuses);
-    editableStatus('correction', options.urls.correctionStatus, 'statusOfCorrection', options.correctionStatuses);
+    editableStatus('cause', options.causeStatuses);
+    editableStatus('correction', options.correctionStatuses);
 }

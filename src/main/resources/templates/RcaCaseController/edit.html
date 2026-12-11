@@ -25,12 +25,12 @@
 
 <html th:replace="~{ main :: common_content(#{editRCA.title}, _, _, #{editRCA.title}, '', ~{::.content-body}) }">
 <div class="content-body">
-    <form id="editRCACase" th:action="@{/rcacases/{id}/edit(id=${rcaCase.id})}" th:object="${form}" method="post">
+    <form id="editRCACase" th:action="@{/cases/{hash}(hash=${rcaCase.URLHash})}" th:object="${form}" method="post">
         <th:block th:replace="~{RcaCaseController/fields :: fields(false, ${isOwner})}"></th:block>
 
         <div class="actions">
             <input class="btn success" type="submit" id="save" th:value="#{editRCA.save}" />
-            <a class="btn cancel" th:href="@{/{hash}(hash=${rcaCase.URLHash})}" th:text="#{dialog.cancel}"></a>
+            <a class="btn cancel" th:href="@{/cases/{hash}(hash=${rcaCase.URLHash})}" th:text="#{dialog.cancel}"></a>
         </div>
     </form>
 </div>

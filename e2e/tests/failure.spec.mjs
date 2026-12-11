@@ -29,14 +29,14 @@ test('a dialog keeps its text when the connection fails, so saving can be tried 
     await page.fill('#ideaName', 'Automate');
     await page.fill('#ideaDescription', 'A long description');
 
-    await page.route('**/CauseController/addCorrection', route => route.abort());
+    await page.route('**/api/causes/*/corrections', route => route.abort());
     await page.click('#submitCorrectiveActionButton');
     await expect(message).toBeVisible();
     await page.click('#change-failed-message-close');
     await expect(message).toBeHidden();
     await expect(page.locator('#ideaDescription')).toHaveValue('A long description');
 
-    await page.unroute('**/CauseController/addCorrection');
+    await page.unroute('**/api/causes/*/corrections');
     await page.click('#submitCorrectiveActionButton');
     await expect(graph.node('Late release')).toHaveClass(/corrected/);
     await expect(message).toBeHidden();

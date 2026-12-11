@@ -39,7 +39,7 @@ class ClassificationTableController(
     private val casePages: CasePageAccess,
     private val messageSource: MessageSource,
 ) {
-    @GetMapping("/{urlHash}/table")
+    @GetMapping("/cases/{urlHash}/table")
     fun index(@PathVariable urlHash: String, model: Model, request: HttpServletRequest): String {
         val rcaCase = casePages.findCase(urlHash, request) ?: return CasePageAccess.LOGIN_REDIRECT
         model.addAttribute("rcaCase", rcaCase)

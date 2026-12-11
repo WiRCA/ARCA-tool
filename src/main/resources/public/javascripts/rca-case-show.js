@@ -234,7 +234,7 @@ var labelType, useGradients, nativeTextSupport, animate;
 function moveNode(node, x, y) {
     node.data.xCoordinate = Math.round(x);
     node.data.yCoordinate = Math.round(y);
-    $.post(arca.urls.moveNode, {causeId: node.id, x: node.data.xCoordinate, y: node.data.yCoordinate});
+    apiRequest('PUT', causeUrl(node.id, '/position'), {x: node.data.xCoordinate, y: node.data.yCoordinate});
 }
 
 
@@ -302,7 +302,7 @@ function init() {
 
             // Removal of a cause
             if ($selected[0].id == "radmenu-event-removeCause") {
-                $.post(arca.urls.deleteCause, {causeId: selectedNode.id});
+                apiRequest('DELETE', causeUrl(selectedNode.id));
                 jQuery("#radial_menu").radmenu("hide");
             }
 
@@ -329,8 +329,7 @@ function init() {
             else if ($selected[0].id == "radmenu-event-addCorrection") {
                 var $modal_body = $("#my_modal_body");
                 $.get(
-                    arca.urls.getCorrections,
-                    {causeId: selectedNode.id},
+                    arca.urls.causePages + '/' + encodeURIComponent(selectedNode.id) + '/corrections',
                     function (data) {
                         $modal_body.html(" ");
                         if (data) {
@@ -389,7 +388,7 @@ function init() {
 
            // Removal of a relation
            if ($selected[0].id == "radmenu-event-removeRelation") {
-               $.post(arca.urls.deleteRelation, {causeId: selectedEdge.nodeFrom.id, toId: selectedEdge.nodeTo.id});
+               apiRequest('DELETE', causeUrl(selectedEdge.nodeFrom.id, '/relations/' + encodeURIComponent(selectedEdge.nodeTo.id)));
                jQuery("#radial_menu_relation").radmenu("hide");
            }
        },
@@ -515,7 +514,7 @@ function init() {
                 if (arca.canEdit) {
                     if (node) {
                         if (relationFromNode) {
-                            $.post(arca.urls.addRelation, {causeId: relationFromNode.id, toId: node.id});
+                            apiRequest('POST', causeUrl(relationFromNode.id, '/relations'), {toId: parseInt(node.id, 10)});
                             relationFromNode = null;
                             $("#relation-help-message").fadeOut(80, "linear");
                         } else {

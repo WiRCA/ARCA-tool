@@ -56,13 +56,13 @@
 <th:block id="page-content">
 <div id="classificationTableHelp">
  <div id="RCAgraphButton">
-    <a th:href="@{/{hash}(hash=${rcaCase.URLHash})}">
+    <a th:href="@{/cases/{hash}(hash=${rcaCase.URLHash})}">
         <img height="50" width="43" id="RCAgraphButtonImage" th:src="@{/images/causetreebutton.png}" />
     </a>
 </div>
 
     <div id="dimensionButton">
-        <a th:href="@{/{hash}/dimensions(hash=${rcaCase.URLHash})}">
+        <a th:href="@{/cases/{hash}/dimensions(hash=${rcaCase.URLHash})}">
             <img height="50" width="43" id="dimensionButtonImage" th:src="@{/images/dimensiondiagrambutton.png}" th:alt="#{dimensionDiagram.link}" />
         </a>
     </div>

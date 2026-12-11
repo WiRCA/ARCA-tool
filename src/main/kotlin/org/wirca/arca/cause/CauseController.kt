@@ -2,30 +2,28 @@ package org.wirca.arca.cause
 
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.stereotype.Controller
-import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestParam
-import org.springframework.web.bind.annotation.ResponseBody
+import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.api.CausesApi
+import org.wirca.arca.api.model.CauseRename
+import org.wirca.arca.api.model.CreatedId
+import org.wirca.arca.api.model.LikeState
+import org.wirca.arca.api.model.NewCause
+import org.wirca.arca.api.model.Position
 import org.wirca.arca.casepage.CaseEventStream
 import org.wirca.arca.rcacase.canEditGraph
 import org.wirca.arca.rcacase.currentUser
 import org.wirca.arca.user.UserRepository
 
-@Controller
+@RestController
 class CauseController(
     private val causeRepository: CauseRepository,
     private val userRepository: UserRepository,
     private val eventStream: CaseEventStream,
-) {
-    @PostMapping("/CauseController/addCause")
-    @ResponseBody
-    fun addCause(
-        @RequestParam causeId: Long,
-        @RequestParam name: String,
-        @RequestParam(required = false, defaultValue = "false") classify: Boolean,
-    ) {
+) : CausesApi {
+    override fun addCause(causeId: Long, newCause: NewCause): CreatedId {
+        val name = newCause.name
+        val classify = newCause.classify ?: false
         val access = causeRepository.findAccess(causeId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
         val user = userRepository.currentUser()
@@ -56,11 +54,10 @@ class CauseController(
                 "classify" to classify,
             ),
         )
+        return CreatedId(childId)
     }
 
-    @PostMapping("/CauseController/deleteCause")
-    @ResponseBody
-    fun deleteCause(@RequestParam causeId: Long) {
+    override fun deleteCause(causeId: Long) {
         val authentication = SecurityContextHolder.getContext().authentication
         if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authentication required")
@@ -88,21 +85,12 @@ class CauseController(
         )
     }
 
-    @PostMapping("/CauseController/like")
-    @ResponseBody
-    fun like(@RequestParam causeId: Long): CauseLikeState = updateLike(causeId, add = true)
+    override fun likeCause(causeId: Long): LikeState = updateLike(causeId, add = true).toApi()
 
-    @PostMapping("/CauseController/dislike")
-    @ResponseBody
-    fun dislike(@RequestParam causeId: Long): CauseLikeState = updateLike(causeId, add = false)
+    override fun unlikeCause(causeId: Long): LikeState = updateLike(causeId, add = false).toApi()
 
-    @PostMapping("/CauseController/nodeMoved")
-    @ResponseBody
-    fun nodeMoved(
-        @RequestParam causeId: Long,
-        @RequestParam x: Int,
-        @RequestParam y: Int,
-    ) {
+    override fun moveCause(causeId: Long, position: Position) {
+        val (x, y) = position
         val access = causeRepository.findAccess(causeId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
         if (!userRepository.currentUser().canEditGraph(access)) {
@@ -156,20 +144,8 @@ class CauseController(
         return updatedState
     }
 
-    @PostMapping("/causes/{causeId}/rename")
-    @ResponseBody
-    fun renameCause(@PathVariable causeId: Long, @RequestParam name: String): Boolean =
-        renameCauseById(causeId, name)
-
-    @PostMapping("/CauseController/renameCause")
-    @ResponseBody
-    fun legacyRenameCause(
-        @RequestParam("causeId") causeId: Long,
-        @RequestParam("name") name: String,
-    ): Boolean =
-        renameCauseById(causeId, name)
-
-    private fun renameCauseById(causeId: Long, name: String): Boolean {
+    override fun renameCause(causeId: Long, causeRename: CauseRename) {
+        val name = causeRename.name
         val authentication = SecurityContextHolder.getContext().authentication
         if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")
@@ -197,6 +173,7 @@ class CauseController(
             access.caseId,
             mapOf("type" to "causeRenameEvent", "causeId" to causeId.toString(), "newName" to trimmedName),
         )
-        return true
     }
 }
+
+internal fun CauseLikeState.toApi() = LikeState(count = count, hasLiked = hasLiked, isOwner = isOwner)

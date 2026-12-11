@@ -24,6 +24,7 @@ import jakarta.servlet.http.HttpServletRequest
 import org.wirca.arca.cause.Cause
 import org.wirca.arca.cause.CauseRepository
 import org.wirca.arca.classification.Classification
+import org.wirca.arca.classification.ClassificationDimensionId
 import org.wirca.arca.classification.ClassificationRepository
 import org.wirca.arca.rcacase.CompanySize
 import org.wirca.arca.rcacase.RcaCase
@@ -101,7 +102,7 @@ class PublicRcaCaseControllerTest {
         assertEquals(1L, graphBootstrap.lastReceived)
         assertEquals(30L, graphBootstrap.classifications.getValue("30").id)
         assertEquals("Unused classification", graphBootstrap.classifications.getValue("30").title)
-        assertEquals(2, graphBootstrap.classifications.getValue("30").dimension)
+        assertEquals(ClassificationDimensionId.PROCESS_AREA, graphBootstrap.classifications.getValue("30").dimension)
         assertEquals("UC", graphBootstrap.classifications.getValue("30").abbreviation)
         assertEquals("Available but not yet assigned", graphBootstrap.classifications.getValue("30").explanation)
         assertEquals(null, graphBootstrap.currentUser)
@@ -215,7 +216,7 @@ class PublicRcaCaseControllerTest {
 
         handler.onAuthenticationSuccess(request, response, authentication)
 
-        assertEquals("/arca/https:%2F%2Fexample.org%2Fpath", response.redirectedUrl)
+        assertEquals("/arca/cases/https:%2F%2Fexample.org%2Fpath", response.redirectedUrl)
         assertEquals(
             null,
             request.getSession(false)!!.getAttribute(PrivateCaseLoginSuccessHandler.PRIVATE_CASE_URL_HASH),
@@ -224,7 +225,7 @@ class PublicRcaCaseControllerTest {
         val noCaseRequest = MockHttpServletRequest().apply { contextPath = "/arca" }
         val noCaseResponse = MockHttpServletResponse()
         handler.onAuthenticationSuccess(noCaseRequest, noCaseResponse, authentication)
-        assertEquals("/arca/user", noCaseResponse.redirectedUrl)
+        assertEquals("/arca/cases", noCaseResponse.redirectedUrl)
     }
 
     @Test
@@ -327,7 +328,7 @@ class PublicRcaCaseControllerTest {
             ExtendedModelMap(),
         )
 
-        assertTrue(result.matches(Regex("redirect:/[0-9a-f-]{36}")))
+        assertTrue(result.matches(Regex("redirect:/cases/[0-9a-f-]{36}")))
         assertTrue(owner.caseIds.contains(55L))
         verify(userRepository).save(owner)
         SecurityContextHolder.clearContext()
@@ -361,7 +362,7 @@ class PublicRcaCaseControllerTest {
             ownerId = 99L,
         )
 
-        `when`(repository.findWithoutCauses(50L)).thenReturn(sharedCase)
+        `when`(repository.findWithoutCauses("shared-hash")).thenReturn(sharedCase)
         `when`(userRepository.findByEmail("collab@example.com")).thenReturn(Optional.of(collaborator))
         SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken(
             collaborator.email,
@@ -370,7 +371,7 @@ class PublicRcaCaseControllerTest {
         )
 
         val model: Model = ExtendedModelMap()
-        val view = controller.edit(50L, model)
+        val view = controller.edit("shared-hash", model)
 
         assertEquals("RcaCaseController/edit", view)
         assertEquals(sharedCase, model.getAttribute("rcaCase"))
@@ -395,11 +396,11 @@ class PublicRcaCaseControllerTest {
             isCasePublic = false,
             ownerId = 99L,
         )
-        `when`(repository.findWithoutCauses(51L)).thenReturn(privateCase)
+        `when`(repository.findWithoutCauses("private-hash")).thenReturn(privateCase)
 
         val exception = assertThrows(ResponseStatusException::class.java) {
             controller.updateCase(
-                51L,
+                "private-hash",
                 RcaCaseForm(caseName = "Changed name"),
                 ExtendedModelMap(),
             )
@@ -420,17 +421,17 @@ class PublicRcaCaseControllerTest {
             ownerId = 9L,
             isMultinational = true,
         )
-        `when`(repository.findWithoutCauses(52L)).thenReturn(rcaCase)
+        `when`(repository.findWithoutCauses("international")).thenReturn(rcaCase)
         `when`(users.findByEmail(owner.email)).thenReturn(Optional.of(owner))
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(owner.email, null, listOf(SimpleGrantedAuthority("ROLE_USER")))
         val controller = RcaCaseController(repository, users, mock(RcaCaseCreationService::class.java))
 
         val editModel = ExtendedModelMap()
-        controller.edit(52L, editModel)
+        controller.edit("international", editModel)
         assertEquals(true, (editModel.getAttribute("form") as RcaCaseForm).isMultinational)
 
-        controller.updateCase(52L, RcaCaseForm(caseName = "International case", isMultinational = false), ExtendedModelMap())
+        controller.updateCase("international", RcaCaseForm(caseName = "International case", isMultinational = false), ExtendedModelMap())
 
         assertEquals(false, rcaCase.isMultinational)
         verify(repository).update(rcaCase)

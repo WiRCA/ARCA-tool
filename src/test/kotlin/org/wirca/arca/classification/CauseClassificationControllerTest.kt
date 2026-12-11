@@ -10,6 +10,8 @@ import org.mockito.Mockito.`when`
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.api.model.CauseClassifications
+import org.wirca.arca.api.model.ClassificationPair
 import org.wirca.arca.casepage.CaseEventStream
 import org.wirca.arca.cause.CauseAccess
 import org.wirca.arca.cause.CauseRepository
@@ -24,7 +26,7 @@ class CauseClassificationControllerTest {
     }
 
     @Test
-    fun `public case accepts legacy classification pairs and clears on empty input`() {
+    fun `public case accepts classification pairs and clears on empty input`() {
         val causes = mock(CauseRepository::class.java)
         val pairs = mock(ClassificationPairRepository::class.java)
         val users = mock(UserRepository::class.java)
@@ -34,8 +36,8 @@ class CauseClassificationControllerTest {
         SecurityContextHolder.clearContext()
         val controller = CauseClassificationController(causes, pairs, users, CaseEventStream(0L))
 
-        assertEquals(mapOf("success" to true), controller.setClassifications(12L, "1:2"))
-        controller.setClassifications(12L, "")
+        controller.setCauseClassifications(12L, CauseClassifications(listOf(ClassificationPair(1L, 2L))))
+        controller.setCauseClassifications(12L, CauseClassifications(emptyList()))
 
         verify(pairs).replaceForCause(12L, listOf(1L to 2L))
         verify(pairs).replaceForCause(12L, emptyList())
@@ -53,14 +55,14 @@ class CauseClassificationControllerTest {
             UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseClassificationController(causes, pairs, users, CaseEventStream(0L)).setClassifications(12L, "1:2")
+            CauseClassificationController(causes, pairs, users, CaseEventStream(0L)).setCauseClassifications(12L, CauseClassifications(listOf(ClassificationPair(1L, 2L))))
         }
 
         assertEquals(403, exception.statusCode.value())
     }
 
     @Test
-    fun `malformed classification pair is rejected`() {
+    fun `classification pair with an invalid id is rejected`() {
         val causes = mock(CauseRepository::class.java)
         val pairs = mock(ClassificationPairRepository::class.java)
         val users = mock(UserRepository::class.java)
@@ -68,7 +70,7 @@ class CauseClassificationControllerTest {
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseClassificationController(causes, pairs, users, CaseEventStream(0L)).setClassifications(12L, "1:invalid")
+            CauseClassificationController(causes, pairs, users, CaseEventStream(0L)).setCauseClassifications(12L, CauseClassifications(listOf(ClassificationPair(1L, 0L))))
         }
 
         assertEquals(400, exception.statusCode.value())

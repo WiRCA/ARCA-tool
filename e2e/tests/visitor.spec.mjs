@@ -15,7 +15,7 @@ test('a visitor can follow a public case but not change it', async ({ owner, vis
     await expect(visitor.page.locator('#tagArea')).toBeHidden();
 
     let saved = false;
-    visitor.page.on('request', request => { if (request.url().includes('nodeMoved')) saved = true; });
+    visitor.page.on('request', request => { if (request.url().endsWith('/position')) saved = true; });
     const { before, after } = await theirs.drag('Added later', 150, 100);
     expect(after).toEqual(before);
     expect(saved).toBe(false);
@@ -23,7 +23,7 @@ test('a visitor can follow a public case but not change it', async ({ owner, vis
 
 test('in a case open to anonymous editing a visitor adds and moves causes', async ({ owner, visitor }) => {
     const casePath = await owner.createCase('Workshop', { isPublic: true });
-    await owner.page.goto('/user');
+    await owner.page.goto('/cases');
     await owner.page.locator('tr', { hasText: 'Workshop' }).getByRole('link', { name: 'Edit' }).click();
     await expect(owner.page.locator('#anonymousEditing')).not.toBeChecked();
     await owner.page.check('#anonymousEditing');
@@ -39,9 +39,9 @@ test('in a case open to anonymous editing a visitor adds and moves causes', asyn
     await expect(theirs.menuItem('removeCause')).toHaveCount(0);
     await visitor.page.keyboard.press('Escape');
 
-    const saved = visitor.page.waitForResponse('**/CauseController/nodeMoved');
+    const saved = visitor.page.waitForResponse('**/api/causes/*/position');
     const { before, after } = await theirs.drag('Idea from the audience', 150, 100);
-    expect((await saved).status()).toBe(200);
+    expect((await saved).status()).toBe(204);
     expect(Math.abs(after.x - before.x)).toBeGreaterThan(50);
     await mine.page.waitForFunction(
         ([id, x]) => Math.abs(fd.graph.getNode(id).getPos('end').x - x) < 1,
@@ -63,7 +63,7 @@ test('a visitor can open the table and the diagram of a public case', async ({ o
 test('a visitor is asked to log in for everything else', async ({ owner, visitor }) => {
     const casePath = await owner.createCase('Private case');
 
-    for (const path of ['/user', '/rcacases/new', casePath, `${casePath}/table`, `${casePath}/dimensions`]) {
+    for (const path of ['/cases', '/cases/new', casePath, `${casePath}/table`, `${casePath}/dimensions`]) {
         await visitor.page.goto(path);
         await expect(visitor.page, path).toHaveURL('/');
         await expect(visitor.page.locator('#signin')).toBeVisible();

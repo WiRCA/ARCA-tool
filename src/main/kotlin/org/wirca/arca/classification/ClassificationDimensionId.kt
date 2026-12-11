@@ -25,14 +25,32 @@
 
 package org.wirca.arca.classification
 
+import com.fasterxml.jackson.annotation.JsonCreator
+
+/**
+ * The two dimensions of classifications, by the names used in JSON. The database stores [dimensionId]; the Play
+ * version called these WHAT and WHERE.
+ */
 enum class ClassificationDimensionId(val dimensionId: Int) {
-    WHAT(1),
-    WHERE(2),
+    CAUSE_CLASS(1),
+    PROCESS_AREA(2),
 
     ;
 
     companion object {
         fun valueOf(dimensionId: Int): ClassificationDimensionId? =
             entries.firstOrNull { it.dimensionId == dimensionId }
+
+        /** Accepts only the names in JSON; Jackson would otherwise also read a number as the position of a value. */
+        @JvmStatic
+        @JsonCreator
+        fun fromJson(name: String): ClassificationDimensionId =
+            entries.firstOrNull { it.name == name }
+                ?: throw IllegalArgumentException("Unknown classification dimension '$name'")
     }
 }
+
+/** The dimension of the classification, for JSON. */
+val Classification.dimension: ClassificationDimensionId
+    get() = ClassificationDimensionId.valueOf(classificationDimension)
+        ?: error("Classification $id has an unknown dimension $classificationDimension")

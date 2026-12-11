@@ -29,7 +29,7 @@ class RegisterInvitationAccessTest {
     }
 
     @Test
-    fun `legacy invitation URL remains mapped`() {
+    fun `invitation links are mapped`() {
         val mappings = RegisterController::class.java
             .getMethod(
                 "showInviteRegistration",
@@ -42,7 +42,7 @@ class RegisterInvitationAccessTest {
             .getAnnotation(GetMapping::class.java)
             .value
 
-        assertTrue(mappings.contains("/invitation/{invitationId}/{rcaCaseId}/{inviteHash}"))
+        assertTrue(mappings.contains("/invitations/{invitationId}/{rcaCaseId}/{inviteHash}"))
     }
 
     @Test
@@ -87,7 +87,7 @@ class RegisterInvitationAccessTest {
             "invitee@example.com",
             mockingDetails(tutorialCases).invocations.single { it.method.name == "createFor" }.arguments[0].let { it as User }.email,
         )
-        assertEquals("redirect:/invited-case", result)
+        assertEquals("redirect:/cases/invited-case", result)
         assertEquals("invitee@example.com", request.getSession(false)?.getAttribute("SPRING_SECURITY_CONTEXT")
             ?.let { it as org.springframework.security.core.context.SecurityContext }
             ?.authentication?.name)
@@ -117,7 +117,7 @@ class RegisterInvitationAccessTest {
             MockHttpServletResponse(),
         )
 
-        assertEquals("redirect:/user", result)
+        assertEquals("redirect:/cases", result)
         assertEquals(1, mockingDetails(users).invocations.count { it.method.name == "save" })
         val savedUser = mockingDetails(users).invocations
             .single { it.method.name == "save" }
@@ -148,7 +148,7 @@ class RegisterInvitationAccessTest {
             response,
         )
 
-        assertEquals("redirect:/user", result)
+        assertEquals("redirect:/cases", result)
         assertEquals(
             "new@example.com",
             mockingDetails(tutorialCases).invocations.single { it.method.name == "createFor" }.arguments[0].let { it as User }.email,
@@ -163,87 +163,43 @@ class RegisterInvitationAccessTest {
     }
 
     @Test
-    fun `registration maps legacy fields for an uninvited account`() {
+    fun `registration fields bind through the Spring MVC endpoint`() {
         val users = mock(UserRepository::class.java)
         val invitations = mock(InvitationRepository::class.java)
         val cases = mock(RcaCaseRepository::class.java)
         val tutorialCases = mock(TutorialRcaCaseCreationService::class.java)
-        `when`(users.findByEmail("legacy@example.com")).thenReturn(Optional.empty())
-        val request = MockHttpServletRequest()
-        request.addParameter("user.name", "Legacy User")
-        request.addParameter("user.email", "legacy@example.com")
-        request.addParameter("user.password", "password")
-        request.addParameter("password2", "password")
-
-        val result = RegisterController(users, invitations, cases, tutorialCases).register(
-            UserRegistrationForm(),
-            ExtendedModelMap(),
-            request,
-            MockHttpServletResponse(),
-        )
-
-        assertEquals("redirect:/user", result)
-        val savedUser = mockingDetails(users).invocations
-            .single { it.method.name == "save" }
-            .arguments[0] as User
-        assertEquals("Legacy User", savedUser.name)
-        assertEquals("legacy@example.com", savedUser.email)
-        assertTrue(savedUser.password != "password")
-        assertEquals(1, mockingDetails(tutorialCases).invocations.count { it.method.name == "createFor" })
-        assertTrue(mockingDetails(invitations).invocations.none { it.method.name == "delete" })
-    }
-
-    @Test
-    fun `legacy registration fields bind through the Spring MVC endpoint`() {
-        val users = mock(UserRepository::class.java)
-        val invitations = mock(InvitationRepository::class.java)
-        val cases = mock(RcaCaseRepository::class.java)
-        val tutorialCases = mock(TutorialRcaCaseCreationService::class.java)
-        `when`(users.findByEmail("legacy@example.com")).thenReturn(Optional.empty())
+        `when`(users.findByEmail("new@example.com")).thenReturn(Optional.empty())
         val mvc = MockMvcBuilders.standaloneSetup(
             RegisterController(users, invitations, cases, tutorialCases),
         ).build()
 
         mvc.perform(
             post("/register")
-                .param("user.name", "Legacy User")
-                .param("user.email", "legacy@example.com")
-                .param("user.password", "password")
-                .param("password2", "password"),
+                .param("name", "New User")
+                .param("email", "new@example.com")
+                .param("password", "password")
+                .param("passwordConfirmation", "password"),
         )
             .andExpect(status().is3xxRedirection)
-            .andExpect(redirectedUrl("/user"))
+            .andExpect(redirectedUrl("/cases"))
 
         val savedUser = mockingDetails(users).invocations
             .single { it.method.name == "save" }
             .arguments[0] as User
-        assertEquals("Legacy User", savedUser.name)
-        assertEquals("legacy@example.com", savedUser.email)
+        assertEquals("New User", savedUser.name)
+        assertEquals("new@example.com", savedUser.email)
     }
 
     @Test
-    fun `registration rejects conflicting and repeated compatible fields`() {
+    fun `registration rejects repeated fields`() {
         val users = mock(UserRepository::class.java)
         val invitations = mock(InvitationRepository::class.java)
         val cases = mock(RcaCaseRepository::class.java)
         val tutorialCases = mock(TutorialRcaCaseCreationService::class.java)
         val controller = RegisterController(users, invitations, cases, tutorialCases)
-        val conflictingRequest = MockHttpServletRequest()
-        conflictingRequest.addParameter("name", "Current User")
-        conflictingRequest.addParameter("user.name", "Legacy User")
-
-        val conflictingResult = controller.register(
-            UserRegistrationForm(),
-            ExtendedModelMap(),
-            conflictingRequest,
-            MockHttpServletResponse(),
-        )
-
-        assertEquals("RegisterController/registerUser", conflictingResult)
-        assertTrue(mockingDetails(users).invocations.none { it.method.name == "save" })
 
         val repeatedRequest = MockHttpServletRequest()
-        repeatedRequest.addParameter("user.name", "Legacy User", "Legacy User")
+        repeatedRequest.addParameter("name", "Repeated User", "Repeated User")
         val repeatedResult = controller.register(
             UserRegistrationForm(),
             ExtendedModelMap(),
@@ -324,9 +280,9 @@ class RegisterInvitationAccessTest {
 
         val model = ExtendedModelMap()
         val request = MockHttpServletRequest()
-        request.addParameter("user.email", "invitee@example.com")
-        request.addParameter("user.password", "password")
-        request.addParameter("password2", "password")
+        request.addParameter("email", "invitee@example.com")
+        request.addParameter("password", "password")
+        request.addParameter("passwordConfirmation", "password")
         request.addParameter("invitationId", "6")
         request.addParameter("rcaCaseId", "15")
         val result = RegisterController(users, invitations, cases, tutorialCases).register(

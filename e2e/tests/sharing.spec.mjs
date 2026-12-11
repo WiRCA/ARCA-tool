@@ -3,7 +3,7 @@ import { Graph } from '../support/graph.mjs';
 import { receivedMail } from '../support/mail.mjs';
 
 async function openSharing(owner, caseName) {
-    await owner.page.goto('/user');
+    await owner.page.goto('/cases');
     await owner.page.locator('tr', { hasText: caseName }).locator('a[id^=rcacase-share-]').click();
     await expect(owner.page.locator('#rcacase-share-dialog')).toBeVisible();
 }
@@ -37,7 +37,7 @@ test('an invited person signs up from the mailed link and gets to the case', asy
 
     const mail = await receivedMail(owner.page.request, invited.email);
     expect(mail.Subject).toBe('Owner invited You to Root Cause Analysis session Late release');
-    await invited.page.goto(new URL(mail.Text.match(/https?:\S+\/invitation\/\S+/)[0]).pathname);
+    await invited.page.goto(new URL(mail.Text.match(/https?:\S+\/invitations\/\S+/)[0]).pathname);
     await expect(invited.page.locator('#emailFieldRegister')).toHaveValue(invited.email);
     await invited.fillRegistration();
 
@@ -52,7 +52,7 @@ test('a changed invitation link does not work', async ({ owner, newPerson }) => 
     await invite(owner, stranger.email);
 
     const mail = await receivedMail(owner.page.request, stranger.email);
-    const path = new URL(mail.Text.match(/https?:\S+\/invitation\/\S+/)[0]).pathname;
+    const path = new URL(mail.Text.match(/https?:\S+\/invitations\/\S+/)[0]).pathname;
     await stranger.page.goto(path.replace(/[^/]+$/, 'wrong'));
 
     await expect(stranger.page).toHaveURL('/register');
@@ -62,6 +62,7 @@ test('a changed invitation link does not work', async ({ owner, newPerson }) => 
 test('an invalid address is not invited', async ({ owner }) => {
     await owner.createCase('Late release');
     await openSharing(owner, 'Late release');
+    owner.expectedStatuses.push(400);
     await invite(owner, 'not an address');
 
     await expect(owner.page.locator('#rcacase-share-dialog-invalidEmail')).toBeVisible();

@@ -27,9 +27,15 @@ package org.wirca.arca.config
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
+import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.HttpStatusEntryPoint
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
+import org.springframework.security.web.util.matcher.AnyRequestMatcher
 import org.wirca.arca.user.AccountUserDetailsService
 import org.wirca.arca.user.LegacyAwarePasswordEncoder
 import org.wirca.arca.user.PrivateCaseLoginSuccessHandler
@@ -45,52 +51,55 @@ class SecurityConfiguration {
         http
             .userDetailsService(userDetailsService)
             .authorizeHttpRequests { requests ->
-                // These share the single-segment shape of the public /{urlHash} route, so they must come first.
-                requests.requestMatchers(
-                    "/user",
-                    "/UserController/**",
-                    "/rcacases",
-                    "/rcacases/**",
-                    "/CreateRCACase",
-                ).authenticated()
+                // The forms that create and change cases. These must come before the public case pages below.
+                requests.requestMatchers("/cases", "/cases/new", "/cases/*/edit").authenticated()
+                requests.requestMatchers(HttpMethod.POST, "/cases", "/cases/*").authenticated()
 
                 requests.requestMatchers(
                     "/",
-                    "/IndexPageController/index",
                     "/register",
-                    "/register/**",
-                    "/invitation/**",
+                    "/invitations/**",
                     "/password/forgot",
                     "/password/reset/**",
                     "/about",
-                    "/AboutController/index",
                     "/contact",
-                    "/ContactController/index",
                     "/help",
-                    "/HelpController/index",
                     "/stylesheets/**",
                     "/javascripts/**",
                     "/images/**",
                     "/documents/**",
                     "/public/**",
                     "/actuator/health",
+                    // Swagger UI and the spec, which are served only in the dev and acceptance profiles
+                    "/swagger-ui/**",
+                    "/openapi/**",
+                    "/webjars/**",
                 ).permitAll()
 
                 // Public cases can be read and edited without an account. Each of these controllers checks access
                 // to the case itself.
                 requests.requestMatchers(
+                    "/cases/*",
+                    "/cases/*/table",
+                    "/cases/*/dimensions",
+                    "/cases/*/export.csv",
+                    "/causes/*/corrections",
                     "/monitoring",
                     "/monitoring/**",
-                    "/MonitoringController/**",
-                    "/CauseController/**",
-                    "/{urlHash}",
-                    "/{urlHash}/update/{lastReceived}",
-                    "/{urlHash}/csv",
-                    "/{urlHash}/table",
-                    "/{urlHash}/dimensions",
+                    "/api/cases/*/events",
+                    "/api/causes/**",
+                    "/api/monitoring/**",
                 ).permitAll()
 
                 requests.anyRequest().authenticated()
+            }
+            // The JSON API answers 401; everything else sends the visitor to the login on the front page.
+            .exceptionHandling { exceptions ->
+                exceptions.defaultAuthenticationEntryPointFor(
+                    HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                    PathPatternRequestMatcher.withDefaults().matcher("/api/**"),
+                )
+                exceptions.defaultAuthenticationEntryPointFor(LoginUrlAuthenticationEntryPoint("/"), AnyRequestMatcher.INSTANCE)
             }
             .formLogin { login ->
                 login

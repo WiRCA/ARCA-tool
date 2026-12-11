@@ -9,3 +9,7 @@ logging:
     org:
       thymeleaf:
         engine: trace
+
+arca:
+  api-docs:
+    enabled: true

@@ -61,7 +61,7 @@ data class ClassificationRelationMapData(
     data class ClassificationData(
         val id: Long,
         val title: String,
-        val dimension: Int,
+        val dimension: ClassificationDimensionId,
         val abbreviation: String,
         val explanation: String,
         /** The number of relations and likes of the causes in this process area. */
@@ -148,7 +148,7 @@ data class ClassificationRelationMapData(
                     id to ClassificationData(
                         id = id,
                         title = classification.name,
-                        dimension = classification.classificationDimension,
+                        dimension = classification.dimension,
                         abbreviation = classification.abbreviation,
                         explanation = classification.explanation,
                         relevance = causes.sumOf { it.effectRelations.size + it.causeRelations.size + it.likes.size },

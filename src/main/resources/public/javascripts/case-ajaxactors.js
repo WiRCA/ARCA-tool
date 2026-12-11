@@ -31,11 +31,23 @@
     $(window).bind('beforeunload', function () { leaving = true; });
 
     $(document).ajaxError(function (event, jqXHR, settings) {
-        if (settings.type === 'POST' && !leaving) {
+        // A dialog that shows its own error, such as the classification dialogs, sends ownErrors
+        if (!/^(GET|HEAD)$/i.test(settings.type) && !settings.ownErrors && !leaving) {
             $('#change-failed-message').show();
         }
     });
 })(jQuery);
+
+
+/**
+ * The API address of a cause
+ * @param causeId the id of the cause
+ * @param subresource optional path after the cause, for example '/like'
+ * @return string
+ */
+function causeUrl(causeId, subresource) {
+    return arca.urls.api + '/causes/' + encodeURIComponent(causeId) + (subresource || '');
+}
 
 
 /**
@@ -55,7 +67,7 @@ function addNewCause() {
 
     var classify = false;
 
-    $.post(arca.urls.addCause, {causeId: selectedNode.id, name: name, classify: classify});
+    apiRequest('POST', causeUrl(selectedNode.id, '/children'), {name: name, classify: classify});
 }
 
 
@@ -77,7 +89,7 @@ function addNewCauseAndClassify() {
 
     var classify = true;
 
-    $.post(arca.urls.addCause, {causeId: selectedNode.id, name: name, classify: classify});
+    apiRequest('POST', causeUrl(selectedNode.id, '/children'), {name: name, classify: classify});
 }
 
 
@@ -94,7 +106,7 @@ function renameCause() {
     }
     radmenu_fadeOut();
     $("#renameCause-modal").modal('hide');
-    $.post(arca.urls.renameCause, {causeId: selectedNode.id, name: name});
+    apiRequest('PATCH', causeUrl(selectedNode.id), {name: name});
 }
 
 
@@ -107,8 +119,8 @@ function likeCause(selected) {
         radmenu_fadeOut();
     }
 
-    $.post(arca.urls.likeCause, {causeId: selected.id}, function (result) {
-        selected.data.hasUserLiked = result.hasliked;
+    apiRequest('PUT', causeUrl(selected.id, '/like')).success(function (result) {
+        selected.data.hasUserLiked = result.hasLiked;
         selected.data.likeCount = result.count;
     });
 }
@@ -123,8 +135,8 @@ function dislikeCause(selected) {
         radmenu_fadeOut();
     }
 
-    $.post(arca.urls.dislikeCause, {causeId: selected.id}, function (result) {
-        selected.data.hasUserLiked = result.hasliked;
+    apiRequest('DELETE', causeUrl(selected.id, '/like')).success(function (result) {
+        selected.data.hasUserLiked = result.hasLiked;
         selected.data.likeCount = result.count;
     });
 }
@@ -151,16 +163,13 @@ function addCorrectiveIdea() {
         $("#ideaDescription").parents(".clearfix").removeClass("error");
     }
 
-    $.post(
-        arca.urls.addCorrection,
-        {causeId: selectedNode.id, name: name, description: description},
-        function () {
+    apiRequest('POST', causeUrl(selectedNode.id, '/corrections'), {name: name, description: description})
+        .success(function () {
             radmenu_fadeOut();
             $("#addcorrection-modal").modal('hide');
             $("#correction-help-message").show();
             $("#correction-help-message").delay(1700).fadeOut(1600, "linear");
-        }
-    );
+        });
 }
 
 
@@ -175,22 +184,15 @@ function editClassification() {
     var type = $('#edit-classificationType').val();
     var abbreviation = $('#edit-classificationAbbreviation').val();
     var explanation = $('#edit-classificationExplanation').val();
-    $.post(
-        arca.urls.editClassification,
-        {
-            rcaCaseId: arca.rcaCaseId,
-            classificationId: id,
-            name: name,
-            type: type,
-            abbreviation: abbreviation,
-            explanation: explanation
-        }
-    ).success(function (data) {
-        if ("error" in data) {
-            $('#editClassification-modal .error-field').text(data.error).show();
-        } else {
-            $('#editClassification-modal').modal('hide');
-        }
+    apiRequest(
+        'PUT',
+        arca.urls.classifications + '/' + encodeURIComponent(id),
+        {name: name, dimension: type, abbreviation: abbreviation, explanation: explanation},
+        true
+    ).success(function () {
+        $('#editClassification-modal').modal('hide');
+    }).error(function (jqXHR) {
+        $('#editClassification-modal .error-field').text(apiErrorDetail(jqXHR)).show();
     });
     return false;
 }
@@ -206,21 +208,15 @@ function addClassification() {
     var type = $('#classificationType').val();
     var abbreviation = $('#classificationAbbreviation').val();
     var explanation = $('#classificationExplanation').val();
-    $.post(
-        arca.urls.addClassification,
-        {
-            rcaCaseId: arca.rcaCaseId,
-            name: name,
-            type: type,
-            abbreviation: abbreviation,
-            explanation: explanation
-        }
-    ).success(function (data) {
-        if ("error" in data) {
-            $('#addClassification-modal .error-field').text(data.error).show();
-        } else {
-            $('#addClassification-modal').modal('hide');
-        }
+    apiRequest(
+        'POST',
+        arca.urls.classifications,
+        {name: name, dimension: type, abbreviation: abbreviation, explanation: explanation},
+        true
+    ).success(function () {
+        $('#addClassification-modal').modal('hide');
+    }).error(function (jqXHR) {
+        $('#addClassification-modal .error-field').text(apiErrorDetail(jqXHR)).show();
     });
     return false;
 }
@@ -233,17 +229,11 @@ function addClassification() {
  */
 function removeClassification() {
     var id = $('#remove-classificationId').val();
-    $.post(
-        arca.urls.removeClassification,
-        {rcaCaseId: arca.rcaCaseId, classificationId: id},
-        function (data) {
-            if ("error" in data) {
-                $('#removeClassification-modal .error-field').text("Error: " + data.error).show();
-            } else {
-                $('#removeClassification-modal').modal('hide');
-            }
-        }
-    );
+    apiRequest('DELETE', arca.urls.classifications + '/' + encodeURIComponent(id), undefined, true).success(function () {
+        $('#removeClassification-modal').modal('hide');
+    }).error(function (jqXHR) {
+        $('#removeClassification-modal .error-field').text("Error: " + apiErrorDetail(jqXHR)).show();
+    });
     return false;
 }
 
@@ -253,9 +243,10 @@ function removeClassification() {
  */
 function tagCause() {
     // The resulting event updates the node
-    $.post(
-        arca.urls.tagCause,
-        {causeId: selectedNode.id, classifications: constructTagString()}
+    apiRequest(
+        'PUT',
+        causeUrl(selectedNode.id, '/classifications'),
+        {classifications: constructClassificationPairs()}
     ).success(function () {
         $('#tagcause-modal').modal('hide');
     });

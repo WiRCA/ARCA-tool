@@ -8,7 +8,7 @@ async function openElsewhere(owner, newPerson, casePath) {
     elsewhere.email = owner.email;
     await elsewhere.page.goto('/');
     await elsewhere.logIn();
-    await expect(elsewhere.page).toHaveURL(/\/user$/);
+    await expect(elsewhere.page).toHaveURL(/\/cases$/);
     await Graph.open(elsewhere, casePath);
     return elsewhere;
 }
@@ -36,7 +36,7 @@ test('a forgotten password is replaced with the mailed link, which logs out othe
     await expectUncovered(page.locator('#passwordReset'));
 
     await owner.logIn('better secret');
-    await expect(page).toHaveURL(/\/user$/);
+    await expect(page).toHaveURL(/\/cases$/);
     elsewhere.expectedStatuses.push(401);
     await changeCase(owner, casePath);
     await expect(elsewhere.page).toHaveURL('/');
@@ -49,7 +49,7 @@ test('changing the password logs out other browsers but not this one', async ({ 
     const casePath = await owner.createCase('Late release');
     const elsewhere = await openElsewhere(owner, newPerson, casePath);
     const { page } = owner;
-    await page.goto('/user');
+    await page.goto('/cases');
     await page.click('#changePassword-link');
     await page.fill('#currentPassword', 'wrong');
     await owner.saveNewPassword('better secret');

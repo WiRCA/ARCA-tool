@@ -100,7 +100,7 @@
         </div>
 
         <div id="RCAgraphButton">
-            <a th:href="@{/{hash}(hash=${rcaCase.URLHash})}">
+            <a th:href="@{/cases/{hash}(hash=${rcaCase.URLHash})}">
                 <img height="50" width="43" id="RCAgraphButtonImage" th:src="@{/images/causetreebutton.png}" />
             </a>
         </div>
@@ -110,7 +110,7 @@
         </div>
 
         <div id="tableButton">
-            <a th:href="@{/{hash}/table(hash=${rcaCase.URLHash})}">
+            <a th:href="@{/cases/{hash}/table(hash=${rcaCase.URLHash})}">
                 <img height="50" width="43" id="tableButtonImage" th:src="@{/images/icons/classification_table_link.png}" th:alt="#{classificationTable.link}" />
             </a>
         </div>

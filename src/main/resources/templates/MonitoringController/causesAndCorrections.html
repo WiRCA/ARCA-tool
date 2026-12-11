@@ -112,14 +112,8 @@
         showCauses: /*[[${showCauses}]]*/ true,
         showCorrections: /*[[${showCorrections}]]*/ true,
         itemsPerPage: 10,
-        urls: {
-            likecause: /*[[@{/CauseController/like}]]*/ '',
-            dislikecause: /*[[@{/CauseController/dislike}]]*/ '',
-            likecorrection: /*[[@{/CorrectionController/like}]]*/ '',
-            dislikecorrection: /*[[@{/CorrectionController/dislike}]]*/ '',
-            causeStatus: /*[[@{/MonitoringController/changeCauseStatus}]]*/ '',
-            correctionStatus: /*[[@{/MonitoringController/changeCorrectionStatus}]]*/ ''
-        },
+        // The JSON API, see openapi.yaml
+        apiUrl: /*[[@{/api}]]*/ '/api',
         causeStatuses: {[# th:each="status : ${causeStatuses}"]
             [[${status.name()}]]: [[#{|monitoring.statusCause.${status}|}]],[/]
         },

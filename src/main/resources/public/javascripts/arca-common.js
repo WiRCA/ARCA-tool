@@ -38,6 +38,40 @@
 
 
 /**
+ * Sends a request to the JSON API described in openapi.yaml
+ * @param method the HTTP method, for example 'PUT'
+ * @param url the address of the resource
+ * @param body optional, sent as JSON
+ * @param ownErrors optional, true if the caller shows the errors itself instead of the general error message
+ * @return the jqXHR of the request
+ */
+function apiRequest(method, url, body, ownErrors) {
+    var options = {type: method, url: url, dataType: 'json', ownErrors: !!ownErrors};
+    if (body !== undefined) {
+        options.contentType = 'application/json';
+        options.data = JSON.stringify(body);
+    }
+    return $.ajax(options);
+}
+
+
+/**
+ * The explanation of a failed API request, as given in the problem details of the response
+ * @param jqXHR the failed request
+ * @return string
+ */
+function apiErrorDetail(jqXHR) {
+    try {
+        var problem = $.parseJSON(jqXHR.responseText);
+        if (problem && problem.detail) { return problem.detail; }
+    } catch (e) {
+        // Not a problem document; fall back to the status text
+    }
+    return jqXHR.statusText;
+}
+
+
+/**
  * Escapes text for use in HTML content and attribute values
  * @param text the text to escape
  * @return string

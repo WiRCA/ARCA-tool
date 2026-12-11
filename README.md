@@ -41,6 +41,10 @@ docker compose --profile app up -d --build
 
 The application is then available at `http://localhost:8080`, with its data in a Docker volume.
 
+## API
+
+The pages use a JSON API under `/api`, defined by hand in [`openapi.yaml`](src/main/resources/openapi/openapi.yaml); the Kotlin controller interfaces and models are generated from it at build time. With the `dev` or `acceptance` profile, Swagger UI shows it at `http://localhost:8080/swagger-ui/index.html`. Its requests use the session of the browser, so log in to the application first.
+
 ## In production
 
 Build the image with `docker build -t arca-tool .` and give it a PostgreSQL server with two empty databases, `arca_db` and `user_db`. The application creates and updates the tables when it starts, so its database user needs the right to do that.

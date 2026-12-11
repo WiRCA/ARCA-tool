@@ -23,7 +23,7 @@ test('a link to a private case continues to the case after login', async ({ owne
 
 test('the chosen language stays on', async ({ owner }) => {
     await owner.page.goto('/about?language=fi');
-    await owner.page.goto('/user');
+    await owner.page.goto('/cases');
 
     await expect(owner.page.locator('#logout-link')).not.toHaveText('Log out');
 });

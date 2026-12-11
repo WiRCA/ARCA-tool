@@ -1,6 +1,5 @@
 package org.wirca.arca.cause
 
-import com.fasterxml.jackson.annotation.JsonProperty
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.query
@@ -24,9 +23,7 @@ data class CauseAccess(
 
 data class CauseLikeState(
     val count: Int,
-    @get:JsonProperty("hasliked")
     val hasLiked: Boolean,
-    @get:JsonProperty("isowner")
     val isOwner: Boolean,
 )
 

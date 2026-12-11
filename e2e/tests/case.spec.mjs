@@ -16,7 +16,7 @@ test('creating a case opens its graph with the imported classifications', async 
 test('the owner edits the details and makes the case public', async ({ owner, visitor }) => {
     const { page } = owner;
     const casePath = await owner.createCase('Late release');
-    await page.goto('/user');
+    await page.goto('/cases');
     await page.locator('tr', { hasText: 'Late release' }).getByRole('link', { name: 'Edit' }).click();
     await expect(page.locator('#caseName')).toHaveValue('Late release');
     await page.fill('#caseName', 'Very late release');
@@ -25,7 +25,7 @@ test('the owner edits the details and makes the case public', async ({ owner, vi
     await page.click('#save');
     await expect(page).toHaveURL(casePath);
 
-    await page.goto('/user');
+    await page.goto('/cases');
     await page.locator('tr', { hasText: 'Very late release' }).getByRole('link', { name: 'Edit' }).click();
     await expect(page.locator('#companyName')).toHaveValue('Example Ltd');
     await expect(page.locator('#isCasePublicYes')).toBeChecked();
@@ -35,7 +35,7 @@ test('the owner edits the details and makes the case public', async ({ owner, vi
 test('a guest can edit the details but not the visibility', async ({ owner, guest }) => {
     const casePath = await owner.createCase('Late release');
     await owner.shareCase(casePath, guest);
-    await guest.page.goto('/user');
+    await guest.page.goto('/cases');
     const row = guest.page.locator('tr', { hasText: 'Late release' });
     await expect(row.locator('a[id^=rcacase-share-]')).toHaveCount(0);
 

@@ -25,7 +25,7 @@
 
 <html th:replace="~{ main :: common_content(#{createRCA.title}, _, _, #{createRCA.title}, '', ~{::.content-body}) }">
 <div class="content-body">
-    <form id="createRCACase" th:action="@{/rcacases/new}" th:object="${form}" method="post">
+    <form id="createRCACase" th:action="@{/cases}" th:object="${form}" method="post">
         <th:block th:replace="~{RcaCaseController/fields :: fields(true, true)}"></th:block>
 
         <div class="clearfix" id="import-id-selection">
@@ -40,7 +40,7 @@
 
         <div class="actions">
             <input class="btn success" type="submit" id="create" th:value="#{createRCA.create}" />
-            <a class="btn cancel" th:href="@{/user}" th:text="#{dialog.cancel}"></a>
+            <a class="btn cancel" th:href="@{/cases}" th:text="#{dialog.cancel}"></a>
         </div>
     </form>
 </div>

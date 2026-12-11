@@ -2,146 +2,94 @@ package org.wirca.arca.classification
 
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
-import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.stereotype.Controller
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestParam
-import org.springframework.web.bind.annotation.ResponseBody
+import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.api.ClassificationsApi
+import org.wirca.arca.api.model.ClassificationInput
+import org.wirca.arca.api.model.CreatedId
 import org.wirca.arca.casepage.CaseEventStream
+import org.wirca.arca.rcacase.RcaCaseRepository
+import org.wirca.arca.rcacase.currentUser
+import org.wirca.arca.rcacase.owns
 import org.wirca.arca.user.UserRepository
 
-@Controller
+@RestController
 class ClassificationController(
     private val classificationRepository: ClassificationRepository,
+    private val rcaCaseRepository: RcaCaseRepository,
     private val userRepository: UserRepository,
     private val eventStream: CaseEventStream,
-) {
-    @PostMapping("/ClassificationController/createClassification")
-    @ResponseBody
-    fun createClassification(
-        @RequestParam rcaCaseId: Long,
-        @RequestParam type: Int,
-        @RequestParam name: String,
-        @RequestParam abbreviation: String,
-        @RequestParam explanation: String,
-    ): Map<String, Any> {
-        val userId = requireCaseOwner(rcaCaseId)
-        if (!isValidType(type)) {
-            return error("Invalid classification type")
-        }
-        if (name.isBlank()) {
-            return error("Classification name is required")
-        }
-        if (listOf(name, abbreviation, explanation).any { it.length > MAX_LENGTH }) {
-            return error("The name, abbreviation and explanation can have at most $MAX_LENGTH characters")
-        }
-        val id = classificationRepository.create(rcaCaseId, userId, type, name, abbreviation, explanation)
-            ?: return error("Invalid RCA case")
-        eventStream.publish(
-            rcaCaseId,
-            mapOf(
-                "type" to "addclassificationevent",
-                "id" to id,
-                "name" to name,
-                "dimension" to type,
-                "abbreviation" to abbreviation,
-                "explanation" to explanation,
-            ),
-        )
-        return mapOf("success" to true, "id" to id)
+) : ClassificationsApi {
+    override fun createClassification(urlHash: String, classificationInput: ClassificationInput): CreatedId {
+        val (caseId, userId) = requireCaseOwner(urlHash)
+        val input = validate(classificationInput)
+        val id = classificationRepository.create(
+            caseId, userId, input.dimension.dimensionId, input.name, input.abbreviation, input.explanation,
+        ) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
+        eventStream.publish(caseId, input.event("addclassificationevent", id))
+        return CreatedId(id)
     }
 
-    @PostMapping("/ClassificationController/editClassification")
-    @ResponseBody
-    fun editClassification(
-        @RequestParam rcaCaseId: Long,
-        @RequestParam classificationId: Long,
-        @RequestParam type: Int,
-        @RequestParam name: String,
-        @RequestParam abbreviation: String,
-        @RequestParam explanation: String,
-    ): Map<String, Any> {
-        requireCaseOwner(rcaCaseId)
-        if (!isValidType(type)) {
-            return error("Invalid classification type")
-        }
-        if (name.isBlank()) {
-            return error("Classification name is required")
-        }
-        if (listOf(name, abbreviation, explanation).any { it.length > MAX_LENGTH }) {
-            return error("The name, abbreviation and explanation can have at most $MAX_LENGTH characters")
-        }
-        if (classificationRepository.update(rcaCaseId, classificationId, type, name, abbreviation, explanation) != 1) {
-            return error("Invalid classification ID")
-        }
-        eventStream.publish(
-            rcaCaseId,
-            mapOf(
-                "type" to "editclassificationevent",
-                "id" to classificationId,
-                "name" to name,
-                "dimension" to type,
-                "abbreviation" to abbreviation,
-                "explanation" to explanation,
-            ),
+    override fun updateClassification(urlHash: String, classificationId: Long, classificationInput: ClassificationInput) {
+        val (caseId, _) = requireCaseOwner(urlHash)
+        val input = validate(classificationInput)
+        val updated = classificationRepository.update(
+            caseId, classificationId, input.dimension.dimensionId, input.name, input.abbreviation, input.explanation,
         )
-        return mapOf("success" to true)
+        if (updated != 1) {
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Classification not found")
+        }
+        eventStream.publish(caseId, input.event("editclassificationevent", classificationId))
     }
 
-    @PostMapping("/ClassificationController/removeClassification")
-    @ResponseBody
-    fun removeClassification(
-        @RequestParam rcaCaseId: Long,
-        @RequestParam classificationId: Long,
-    ): Map<String, Any> {
-        requireCaseOwner(rcaCaseId)
+    override fun deleteClassification(urlHash: String, classificationId: Long) {
+        val (caseId, _) = requireCaseOwner(urlHash)
         val classification = classificationRepository.findById(classificationId)
-        if (classification?.rcaCase?.id != rcaCaseId) {
-            return error("Invalid classification ID")
+        if (classification?.rcaCase?.id != caseId) {
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Classification not found")
         }
-        return try {
-            if (classificationRepository.delete(rcaCaseId, classificationId) != 1) {
-                error("Invalid classification ID")
-            } else {
-                eventStream.publish(
-                    rcaCaseId,
-                    mapOf(
-                        "type" to "removeclassificationevent",
-                        "id" to classificationId,
-                        "dimension" to classification.classificationDimension,
-                    ),
-                )
-                mapOf("success" to true)
-            }
+        val deleted = try {
+            classificationRepository.delete(caseId, classificationId)
         } catch (_: DataIntegrityViolationException) {
-            error("The classification is in use.")
+            throw ResponseStatusException(HttpStatus.CONFLICT, "The classification is in use.")
         }
+        if (deleted != 1) {
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Classification not found")
+        }
+        eventStream.publish(
+            caseId,
+            mapOf("type" to "removeclassificationevent", "id" to classificationId, "dimension" to classification.dimension),
+        )
     }
 
-    private fun requireCaseOwner(caseId: Long): Long {
-        val authentication = SecurityContextHolder.getContext().authentication
-        if (authentication == null || !authentication.isAuthenticated || authentication.name == "anonymousUser") {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authentication required")
-        }
-        val user = userRepository.findByEmail(authentication.name).orElse(null)
-            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user not found")
-        val userId = user.id ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated user has no id")
-        val access = classificationRepository.findCaseAccess(caseId)
+    /** Returns the id of the case and of its owner, who alone may change its classifications. */
+    private fun requireCaseOwner(urlHash: String): Pair<Long, Long> {
+        val user = userRepository.currentUser()
+            ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")
+        val rcaCase = rcaCaseRepository.findWithoutCauses(urlHash)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
-        if (access.ownerId != userId) {
+        if (!user.owns(rcaCase)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Only the case owner can edit classifications")
         }
-        return userId
+        val caseId = rcaCase.id ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
+        val userId = user.id ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user has no id")
+        return caseId to userId
     }
 
-    private fun isValidType(type: Int): Boolean =
-        type == 1 || type == 2
-
-    private fun error(message: String): Map<String, Any> =
-        mapOf("error" to message)
-
-    private companion object {
-        const val MAX_LENGTH = 255
+    private fun validate(input: ClassificationInput): ClassificationInput {
+        if (input.name.isBlank()) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Classification name is required")
+        }
+        return input
     }
+
+    private fun ClassificationInput.event(type: String, id: Long): Map<String, Any> =
+        mapOf(
+            "type" to type,
+            "id" to id,
+            "name" to name,
+            "dimension" to dimension,
+            "abbreviation" to abbreviation,
+            "explanation" to explanation,
+        )
 }

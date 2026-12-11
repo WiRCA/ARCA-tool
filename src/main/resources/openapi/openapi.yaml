@@ -1,0 +1,779 @@
+openapi: 3.1.0
+info:
+  title: ARCA-tool API
+  version: "2.0"
+  description: |
+    The JSON API behind the pages of ARCA-tool. This file is the source of truth: the Kotlin controller
+    interfaces and models are generated from it at build time.
+
+    Requests use the session of the logged-in browser. Every request other than GET needs the CSRF token
+    of the page in the header named by the page's `csrf-header` meta tag (usually `X-CSRF-TOKEN`). Swagger UI at
+    `/swagger-ui/index.html` (dev and acceptance profiles) adds it itself; log in to the application in the same browser first.
+
+    A case is identified by its `urlHash`, the same value as in the address of its page.
+servers:
+  - url: /
+tags:
+  - name: Events
+    description: Live updates of an open case page.
+  - name: Causes
+    description: The cause graph of a case.
+  - name: Relations
+    description: Relations between causes of the same case, in addition to the cause tree.
+  - name: Corrections
+    description: Corrective actions proposed for causes.
+  - name: Classifications
+    description: The classifications of a case. Only the owner of the case may change them.
+  - name: Cause classifications
+    description: How the causes of a case are classified.
+  - name: Sharing
+    description: Members of a private case and invitations to it. Only the owner of the case may use these.
+  - name: Monitoring
+    description: Summaries over several cases, and the status of causes and corrective actions.
+
+paths:
+  /api/cases/{urlHash}/events:
+    get:
+      tags: [Events]
+      operationId: getCaseEvents
+      summary: Wait for the events of a case after the given event
+      description: |
+        Long poll: answers at once if there are events after `after`, otherwise waits for new events for a while
+        and may answer with an empty list.
+      parameters:
+        - $ref: '#/components/parameters/UrlHash'
+        - name: after
+          in: query
+          required: true
+          description: The id of the last event the client has received, or 0.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        '200':
+          description: The events after `after`, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CaseEvent'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410':
+          description: The events after `after` are no longer kept, for example after a restart. Reload the page.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /api/cases/{urlHash}/classifications:
+    post:
+      tags: [Classifications]
+      operationId: createClassification
+      summary: Add a classification to a case
+      parameters:
+        - $ref: '#/components/parameters/UrlHash'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassificationInput' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreatedId' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/cases/{urlHash}/classifications/{classificationId}:
+    put:
+      tags: [Classifications]
+      operationId: updateClassification
+      summary: Change a classification of a case
+      parameters:
+        - $ref: '#/components/parameters/UrlHash'
+        - $ref: '#/components/parameters/ClassificationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassificationInput' }
+      responses:
+        '204': { description: Changed. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Classifications]
+      operationId: deleteClassification
+      summary: Remove a classification from a case
+      parameters:
+        - $ref: '#/components/parameters/UrlHash'
+        - $ref: '#/components/parameters/ClassificationId'
+      responses:
+        '204': { description: Removed. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Causes are classified with the classification.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /api/cases/{urlHash}/participants:
+    get:
+      tags: [Sharing]
+      operationId: listCaseParticipants
+      summary: List the members of a case and the people invited to it
+      parameters:
+        - $ref: '#/components/parameters/UrlHash'
+      responses:
+        '200':
+          description: Members first, then pending invitations.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CaseParticipant'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/cases/{urlHash}/invitations:
+    post:
+      tags: [Sharing]
+      operationId: inviteToCase
+      summary: Share a case with a user, or invite someone without an account by email
+      parameters:
+        - $ref: '#/components/parameters/UrlHash'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationInput' }
+      responses:
+        '201':
+          description: Shared with an existing user, or invited by email.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseParticipant' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '502':
+          description: The invitation email could not be sent.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /api/cases/{urlHash}/invitations/{invitationId}:
+    delete:
+      tags: [Sharing]
+      operationId: deleteInvitation
+      summary: Withdraw an invitation that has not been accepted
+      parameters:
+        - $ref: '#/components/parameters/UrlHash'
+        - name: invitationId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '204': { description: Withdrawn. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/cases/{urlHash}/members/{userId}:
+    delete:
+      tags: [Sharing]
+      operationId: deleteCaseMember
+      summary: Stop sharing a case with a user
+      parameters:
+        - $ref: '#/components/parameters/UrlHash'
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '204': { description: No longer shared. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/causes/{causeId}:
+    patch:
+      tags: [Causes]
+      operationId: renameCause
+      summary: Rename a cause
+      description: Allowed for the creator of the cause and the owner of the case, never for the root cause.
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CauseRename' }
+      responses:
+        '204': { description: Renamed. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Causes]
+      operationId: deleteCause
+      summary: Delete a cause and its subcauses
+      description: Allowed for the creator of the cause and the owner of the case, never for the root cause.
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      responses:
+        '204': { description: Deleted. }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/causes/{causeId}/children:
+    post:
+      tags: [Causes]
+      operationId: addCause
+      summary: Add a subcause
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewCause' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreatedId' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/causes/{causeId}/position:
+    put:
+      tags: [Causes]
+      operationId: moveCause
+      summary: Store where a cause is drawn
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Position' }
+      responses:
+        '204': { description: Stored. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/causes/{causeId}/like:
+    put:
+      tags: [Causes]
+      operationId: likeCause
+      summary: Like a cause
+      description: Others may like a cause once; the owner of the case may add several likes.
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      responses:
+        '200':
+          description: The likes after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LikeState' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Causes]
+      operationId: unlikeCause
+      summary: Take back a like of a cause
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      responses:
+        '200':
+          description: The likes after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LikeState' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/causes/{causeId}/classifications:
+    put:
+      tags: [Cause classifications]
+      operationId: setCauseClassifications
+      summary: Replace the classifications of a cause
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CauseClassifications' }
+      responses:
+        '204': { description: Replaced. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/causes/{causeId}/status:
+    put:
+      tags: [Monitoring]
+      operationId: setCauseStatus
+      summary: Change the status of a cause
+      description: Only the owner of the case may change it.
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CauseStatusChange' }
+      responses:
+        '204': { description: Changed. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/causes/{causeId}/relations:
+    post:
+      tags: [Relations]
+      operationId: addRelation
+      summary: Add a relation from a cause to another cause of the same case
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewRelation' }
+      responses:
+        '201': { description: Created. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/causes/{causeId}/relations/{toId}:
+    delete:
+      tags: [Relations]
+      operationId: deleteRelation
+      summary: Delete the relation from a cause to another cause
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+        - name: toId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '204': { description: Deleted. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/causes/{causeId}/corrections:
+    post:
+      tags: [Corrections]
+      operationId: addCorrection
+      summary: Propose a corrective action for a cause
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewCorrection' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreatedId' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/corrections/{correctionId}/like:
+    put:
+      tags: [Corrections]
+      operationId: likeCorrection
+      summary: Like a corrective action
+      parameters:
+        - $ref: '#/components/parameters/CorrectionId'
+      responses:
+        '200':
+          description: The likes after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LikeState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Corrections]
+      operationId: unlikeCorrection
+      summary: Take back a like of a corrective action
+      parameters:
+        - $ref: '#/components/parameters/CorrectionId'
+      responses:
+        '200':
+          description: The likes after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LikeState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/corrections/{correctionId}/status:
+    put:
+      tags: [Monitoring]
+      operationId: setCorrectionStatus
+      summary: Change the status of a corrective action
+      description: Only the owner of the case may change it.
+      parameters:
+        - $ref: '#/components/parameters/CorrectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorrectionStatusChange' }
+      responses:
+        '204': { description: Changed. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/monitoring/dimension-diagram:
+    get:
+      tags: [Monitoring]
+      operationId: getMonitoringDimensionDiagram
+      summary: The classification relations of the selected cases
+      description: Cases that the user may not view are left out.
+      parameters:
+        - $ref: '#/components/parameters/SelectedCases'
+      responses:
+        '200':
+          description: The diagram data.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassificationRelationMapData' }
+
+  /api/monitoring/classification-table:
+    get:
+      tags: [Monitoring]
+      operationId: getMonitoringClassificationTable
+      summary: The shares of classified causes in the selected cases
+      description: Cases that the user may not view are left out.
+      parameters:
+        - $ref: '#/components/parameters/SelectedCases'
+      responses:
+        '200':
+          description: The table data.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassificationTableData' }
+
+components:
+  parameters:
+    UrlHash:
+      name: urlHash
+      in: path
+      required: true
+      description: The identifier of the case in the address of its page.
+      schema: { type: string }
+    CauseId:
+      name: causeId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    CorrectionId:
+      name: correctionId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    ClassificationId:
+      name: classificationId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    SelectedCases:
+      name: cases
+      in: query
+      required: false
+      description: Ids of the cases, comma separated.
+      style: form
+      explode: false
+      schema:
+        type: array
+        items: { type: integer, format: int64 }
+
+  responses:
+    BadRequest:
+      description: The request is not valid; `detail` says why.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Login required.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: The user may not do this.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: The case, cause or other resource does not exist.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: The change could not be made in the current state.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      description: An error, as defined in RFC 9457.
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+
+    CreatedId:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, format: int64 }
+
+    CaseEvent:
+      type: object
+      required: [id, data]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Increases by one for every event of the case.
+        data:
+          type: object
+          description: The change. `type` names it, for example `addcauseevent` or `causeRenameEvent`; the other fields depend on it.
+          required: [type]
+          properties:
+            type: { type: string }
+          additionalProperties: true
+
+    LikeState:
+      type: object
+      required: [count, hasLiked, isOwner]
+      properties:
+        count:
+          type: integer
+          description: The number of likes.
+        hasLiked:
+          type: boolean
+          description: Whether the user has liked it.
+        isOwner:
+          type: boolean
+          description: Whether the user owns the case and so may like it more than once.
+
+    NewCause:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+        classify:
+          type: boolean
+          default: false
+          description: Open the classification dialog for the new cause on the page that added it.
+
+    CauseRename:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+
+    Position:
+      type: object
+      required: [x, y]
+      properties:
+        x: { type: integer }
+        y: { type: integer }
+
+    NewRelation:
+      type: object
+      required: [toId]
+      properties:
+        toId:
+          type: integer
+          format: int64
+          description: The cause that the relation points to.
+
+    NewCorrection:
+      type: object
+      required: [name, description]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+        description: { type: string, minLength: 1 }
+
+    CauseStatusChange:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [DETECTED, ELIMINATION, WILL_NOT_FIX, FIXED]
+
+    CorrectionStatusChange:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [IDEA, WILL_BE_IMPLEMENTED, IMPLEMENTED, REJECTED]
+
+    ClassificationInput:
+      type: object
+      required: [dimension, name, abbreviation, explanation]
+      properties:
+        dimension: { $ref: '#/components/schemas/ClassificationDimension' }
+        name: { type: string, minLength: 1, maxLength: 255 }
+        abbreviation: { type: string, maxLength: 255 }
+        explanation: { type: string, maxLength: 255 }
+
+    ClassificationDimension:
+      type: string
+      description: What a cause is (`CAUSE_CLASS`) or where it arises (`PROCESS_AREA`).
+      enum: [CAUSE_CLASS, PROCESS_AREA]
+
+    CauseClassifications:
+      type: object
+      required: [classifications]
+      properties:
+        classifications:
+          type: array
+          items: { $ref: '#/components/schemas/ClassificationPair' }
+
+    ClassificationPair:
+      type: object
+      required: [parentId, childId]
+      properties:
+        parentId: { type: integer, format: int64 }
+        childId: { type: integer, format: int64 }
+
+    InvitationInput:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, maxLength: 255 }
+
+    CaseParticipant:
+      type: object
+      required: [id, name, email, invited]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: The id of the user, or of the invitation when `invited` is true.
+        name:
+          type: string
+          description: Empty for an invitation.
+        email: { type: string }
+        invited:
+          type: boolean
+          description: True for an invitation that has not been accepted.
+
+    ClassificationRelationMapData:
+      description: |
+        The data of the dimension diagram. Written by `org.wirca.arca.classification.ClassificationRelationMapData`,
+        which is used as is instead of a generated model.
+      type: object
+      required: [map, classifications]
+      properties:
+        map:
+          type: object
+          properties:
+            simpleRelations:
+              type: object
+              description: Relation counts from a classification (key) to another (inner key).
+              additionalProperties:
+                type: object
+                additionalProperties: { $ref: '#/components/schemas/RelationData' }
+            pairRelations:
+              type: array
+              items:
+                type: object
+                additionalProperties:
+                  type: object
+                  additionalProperties: { $ref: '#/components/schemas/RelationData' }
+            rootRelations:
+              type: object
+              additionalProperties: { $ref: '#/components/schemas/RelationData' }
+        classifications:
+          type: object
+          description: The classifications by id.
+          additionalProperties:
+            type: object
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              dimension: { $ref: '#/components/schemas/ClassificationDimension' }
+              abbreviation: { type: string }
+              explanation: { type: string }
+              relevance: { type: integer }
+              causeNames:
+                type: object
+                additionalProperties: true
+
+    RelationData:
+      type: object
+      properties:
+        strength: { type: integer }
+        likes: { type: integer }
+        corrections: { type: integer }
+        name: { type: string }
+
+    ClassificationTableData:
+      description: |
+        Shares of classified causes by process area (rows) and cause class (columns), with totals. Written by
+        `org.wirca.arca.classification.ClassificationTableData`, which is used as is instead of a generated model.
+      type: object
+      required: [rowNames, colNames, table]
+      properties:
+        rowNames:
+          type: array
+          items: { type: string }
+        colNames:
+          type: array
+          items: { type: string }
+        table:
+          type: array
+          items:
+            type: array
+            items:
+              type: object
+              properties:
+                percentOfCauses: { type: number }
+                percentOfProposedCauses: { type: number }
+                percentOfCorrectionCauses: { type: number }

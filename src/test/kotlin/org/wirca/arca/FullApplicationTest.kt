@@ -12,12 +12,15 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get as getRequest
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post as postRequest
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
@@ -75,15 +78,15 @@ abstract class FullApplicationTest {
 
     protected fun register(email: String): Browser = Browser().apply {
         post("/register", "name" to email.substringBefore('@'), "email" to email, "password" to "secret", "passwordConfirmation" to "secret")
-            .andExpect(redirectedUrl("/user"))
+            .andExpect(redirectedUrl("/cases"))
     }
 
     protected fun Browser.createCase(name: String, public: Boolean, importId: Long? = null): CreatedCase {
         val location = post(
-            "/rcacases/new",
+            "/cases",
             "caseName" to name, "isCasePublic" to public.toString(), "importId" to (importId?.toString() ?: ""),
         ).andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
-        val hash = location.removePrefix("/")
+        val hash = location.removePrefix("/cases/")
         return CreatedCase(cases.findIdByURLHash(hash)!!, hash)
     }
 
@@ -94,11 +97,21 @@ abstract class FullApplicationTest {
         fun get(url: String): ResultActions = mvc.perform(getRequest(java.net.URI(url)).session(session)).also(::keepSession)
 
         fun post(url: String, vararg parameters: Pair<String, String>): ResultActions {
-            val page = get("/about").andReturn().response.contentAsString
-            val token = Regex("name=\"csrf-token\" content=\"([^\"]+)\"").find(page)!!.groupValues[1]
-            val request = postRequest(url).session(session).header("X-CSRF-TOKEN", token)
+            val request = postRequest(url).session(session).header("X-CSRF-TOKEN", csrfToken())
             parameters.forEach { (name, value) -> request.param(name, value) }
             return mvc.perform(request).also(::keepSession)
+        }
+
+        /** A request to the JSON API, with [json] as the body if given. */
+        fun api(method: HttpMethod, url: String, json: String? = null): ResultActions {
+            val request = MockMvcRequestBuilders.request(method, url).session(session).header("X-CSRF-TOKEN", csrfToken())
+            if (json != null) request.contentType(MediaType.APPLICATION_JSON).content(json)
+            return mvc.perform(request).also(::keepSession)
+        }
+
+        private fun csrfToken(): String {
+            val page = get("/about").andReturn().response.contentAsString
+            return Regex("name=\"csrf-token\" content=\"([^\"]+)\"").find(page)!!.groupValues[1]
         }
 
         private fun keepSession(result: ResultActions) {

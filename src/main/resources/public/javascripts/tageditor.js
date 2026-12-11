@@ -210,9 +210,9 @@ function updateTagMenu() {
         for (i in classifications) {
             if (!classifications.hasOwnProperty(i)) { continue; }
 
-            // Check if the classification is in the WHAT dimension and that it is not in the tag list already
+            // Check if the classification is a cause class and that it is not in the tag list already
             // '' + id coerces the ID to a string, which is the type of the items in the list
-            if (classifications[i].dimension == 1 && tags.indexOf('' + classifications[i].id) == -1) {
+            if (classifications[i].dimension == 'CAUSE_CLASS' && tags.indexOf('' + classifications[i].id) == -1) {
                 filtered.push(classifications[i]);
             }
         }
@@ -222,7 +222,7 @@ function updateTagMenu() {
     else {
         for (i in classifications) {
             if (!classifications.hasOwnProperty(i)) { continue; }
-            if (classifications[i].dimension == 1) {
+            if (classifications[i].dimension == 'CAUSE_CLASS') {
                 filtered.push(classifications[i]);
             }
         }
@@ -260,27 +260,25 @@ function addTag(evt) {
 
 
 /**
- * Constructs the actual data string to send to the server from the tag editor
- * @return string
+ * Constructs the classifications of the cause from the tag editor, as the API expects them
+ * @return array of {parentId, childId}
  */
-function constructTagString() {
+function constructClassificationPairs() {
     var out = [];
     var tags, id;
 
     // Loop through each childTags input field, which have the actual tag data
     $('input[id^=childTags-]').each(function (i, e) {
         // Parse the ID from the element ID
-        id = e.id.substring(10); // "childTags-".length == 10
+        id = parseInt(e.id.substring(10), 10); // "childTags-".length == 10
 
-        // Get the tags and add them to the list as a "parent:child" string
         tags = e.value.split(",");
         if (tags[0] != '') {
             for (i = 0; i < tags.length; i++) {
-                out.push(id + ":" + tags[i]);
+                out.push({parentId: id, childId: parseInt(tags[i], 10)});
             }
         }
     });
 
-    // Return the pairs as a string delimited by semicolon
-    return out.join(";");
+    return out;
 }

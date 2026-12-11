@@ -94,7 +94,7 @@ function handleEvent(data) {
  */
 function readEventStream() {
     $.ajax({
-        url: arca.urls.waitMessage + arca.lastReceived,
+        url: arca.urls.events + '?after=' + encodeURIComponent(arca.lastReceived),
         dataType: 'json',
         success: function (events) {
             $.each(events, function (i, event) {
@@ -262,7 +262,7 @@ function insertClassificationHandler(data) {
         e.append($('<option>').val(data.id).text(data.name));
     });
 
-    if (data.dimension == 2) {
+    if (data.dimension == 'PROCESS_AREA') {
         // Add the tag area if it doesn't exist already
         if ($('#addTagArea-' + data.id).length == 0) {
             $('<div>').attr('id', 'addTagArea-' + data.id).text(data.name)
@@ -287,7 +287,7 @@ function removeClassificationHandler(data) {
     $('select.classificationList option[value="' + data.id + '"]').remove();
 
     // Remove from tag editor
-    if (data.dimension == 2) {
+    if (data.dimension == 'PROCESS_AREA') {
         removeTagArea(data.id);
         $('#addTagArea-' + data.id).remove();
     } else {

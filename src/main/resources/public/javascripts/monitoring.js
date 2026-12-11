@@ -99,6 +99,16 @@ function collectSelectionsWhatToShow() {
 }
 
 
+/**
+ * The selected cases as the query parameters of the monitoring API
+ * @return object
+ */
+function apiCaseSelection() {
+    var cases = selectedCases.replace(/,$/, '');
+    return cases == '' ? {} : {cases: cases};
+}
+
+
 $(function () {
     $('.well .head').each(function () {
         $(this).next().parent().css("padding", "10px 19px");
@@ -203,8 +213,7 @@ $(function() {
                     selectedCases:selectedCases,
                     allCases:allCases,
                     selectedCauseStatuses:selectedCauseStatuses,
-                    selectedCorrectionStatuses:selectedCorrectionStatuses,
-                    csvExport:'false'
+                    selectedCorrectionStatuses:selectedCorrectionStatuses
                 }, function (html) {
                     $('#causesAndCorrectionsSection').slideDown();
                     $("#causesAndCorrections").html(html).show();
@@ -212,13 +221,13 @@ $(function() {
             );
 
             if ($('#showDimensionDiagram:checked').val()) {
-                caseRequest = $.get(arca.urls.dimensionDiagram, {selectedCases:selectedCases}, showDimensionDiagram);
+                caseRequest = $.get(arca.urls.dimensionDiagram, apiCaseSelection(), showDimensionDiagram);
             } else {
                 $('#dimensionDiagramSection').slideUp();
             }
 
             if ($('#showClassificationTable:checked').val()) {
-                tableRequest = $.get(arca.urls.classificationTable, {selectedCases:selectedCases}, showClassificationTable);
+                tableRequest = $.get(arca.urls.classificationTable, apiCaseSelection(), showClassificationTable);
             } else {
                 $('#classificationTableSection').slideUp();
             }
@@ -232,13 +241,12 @@ $(function() {
     $('#export-csv-link').live("click", function () {
         collectSelectionsWhatToShow();
         if ((allCases || selectedCases != "") && whatToShow != "") {
-             location = arca.urls.causesAndCorrections + '?' + $.param({
+             location = arca.urls.causesAndCorrectionsCsv + '?' + $.param({
                           whatToShow: whatToShow,
                           selectedCases: selectedCases,
                           allCases: allCases,
                           selectedCauseStatuses: selectedCauseStatuses,
-                          selectedCorrectionStatuses: selectedCorrectionStatuses,
-                          csvExport: 'true'
+                          selectedCorrectionStatuses: selectedCorrectionStatuses
                         });
         }
     });

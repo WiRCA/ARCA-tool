@@ -32,7 +32,9 @@
 <div class="content-body">
     <script th:inline="javascript">
         window.arca = {
-            casesUrl: /*[[@{/rcacases/}]]*/ '/rcacases/',
+            participantsUrl: /*[[@{/api/cases/{hash}/participants(hash='HASH')}]]*/ '',
+            invitationsUrl: /*[[@{/api/cases/{hash}/invitations(hash='HASH')}]]*/ '',
+            membersUrl: /*[[@{/api/cases/{hash}/members(hash='HASH')}]]*/ '',
             currentUsername: /*[[${user.email}]]*/ '',
             localization: {
                 name: /*[[#{rcacase.share.dialog.name}]]*/ 'Name',
@@ -45,7 +47,7 @@
     </script>
 
     <p>
-        <a id="createRCACase-link" class="btn large primary" th:href="@{/rcacases/new}" th:text="#{user.createRCACase}"></a>
+        <a id="createRCACase-link" class="btn large primary" th:href="@{/cases/new}" th:text="#{user.createRCACase}"></a>
         <a id="changePassword-link" class="btn pull-right" th:href="@{/password/change}" th:text="#{password.change.title}"></a>
     </p>
 
@@ -72,15 +74,15 @@
         <tbody>
         <tr th:each="rcaCase : ${cases}">
             <td><a class="ellipsis caseTitle" th:id="|show-rcacase-${rcaCase.id}-link|"
-                   th:href="@{/{hash}(hash=${rcaCase.URLHash})}" th:title="${rcaCase.description}" th:text="${rcaCase.caseName}"></a></td>
+                   th:href="@{/cases/{hash}(hash=${rcaCase.URLHash})}" th:title="${rcaCase.description}" th:text="${rcaCase.caseName}"></a></td>
             <td th:text="${#temporals.format(rcaCase.updated, #messages.msg('date.format'))}"></td>
             <td th:text="${#temporals.format(rcaCase.created, #messages.msg('date.format'))}"></td>
             <td th:text="${ownerNames.get(rcaCase.ownerId)}"></td>
             <td>
-                <a th:if="${rcaCase.ownerId == user.id}" th:id="|rcacase-share-${rcaCase.id}|" href="javascript:;"
+                <a th:if="${rcaCase.ownerId == user.id}" th:id="|rcacase-share-${rcaCase.id}|" th:data-case="${rcaCase.URLHash}" href="javascript:;"
                    class="btn small primary" th:text="#{rcacase.share}"></a>
-                <a class="btn small" th:href="@{/rcacases/{id}/edit(id=${rcaCase.id})}" th:text="#{editRCA.link}"></a>
-                <a class="btn small" th:href="@{/{hash}/csv(hash=${rcaCase.URLHash})}" th:text="#{rcaCase.csv.exportCSV}"></a>
+                <a class="btn small" th:href="@{/cases/{hash}/edit(hash=${rcaCase.URLHash})}" th:text="#{editRCA.link}"></a>
+                <a class="btn small" th:href="@{/cases/{hash}/export.csv(hash=${rcaCase.URLHash})}" th:text="#{rcaCase.csv.exportCSV}"></a>
             </td>
         </tr>
         </tbody>

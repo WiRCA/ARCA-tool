@@ -29,7 +29,9 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import org.springframework.stereotype.Service
 import org.wirca.arca.cause.Cause
 import org.wirca.arca.classification.Classification
+import org.wirca.arca.classification.ClassificationDimensionId
 import org.wirca.arca.classification.ClassificationPair
+import org.wirca.arca.classification.dimension
 
 data class RcaCaseGraphBootstrapData(
     val currentUser: Long?,
@@ -94,7 +96,7 @@ data class GraphRelationData(
 data class GraphClassification(
     val id: Long,
     val title: String,
-    val dimension: Int,
+    val dimension: ClassificationDimensionId,
     val abbreviation: String,
     val explanation: String,
 )
@@ -167,7 +169,7 @@ class RcaCaseGraphBootstrapService {
                     id to GraphClassification(
                         id = id,
                         title = classification.name,
-                        dimension = classification.classificationDimension,
+                        dimension = classification.dimension,
                         abbreviation = classification.abbreviation,
                         explanation = classification.explanation,
                     )

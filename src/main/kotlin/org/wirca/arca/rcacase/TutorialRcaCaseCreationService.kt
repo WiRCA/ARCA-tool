@@ -136,14 +136,14 @@ class TutorialRcaCaseCreationService(
         private const val CASE_NAME = "Tutorial RCA case"
 
         private val CLASSIFICATIONS = listOf(
-            TutorialClassification("Management", ClassificationDimensionId.WHERE, "Problems in Management", "MA"),
-            TutorialClassification("Software Testing", ClassificationDimensionId.WHERE, "Problems in Testing", "ST"),
-            TutorialClassification("Implementation Work", ClassificationDimensionId.WHERE, "Problems in Implementation", "IM"),
-            TutorialClassification("Work Practices", ClassificationDimensionId.WHAT, "Problems in Work Practices", "WP"),
-            TutorialClassification("Methods", ClassificationDimensionId.WHAT, "Problems in Methods", "ME"),
-            TutorialClassification("Task Priority", ClassificationDimensionId.WHAT, "Problems in Task Prioritising", "TP"),
-            TutorialClassification("Monitoring", ClassificationDimensionId.WHAT, "Problems in Monitoring", "MO"),
-            TutorialClassification("Co-operation", ClassificationDimensionId.WHAT, "Problems in Co-operation", "CO"),
+            TutorialClassification("Management", ClassificationDimensionId.PROCESS_AREA, "Problems in Management", "MA"),
+            TutorialClassification("Software Testing", ClassificationDimensionId.PROCESS_AREA, "Problems in Testing", "ST"),
+            TutorialClassification("Implementation Work", ClassificationDimensionId.PROCESS_AREA, "Problems in Implementation", "IM"),
+            TutorialClassification("Work Practices", ClassificationDimensionId.CAUSE_CLASS, "Problems in Work Practices", "WP"),
+            TutorialClassification("Methods", ClassificationDimensionId.CAUSE_CLASS, "Problems in Methods", "ME"),
+            TutorialClassification("Task Priority", ClassificationDimensionId.CAUSE_CLASS, "Problems in Task Prioritising", "TP"),
+            TutorialClassification("Monitoring", ClassificationDimensionId.CAUSE_CLASS, "Problems in Monitoring", "MO"),
+            TutorialClassification("Co-operation", ClassificationDimensionId.CAUSE_CLASS, "Problems in Co-operation", "CO"),
         )
     }
 }

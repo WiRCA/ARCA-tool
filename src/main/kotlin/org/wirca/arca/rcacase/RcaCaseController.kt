@@ -14,28 +14,17 @@ import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 
+/** Creating a case and editing its details. The case page itself is in `casepage`. */
 @Controller
-@RequestMapping("/rcacases")
+@RequestMapping("/cases")
 class RcaCaseController(
     private val repository: RcaCaseRepository,
     private val userRepository: UserRepository,
     private val creationService: RcaCaseCreationService,
 ) {
-    @GetMapping
-    fun index(): String = "redirect:/user"
-
-    @GetMapping("/{rcaCaseId}")
-    fun show(@PathVariable rcaCaseId: Long): String {
-        val rcaCase = findCase(rcaCaseId)
-        if (!userRepository.currentUser().canView(rcaCase)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
-        }
-        return "redirect:/${rcaCase.URLHash}"
-    }
-
-    @GetMapping("/{rcaCaseId}/edit")
-    fun edit(@PathVariable rcaCaseId: Long, model: Model): String {
-        val rcaCase = findCase(rcaCaseId)
+    @GetMapping("/{urlHash}/edit")
+    fun edit(@PathVariable urlHash: String, model: Model): String {
+        val rcaCase = findCase(urlHash)
         val user = requireMember(rcaCase)
         val form = RcaCaseForm(
             caseName = rcaCase.caseName,
@@ -52,13 +41,13 @@ class RcaCaseController(
         return editView(rcaCase, user, form, model)
     }
 
-    @PostMapping("/{rcaCaseId}/edit")
+    @PostMapping("/{urlHash}")
     fun updateCase(
-        @PathVariable rcaCaseId: Long,
+        @PathVariable urlHash: String,
         @ModelAttribute("form") form: RcaCaseForm,
         model: Model,
     ): String {
-        val rcaCase = findCase(rcaCaseId)
+        val rcaCase = findCase(urlHash)
         val user = requireMember(rcaCase)
         if (!isValid(form, model)) {
             return editView(rcaCase, user, form, model)
@@ -79,7 +68,7 @@ class RcaCaseController(
         rcaCase.updated = LocalDateTime.now()
 
         repository.update(rcaCase)
-        return "redirect:/${rcaCase.URLHash}"
+        return "redirect:/cases/${rcaCase.URLHash}"
     }
 
     @GetMapping("/new")
@@ -88,13 +77,13 @@ class RcaCaseController(
         return createView(requireUser(), RcaCaseForm(), model)
     }
 
-    @PostMapping("/new")
+    @PostMapping
     fun createCase(@ModelAttribute("form") form: RcaCaseForm, model: Model): String {
         val creator = requireUser()
         if (!isValid(form, model)) {
             return createView(creator, form, model)
         }
-        return "redirect:/${creationService.create(form, creator).URLHash}"
+        return "redirect:/cases/${creationService.create(form, creator).URLHash}"
     }
 
     private fun createView(user: User, form: RcaCaseForm, model: Model): String {
@@ -129,8 +118,8 @@ class RcaCaseController(
         return errors.isEmpty()
     }
 
-    private fun findCase(rcaCaseId: Long): RcaCase =
-        repository.findWithoutCauses(rcaCaseId)
+    private fun findCase(urlHash: String): RcaCase =
+        repository.findWithoutCauses(urlHash)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "RCA case not found")
 
     private fun requireUser(): User =

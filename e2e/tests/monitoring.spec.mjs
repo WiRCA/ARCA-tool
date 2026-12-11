@@ -4,8 +4,8 @@ import { Graph } from '../support/graph.mjs';
 test.beforeEach(async ({ owner }) => {
     const graph = await Graph.open(owner, await owner.createCase('Late release'));
     await graph.prepareCause('Late release', 'Manual tests');
-    await graph.send('addCorrection', {
-        causeId: await graph.causeId('Manual tests'), name: 'Automate', description: 'Write browser tests',
+    await graph.send('POST', `/causes/${await graph.causeId('Manual tests')}/corrections`, {
+        name: 'Automate', description: 'Write browser tests',
     });
     await owner.page.goto('/monitoring');
     await owner.page.getByLabel('Late release').check();

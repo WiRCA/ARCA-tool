@@ -18,7 +18,7 @@ class IndexPageControllerTest {
     fun clearContext() = SecurityContextHolder.clearContext()
 
     @Test
-    fun `signed in root request redirects to user home`() {
+    fun `signed in root request redirects to the case list`() {
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(
                 "user@example.com",
@@ -26,7 +26,7 @@ class IndexPageControllerTest {
                 listOf(org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER")),
             )
 
-        assertEquals("redirect:/user", IndexPageController().index(mock(HttpServletRequest::class.java)))
+        assertEquals("redirect:/cases", IndexPageController().index(mock(HttpServletRequest::class.java)))
     }
 
     @Test

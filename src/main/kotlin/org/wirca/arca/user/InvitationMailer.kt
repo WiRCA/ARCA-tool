@@ -61,6 +61,6 @@ class InvitationMailer(
 
     fun invitationLink(invitation: Invitation, rcaCase: RcaCase): String {
         val token = UriUtils.encodePathSegment(InvitationToken.create(invitation.hash), StandardCharsets.UTF_8)
-        return "${baseUrl.trimEnd('/')}/invitation/${invitation.id}/${rcaCase.id}/$token"
+        return "${baseUrl.trimEnd('/')}/invitations/${invitation.id}/${rcaCase.id}/$token"
     }
 }

@@ -35,21 +35,12 @@
         arca.singlePoint = ' ' + /*[[#{editor.singlePoint}]]*/ 'point';
         arca.multiplePoints = ' ' + /*[[#{editor.multiplePoints}]]*/ 'points';
         arca.urls = {
-            addCause: /*[[@{/CauseController/addCause}]]*/ '',
-            renameCause: /*[[@{/CauseController/renameCause}]]*/ '',
-            likeCause: /*[[@{/CauseController/like}]]*/ '',
-            dislikeCause: /*[[@{/CauseController/dislike}]]*/ '',
-            deleteCause: /*[[@{/CauseController/deleteCause}]]*/ '',
-            moveNode: /*[[@{/CauseController/nodeMoved}]]*/ '',
-            addRelation: /*[[@{/CauseController/addRelation}]]*/ '',
-            deleteRelation: /*[[@{/CauseController/deleteRelation}]]*/ '',
-            getCorrections: /*[[@{/CauseController/getCorrections}]]*/ '',
-            addCorrection: /*[[@{/CauseController/addCorrection}]]*/ '',
-            tagCause: /*[[@{/CauseController/setClassifications}]]*/ '',
-            addClassification: /*[[@{/ClassificationController/createClassification}]]*/ '',
-            editClassification: /*[[@{/ClassificationController/editClassification}]]*/ '',
-            removeClassification: /*[[@{/ClassificationController/removeClassification}]]*/ '',
-            waitMessage: /*[[@{/{hash}/update/(hash=${rcaCase.URLHash})}]]*/ ''
+            // The JSON API, see openapi.yaml
+            api: /*[[@{/api}]]*/ '/api',
+            classifications: /*[[@{/api/cases/{hash}/classifications(hash=${rcaCase.URLHash})}]]*/ '',
+            events: /*[[@{/api/cases/{hash}/events(hash=${rcaCase.URLHash})}]]*/ '',
+            // The corrective actions of a cause as HTML: append "/{causeId}/corrections"
+            causePages: /*[[@{/causes}]]*/ '/causes'
         };
     </script>
     <script th:src="@{/javascripts/rca-case-show.js}"></script>
@@ -192,7 +183,7 @@
                 <div class="modal-body">
                     <div id="tagAreaLeft">
                         <h4>[[#{tagCause.processArea}]]</h4>
-                        <div th:each="c : ${graph.classifications.values()}" th:if="${c.dimension == 2}" th:id="|addTagArea-${c.id}|" th:text="${c.title}"></div>
+                        <div th:each="c : ${graph.classifications.values()}" th:if="${c.dimension.name() == 'PROCESS_AREA'}" th:id="|addTagArea-${c.id}|" th:text="${c.title}"></div>
                     </div>
 
                     <div id="tagAreaMiddle">
@@ -200,7 +191,7 @@
 
                     <div id="tagAreaRight">
                         <h4>[[#{tagCause.causeClass}]]</h4>
-                        <div th:each="c : ${graph.classifications.values()}" th:if="${c.dimension == 1}" th:id="|addTag-${c.id}|" th:text="${c.title}"></div>
+                        <div th:each="c : ${graph.classifications.values()}" th:if="${c.dimension.name() == 'CAUSE_CLASS'}" th:id="|addTag-${c.id}|" th:text="${c.title}"></div>
                     </div>
 
                     <div class="cleaner"></div>
@@ -276,8 +267,8 @@
                     <div class="clearfix">
                         <label for="classificationType">[[#{addClassification.classificationType}]]</label>
                         <select id="classificationType" name="classificationType">
-                            <option value="1" th:text="#{dimensions.one}"></option>
-                            <option value="2" th:text="#{dimensions.two}"></option>
+                            <option value="CAUSE_CLASS" th:text="#{dimensions.one}"></option>
+                            <option value="PROCESS_AREA" th:text="#{dimensions.two}"></option>
                         </select>
                     </div>
 
@@ -329,8 +320,8 @@
                     <div>
                         <label for="edit-classificationType">[[#{addClassification.classificationType}]]</label>
                         <select id="edit-classificationType" name="classificationType">
-                            <option value="1" th:text="#{dimensions.one}"></option>
-                            <option value="2" th:text="#{dimensions.two}"></option>
+                            <option value="CAUSE_CLASS" th:text="#{dimensions.one}"></option>
+                            <option value="PROCESS_AREA" th:text="#{dimensions.two}"></option>
                         </select>
                     </div>
 
@@ -390,13 +381,13 @@
         </div>
 
         <div id="dimensionButton">
-            <a th:href="@{/{hash}/dimensions(hash=${rcaCase.URLHash})}">
+            <a th:href="@{/cases/{hash}/dimensions(hash=${rcaCase.URLHash})}">
                 <img height="50" width="43" id="dimensionButtonImage" th:src="@{/images/dimensiondiagrambutton.png}" th:alt="#{dimensionDiagram.link}" />
             </a>
         </div>
 
         <div id="tableButton">
-            <a th:href="@{/{hash}/table(hash=${rcaCase.URLHash})}">
+            <a th:href="@{/cases/{hash}/table(hash=${rcaCase.URLHash})}">
                 <img height="50" width="43" id="tableButtonImage" th:src="@{/images/icons/classification_table_link.png}" th:alt="#{classificationTable.link}" />
             </a>
         </div>

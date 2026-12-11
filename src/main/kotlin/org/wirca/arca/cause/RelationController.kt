@@ -2,33 +2,24 @@ package org.wirca.arca.cause
 
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.stereotype.Controller
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestParam
-import org.springframework.web.bind.annotation.ResponseBody
+import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.api.RelationsApi
+import org.wirca.arca.api.model.NewRelation
 import org.wirca.arca.casepage.CaseEventStream
 import org.wirca.arca.rcacase.canEditGraph
 import org.wirca.arca.user.UserRepository
-import org.wirca.arca.web.resolveParameterAlias
 
-@Controller
+@RestController
 class RelationController(
     private val causeRepository: CauseRepository,
     private val relationRepository: RelationRepository,
     private val userRepository: UserRepository,
     private val eventStream: CaseEventStream,
-) {
-    @PostMapping("/CauseController/addRelation")
-    @ResponseBody
-    fun addRelation(
-        @RequestParam(name = "fromId", required = false) fromId: Long?,
-        @RequestParam(name = "toID", required = false) toId: Long?,
-        @RequestParam(name = "causeId", required = false) legacyFromId: Long? = null,
-        @RequestParam(name = "toId", required = false) legacyToId: Long? = null,
-    ) {
-        val sourceId = resolveParameterAlias("fromId", fromId, "causeId", legacyFromId)
-        val targetId = resolveParameterAlias("toID", toId, "toId", legacyToId)
+) : RelationsApi {
+    override fun addRelation(causeId: Long, newRelation: NewRelation) {
+        val sourceId = causeId
+        val targetId = newRelation.toId
         if (sourceId == targetId) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "A cause cannot be related to itself")
         }
@@ -45,12 +36,7 @@ class RelationController(
         )
     }
 
-    @PostMapping("/CauseController/deleteRelation")
-    @ResponseBody
-    fun deleteRelation(
-        @RequestParam causeId: Long,
-        @RequestParam toId: Long,
-    ) {
+    override fun deleteRelation(causeId: Long, toId: Long) {
         val (fromAccess, toAccess) = requireSameCaseAccess(causeId, toId)
         if (fromAccess.caseId != toAccess.caseId) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Causes must belong to the same RCA case")

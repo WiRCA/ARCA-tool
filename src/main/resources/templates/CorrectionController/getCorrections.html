@@ -32,8 +32,8 @@
 <script type="text/javascript">
     function checkCorrectionLikes(id, data) {
         $("#correction-" + parseInt(id) + "-likes").text(data.count);
-        if (data.hasliked) {
-            $("#correction-" + parseInt(id) + "-likebutton").toggle(!!data.isowner);
+        if (data.hasLiked) {
+            $("#correction-" + parseInt(id) + "-likebutton").toggle(!!data.isOwner);
             $("#correction-" + parseInt(id) + "-dislikebutton").show();
         } else {
             $("#correction-" + parseInt(id) + "-dislikebutton").hide();
@@ -42,13 +42,13 @@
     }
 
     function likeCorrection(id) {
-        $.post("/corrections/" + id + "/like", function (data) {
+        apiRequest('PUT', arca.urls.api + '/corrections/' + parseInt(id) + '/like').success(function (data) {
             checkCorrectionLikes(id, data);
         });
     }
 
     function dislikeCorrection(id) {
-        $.post("/corrections/" + id + "/dislike", function (data) {
+        apiRequest('DELETE', arca.urls.api + '/corrections/' + parseInt(id) + '/like').success(function (data) {
             checkCorrectionLikes(id, data);
         });
     }

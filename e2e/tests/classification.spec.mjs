@@ -7,11 +7,11 @@ test('the owner adds a classification and a guest classifies a cause with it', a
     const mine = await Graph.open(owner, casePath);
     const theirs = await Graph.open(guest, casePath);
     await mine.prepareCause('Late release', 'Manual tests');
-    await mine.prepareClassification('Methods', 1);
+    await mine.prepareClassification('Methods', 'CAUSE_CLASS');
 
     await owner.page.click('#tagIcon');
     await owner.page.click('#addTag');
-    await owner.page.selectOption('#classificationType', '2');
+    await owner.page.selectOption('#classificationType', 'PROCESS_AREA');
     await owner.page.fill('#classificationName', 'Deployment');
     await owner.page.click('#addClassification-submit');
 
@@ -28,9 +28,9 @@ test('the table and the diagram summarize the classified causes', async ({ owner
     const graph = await Graph.open(owner, await owner.createCase('Late release'));
     await graph.prepareCause('Late release', 'Slow testing');
     await graph.prepareCause('Late release', 'Manual deployment');
-    const methods = await graph.prepareClassification('Methods', 1);
-    await graph.prepareClassified('Slow testing', await graph.prepareClassification('Testing', 2), methods);
-    await graph.prepareClassified('Manual deployment', await graph.prepareClassification('Deployment', 2), methods);
+    const methods = await graph.prepareClassification('Methods', 'CAUSE_CLASS');
+    await graph.prepareClassified('Slow testing', await graph.prepareClassification('Testing', 'PROCESS_AREA'), methods);
+    await graph.prepareClassified('Manual deployment', await graph.prepareClassification('Deployment', 'PROCESS_AREA'), methods);
 
     await page.click('#tableButton a');
     const row = name => page.locator('#classificationTable tr', { hasText: name }).locator('td').first();
@@ -49,8 +49,8 @@ test('the owner edits and removes classifications', async ({ owner, guest }) => 
     const mine = await Graph.open(owner, casePath);
     await Graph.open(guest, casePath);
     await expect(guest.page.locator('#tagArea')).toBeHidden();
-    await mine.prepareClassification('Testing', 2);
-    await mine.prepareClassification('Deployment', 2);
+    await mine.prepareClassification('Testing', 'PROCESS_AREA');
+    await mine.prepareClassification('Deployment', 'PROCESS_AREA');
     const processAreas = guest.page.locator('#tagAreaLeft > div');
     await expect(processAreas).toHaveText(['Testing', 'Deployment']);
 
@@ -72,12 +72,13 @@ test('a classification in use cannot be removed', async ({ owner }) => {
     const { page } = owner;
     const graph = await Graph.open(owner, await owner.createCase('Late release'));
     await graph.prepareCause('Late release', 'Slow testing');
-    const testing = await graph.prepareClassification('Testing', 2);
-    await graph.prepareClassified('Slow testing', testing, await graph.prepareClassification('Methods', 1));
+    const testing = await graph.prepareClassification('Testing', 'PROCESS_AREA');
+    await graph.prepareClassified('Slow testing', testing, await graph.prepareClassification('Methods', 'CAUSE_CLASS'));
 
     await page.click('#tagIcon');
     await page.click('#removeTag');
     await page.selectOption('#remove-classificationId', { label: 'Testing' });
+    owner.expectedStatuses.push(409);
     await page.click('#removeClassification-submit');
 
     await expect(page.locator('#removeClassification-modal .error-field')).toContainText('in use');
@@ -89,15 +90,15 @@ test('a connection in the diagram opens into cause classes and lists its causes'
     const graph = await Graph.open(owner, casePath);
     await graph.prepareCause('Late release', 'Slow testing');
     await graph.prepareCause('Slow testing', 'Manual deployment');
-    const testing = await graph.prepareClassification('Testing', 2);
-    const deployment = await graph.prepareClassification('Deployment', 2);
-    const methods = await graph.prepareClassification('Methods', 1);
-    const tools = await graph.prepareClassification('Tools', 1);
+    const testing = await graph.prepareClassification('Testing', 'PROCESS_AREA');
+    const deployment = await graph.prepareClassification('Deployment', 'PROCESS_AREA');
+    const methods = await graph.prepareClassification('Methods', 'CAUSE_CLASS');
+    const tools = await graph.prepareClassification('Tools', 'CAUSE_CLASS');
     await graph.prepareClassified('Slow testing', testing, methods);
     await graph.prepareClassified('Manual deployment', deployment, tools);
     // With only two process areas the root would be drawn on top of their connection.
     await graph.prepareCause('Late release', 'Late planning');
-    await graph.prepareClassified('Late planning', await graph.prepareClassification('Planning', 2), methods);
+    await graph.prepareClassified('Late planning', await graph.prepareClassification('Planning', 'PROCESS_AREA'), methods);
     await page.goto(`${casePath}/dimensions`);
     const causeClasses = page.locator('#graph-label div.whatNodeBox');
 

@@ -28,11 +28,11 @@
         <div class="container">
             <a th:href="@{/}" class="brand" th:text="#{'applicationName'}"></a>
             <ul class="nav">
-                <li th:class="${ session?.activePage == 'index' ? 'active' : ''}"><a href="/IndexPageController.index" th:href="@{/}" th:text="#{'indexPage.title'}"></a></li>
-                <li th:class="${ session?.activePage == 'monitoring' ? 'active' : ''}"><a href="/MonitoringController.index" th:href="@{/monitoring}" th:text="#{'monitoringPage.title'}"></a></li>
-                <li th:class="${ session?.activePage == 'about' ? 'active' : ''}"><a href="/AboutController.index" th:href="@{/about}" th:text="#{'aboutPage.title'}"></a></li>
-                <li th:class="${ session?.activePage == 'contact' ? 'active' : ''}"><a href="/ContactController.index" th:href="@{/contact}" th:text="#{'contactPage.title'}"></a></li>
-                <li th:class="${ session?.activePage == 'help' ? 'active' : ''}"><a href="/HelpController.index" th:href="@{/help}" th:text="#{'helpPage.title'}"></a></li>
+                <li th:class="${ session?.activePage == 'index' ? 'active' : ''}"><a th:href="@{/}" th:text="#{'indexPage.title'}"></a></li>
+                <li th:class="${ session?.activePage == 'monitoring' ? 'active' : ''}"><a th:href="@{/monitoring}" th:text="#{'monitoringPage.title'}"></a></li>
+                <li th:class="${ session?.activePage == 'about' ? 'active' : ''}"><a th:href="@{/about}" th:text="#{'aboutPage.title'}"></a></li>
+                <li th:class="${ session?.activePage == 'contact' ? 'active' : ''}"><a th:href="@{/contact}" th:text="#{'contactPage.title'}"></a></li>
+                <li th:class="${ session?.activePage == 'help' ? 'active' : ''}"><a th:href="@{/help}" th:text="#{'helpPage.title'}"></a></li>
             </ul>
             <div class="pull-right">
                 <div th:replace="~{ login }"></div>

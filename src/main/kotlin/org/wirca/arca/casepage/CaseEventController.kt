@@ -1,10 +1,10 @@
 package org.wirca.arca.casepage
 
 import org.springframework.http.HttpStatus
-import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.ResponseBody
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.rcacase.RcaCaseRepository
 import org.wirca.arca.rcacase.currentUser
@@ -12,17 +12,20 @@ import org.wirca.arca.rcacase.isMemberOf
 import org.wirca.arca.user.UserRepository
 import java.util.concurrent.Callable
 
-@Controller
+/**
+ * `getCaseEvents` of the Events API in `openapi.yaml`. Written by hand, because it answers asynchronously with a
+ * [Callable], which the generated interface cannot express; `ApiContractTest` checks that the path matches the spec.
+ */
+@RestController
 class CaseEventController(
     private val caseRepository: RcaCaseRepository,
     private val userRepository: UserRepository,
     private val eventStream: CaseEventStream,
 ) {
-    @GetMapping("/{urlHash}/update/{lastReceived}")
-    @ResponseBody
+    @GetMapping("/api/cases/{urlHash}/events", produces = ["application/json"])
     fun waitMessages(
         @PathVariable urlHash: String,
-        @PathVariable lastReceived: Long,
+        @RequestParam("after") lastReceived: Long,
     ): Callable<List<IndexedCaseEvent>> {
         if (lastReceived < 0) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Last received event id cannot be negative")

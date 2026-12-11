@@ -2,7 +2,6 @@ package org.wirca.arca.cause
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
@@ -11,6 +10,11 @@ import org.mockito.Mockito.`when`
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.api.model.CauseRename
+import org.wirca.arca.api.model.CreatedId
+import org.wirca.arca.api.model.LikeState
+import org.wirca.arca.api.model.NewCause
+import org.wirca.arca.api.model.Position
 import org.wirca.arca.casepage.CaseEventStream
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
@@ -40,12 +44,12 @@ class CauseControllerTest {
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
 
-        assertTrue(CauseController(repository, users, CaseEventStream(0L)).renameCause(12L, " New name "))
+        CauseController(repository, users, CaseEventStream(0L)).renameCause(12L, CauseRename(" New name "))
         verify(repository).rename(12L, "New name", 7L)
     }
 
     @Test
-    fun `case member can create cause through legacy request parameters`() {
+    fun `case member can create a cause`() {
         val repository = mock(CauseRepository::class.java)
         val users = mock(UserRepository::class.java)
         val user = User(
@@ -64,8 +68,9 @@ class CauseControllerTest {
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
         val events = CaseEventStream(0L)
 
-        CauseController(repository, users, events).addCause(12L, " New cause ", classify = true)
+        val created = CauseController(repository, users, events).addCause(12L, NewCause(" New cause ", classify = true))
 
+        assertEquals(CreatedId(13L), created)
         verify(repository).createChild(12L, "New cause", 7L)
         assertEquals(
             "addcauseevent",
@@ -89,7 +94,7 @@ class CauseControllerTest {
             UsernamePasswordAuthenticationToken(visitor.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseController(repository, users, CaseEventStream(0L)).addCause(12L, "New cause", classify = false)
+            CauseController(repository, users, CaseEventStream(0L)).addCause(12L, NewCause("New cause"))
         }
 
         assertEquals(403, exception.statusCode.value())
@@ -103,7 +108,7 @@ class CauseControllerTest {
         `when`(repository.updateCoordinates(12L, -25, 80)).thenReturn(1)
         SecurityContextHolder.clearContext()
 
-        CauseController(repository, users, CaseEventStream(0L)).nodeMoved(12L, -25, 80)
+        CauseController(repository, users, CaseEventStream(0L)).moveCause(12L, Position(-25, 80))
 
         verify(repository).updateCoordinates(12L, -25, 80)
     }
@@ -116,14 +121,14 @@ class CauseControllerTest {
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseController(repository, users, CaseEventStream(0L)).nodeMoved(12L, 4, 5)
+            CauseController(repository, users, CaseEventStream(0L)).moveCause(12L, Position(4, 5))
         }
 
         assertEquals(403, exception.statusCode.value())
     }
 
     @Test
-    fun `case owner may add duplicate cause likes and receives legacy state`() {
+    fun `case owner may add duplicate cause likes`() {
         val repository = mock(CauseRepository::class.java)
         val users = mock(UserRepository::class.java)
         val owner = User(id = 10L, email = "owner@example.com", name = "Owner", password = "hash")
@@ -134,22 +139,20 @@ class CauseControllerTest {
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(owner.email, null, emptyList())
 
-        val state = CauseController(repository, users, CaseEventStream(0L)).like(12L)
+        val state = CauseController(repository, users, CaseEventStream(0L)).likeCause(12L)
 
-        assertEquals(CauseLikeState(2, true, true), state)
+        assertEquals(LikeState(count = 2, hasLiked = true, isOwner = true), state)
         verify(repository).addLike(12L, 10L, true)
     }
 
     @Test
-    fun `cause like response preserves legacy JSON property names`() {
-        val json = ObjectMapper().writeValueAsString(CauseLikeState(2, true, false))
+    fun `like state is written with the property names of the API`() {
+        val json = ObjectMapper().writeValueAsString(LikeState(count = 2, hasLiked = true, isOwner = false))
         val response = ObjectMapper().readTree(json)
 
         assertEquals(2, response.get("count").asInt())
-        assertEquals(true, response.get("hasliked").asBoolean())
-        assertEquals(false, response.get("isowner").asBoolean())
-        assertEquals(null, response.get("hasLiked"))
-        assertEquals(null, response.get("isOwner"))
+        assertEquals(true, response.get("hasLiked").asBoolean())
+        assertEquals(false, response.get("isOwner").asBoolean())
     }
 
     @Test
@@ -163,7 +166,7 @@ class CauseControllerTest {
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseController(repository, users, CaseEventStream(0L)).renameCause(12L, "New name")
+            CauseController(repository, users, CaseEventStream(0L)).renameCause(12L, CauseRename("New name"))
         }
 
         assertEquals(403, exception.statusCode.value())
@@ -216,7 +219,7 @@ class CauseControllerTest {
             UsernamePasswordAuthenticationToken(owner.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            CauseController(repository, users, CaseEventStream(0L)).renameCause(1L, "New root")
+            CauseController(repository, users, CaseEventStream(0L)).renameCause(1L, CauseRename("New root"))
         }
 
         assertEquals(403, exception.statusCode.value())

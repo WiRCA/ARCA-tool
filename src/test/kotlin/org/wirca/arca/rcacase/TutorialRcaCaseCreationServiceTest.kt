@@ -79,14 +79,14 @@ class TutorialRcaCaseCreationServiceTest {
         )
         assertEquals(
             listOf(
-                ClassificationDimensionId.WHERE,
-                ClassificationDimensionId.WHERE,
-                ClassificationDimensionId.WHERE,
-                ClassificationDimensionId.WHAT,
-                ClassificationDimensionId.WHAT,
-                ClassificationDimensionId.WHAT,
-                ClassificationDimensionId.WHAT,
-                ClassificationDimensionId.WHAT,
+                ClassificationDimensionId.PROCESS_AREA,
+                ClassificationDimensionId.PROCESS_AREA,
+                ClassificationDimensionId.PROCESS_AREA,
+                ClassificationDimensionId.CAUSE_CLASS,
+                ClassificationDimensionId.CAUSE_CLASS,
+                ClassificationDimensionId.CAUSE_CLASS,
+                ClassificationDimensionId.CAUSE_CLASS,
+                ClassificationDimensionId.CAUSE_CLASS,
             ).map { it.dimensionId },
             mockingDetails(classifications).invocations
                 .filter { it.method.name == "create" }

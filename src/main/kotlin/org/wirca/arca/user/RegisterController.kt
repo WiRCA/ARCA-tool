@@ -32,10 +32,8 @@ class RegisterController(
         return "RegisterController/registerUser"
     }
 
-    @GetMapping(
-        "/register/{invitationId}/{rcaCaseId}/{inviteHash}",
-        "/invitation/{invitationId}/{rcaCaseId}/{inviteHash}",
-    )
+    /** The link of an invitation mail; [rcaCaseId] is the case to open after signing up. */
+    @GetMapping("/invitations/{invitationId}/{rcaCaseId}/{inviteHash}")
     fun showInviteRegistration(
         @PathVariable invitationId: Long,
         @PathVariable rcaCaseId: Long,
@@ -143,10 +141,10 @@ class RegisterController(
             ?.takeIf(user.caseIds::contains)
             ?.let { rcaCaseRepository.findWithoutCauses(it)?.URLHash }
         if (invitedCaseHash != null) {
-            return "redirect:/$invitedCaseHash"
+            return "redirect:/cases/$invitedCaseHash"
         }
 
-        return "redirect:/user"
+        return "redirect:/cases"
     }
 
     /** An invitation without cases has been withdrawn, or its mail could not be sent. */
@@ -165,20 +163,11 @@ class RegisterController(
             return values.single()
         }
 
-        fun compatibleValue(currentName: String, legacyName: String): String? {
-            val current = oneValue(currentName)
-            val legacy = oneValue(legacyName)
-            if (current != null && legacy != null && current != legacy) {
-                throw IllegalArgumentException("Conflicting values for $currentName")
-            }
-            return current ?: legacy
-        }
-
         return try {
-            compatibleValue("name", "user.name")?.let { form.name = it }
-            compatibleValue("email", "user.email")?.let { form.email = it }
-            compatibleValue("password", "user.password")?.let { form.password = it }
-            compatibleValue("passwordConfirmation", "password2")?.let { form.passwordConfirmation = it }
+            oneValue("name")?.let { form.name = it }
+            oneValue("email")?.let { form.email = it }
+            oneValue("password")?.let { form.password = it }
+            oneValue("passwordConfirmation")?.let { form.passwordConfirmation = it }
 
             oneValue("inviteHash")?.let { form.inviteHash = it }
             oneValue("invitationId")?.let { raw ->

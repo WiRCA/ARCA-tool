@@ -9,6 +9,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.api.model.NewRelation
 import org.wirca.arca.casepage.CaseEventStream
 import org.wirca.arca.user.UserRepository
 
@@ -29,7 +30,7 @@ class RelationControllerTest {
         SecurityContextHolder.clearContext()
         val events = CaseEventStream(0L)
 
-        RelationController(causes, relations, users, events).addRelation(11L, 12L)
+        RelationController(causes, relations, users, events).addRelation(11L, NewRelation(12L))
 
         verify(relations).createByCauseIds(11L, 12L)
         assertEquals("addrelationevent", events.awaitEvents(3L, 0L, 0L).single().data["type"])
@@ -45,7 +46,7 @@ class RelationControllerTest {
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {
-            RelationController(causes, relations, users, CaseEventStream(0L)).addRelation(11L, 13L)
+            RelationController(causes, relations, users, CaseEventStream(0L)).addRelation(11L, NewRelation(13L))
         }
 
         assertEquals(400, exception.statusCode.value())
@@ -61,7 +62,7 @@ class RelationControllerTest {
         SecurityContextHolder.clearContext()
 
         val exception = assertThrows<ResponseStatusException> {
-            RelationController(causes, relations, users, CaseEventStream(0L)).addRelation(11L, 12L)
+            RelationController(causes, relations, users, CaseEventStream(0L)).addRelation(11L, NewRelation(12L))
         }
 
         assertEquals(403, exception.statusCode.value())

@@ -30,7 +30,7 @@ class PublicRcaCaseController(
     private val casePages: CasePageAccess,
 ) {
 
-    @GetMapping("/{urlHash}")
+    @GetMapping("/cases/{urlHash}")
     fun show(
         @PathVariable urlHash: String,
         model: Model,
@@ -58,7 +58,7 @@ class PublicRcaCaseController(
         return "PublicRcaCaseController/show"
     }
 
-    @GetMapping("/{urlHash}/csv")
+    @GetMapping("/cases/{urlHash}/export.csv")
     fun exportCsv(@PathVariable urlHash: String, request: HttpServletRequest): ResponseEntity<String> {
         val rcaCase = casePages.findCase(urlHash, request)
             ?: return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, "/").build()

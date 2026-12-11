@@ -13,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.TestPropertySource
@@ -38,14 +40,15 @@ class ApplicationFlowTest : FullApplicationTest() {
         val publicCase = owner.createCase("Open case", public = true)
         val visitor = Browser()
 
-        visitor.get("/rcacases").andExpect(status().is3xxRedirection)
-        visitor.get("/user").andExpect(status().is3xxRedirection)
-        visitor.get("/rcacases/${publicCase.id}/edit").andExpect(status().is3xxRedirection)
-        visitor.post("/rcacases/${publicCase.id}/edit", "caseName" to "Defaced")
-        visitor.get("/${privateCase.hash}").andExpect(redirectedUrl("/"))
-        visitor.get("/${privateCase.hash}/table").andExpect(redirectedUrl("/"))
-        visitor.get("/${privateCase.hash}/update/0").andExpect(status().isUnauthorized)
-        visitor.get("/${publicCase.hash}").andExpect(status().isOk)
+        visitor.get("/cases").andExpect(status().is3xxRedirection)
+        visitor.get("/cases/new").andExpect(status().is3xxRedirection)
+        visitor.get("/cases/${publicCase.hash}/edit").andExpect(status().is3xxRedirection)
+        visitor.post("/cases/${publicCase.hash}", "caseName" to "Defaced").andExpect(status().is3xxRedirection)
+        visitor.get("/cases/${privateCase.hash}").andExpect(redirectedUrl("/"))
+        visitor.get("/cases/${privateCase.hash}/table").andExpect(redirectedUrl("/"))
+        visitor.get("/api/cases/${privateCase.hash}/events?after=0").andExpect(status().isUnauthorized)
+        visitor.api(HttpMethod.GET, "/api/cases/${publicCase.hash}/participants").andExpect(status().isUnauthorized)
+        visitor.get("/cases/${publicCase.hash}").andExpect(status().isOk)
 
         assertEquals("Open case", cases.findById(publicCase.id)!!.caseName)
     }
@@ -55,25 +58,28 @@ class ApplicationFlowTest : FullApplicationTest() {
         val publicCase = register("owner@example.com").createCase("Open case", public = true)
         val other = register("other@example.com")
 
-        other.get("/rcacases/${publicCase.id}/edit").andExpect(status().isForbidden)
-        other.post("/rcacases/${publicCase.id}/edit", "caseName" to "Defaced").andExpect(status().isForbidden)
-        other.get("/rcacases/${publicCase.id}/users").andExpect(status().isForbidden)
-        other.post("/rcacases/${publicCase.id}/invite", "invitedEmail" to "x@example.com").andExpect(status().isForbidden)
+        other.get("/cases/${publicCase.hash}/edit").andExpect(status().isForbidden)
+        other.post("/cases/${publicCase.hash}", "caseName" to "Defaced").andExpect(status().isForbidden)
+        other.api(HttpMethod.GET, "/api/cases/${publicCase.hash}/participants").andExpect(status().isForbidden)
+        other.api(HttpMethod.POST, "/api/cases/${publicCase.hash}/invitations", """{"email": "x@example.com"}""")
+            .andExpect(status().isForbidden)
+        other.api(HttpMethod.POST, "/api/cases/${publicCase.hash}/classifications", classification("Forged"))
+            .andExpect(status().isForbidden)
     }
 
     @Test
     fun `live updates of a private case tell a lost session apart from missing rights`() {
         val owner = register("owner@example.com")
         val privateCase = owner.createCase("Secret case", public = false)
-        val updates = "/${privateCase.hash}/update/0"
+        val updates = "/api/cases/${privateCase.hash}/events?after=0"
 
         register("other@example.com").get(updates).andExpect(status().isForbidden)
 
         owner.session = MockHttpSession()
         owner.get(updates).andExpect(status().isUnauthorized)
-        owner.get("/${privateCase.hash}").andExpect(redirectedUrl("/"))
+        owner.get("/cases/${privateCase.hash}").andExpect(redirectedUrl("/"))
         owner.post("/login", "username" to "owner@example.com", "password" to "secret")
-            .andExpect(redirectedUrl("/${privateCase.hash}"))
+            .andExpect(redirectedUrl("/cases/${privateCase.hash}"))
     }
 
     @Test
@@ -84,7 +90,7 @@ class ApplicationFlowTest : FullApplicationTest() {
         listOf(Browser(), register("other@example.com")).forEach { browser ->
             browser.get("/monitoring/causes-and-corrections?$parameters")
                 .andExpect(status().isOk).andExpect(content().string(not(containsString("Secret case"))))
-            browser.get("/monitoring/causes-and-corrections?$parameters&csvExport=true")
+            browser.get("/monitoring/causes-and-corrections/export.csv?$parameters")
                 .andExpect(status().isOk).andExpect(content().string(not(containsString("Secret case"))))
         }
     }
@@ -94,13 +100,13 @@ class ApplicationFlowTest : FullApplicationTest() {
         val owner = register("owner@example.com")
         val rcaCase = owner.createCase("Case", public = false)
 
+        val url = "/api/cases/${rcaCase.hash}/classifications"
+
         mvc.perform(
-            postRequest("/ClassificationController/createClassification").session(owner.session)
-                .param("rcaCaseId", rcaCase.id.toString()).param("type", "1").param("name", "Forged")
-                .param("abbreviation", "").param("explanation", ""),
+            postRequest(url).session(owner.session).contentType(MediaType.APPLICATION_JSON).content(classification("Forged")),
         ).andExpect(status().isForbidden)
-        owner.get("/ClassificationController/createClassification?rcaCaseId=${rcaCase.id}&type=1&name=Forged&abbreviation=&explanation=")
-            .andExpect(status().isMethodNotAllowed)
+        owner.get(url).andExpect(status().isMethodNotAllowed)
+        assertTrue(cases.getClassificationsByCaseId(rcaCase.id).isEmpty())
     }
 
     @Test
@@ -111,23 +117,24 @@ class ApplicationFlowTest : FullApplicationTest() {
         )
 
         Browser().post("/login", "username" to "old@example.com", "password" to "wrong").andExpect(redirectedUrl("/?error"))
-        Browser().post("/login", "username" to "old@example.com", "password" to "password").andExpect(redirectedUrl("/user"))
+        Browser().post("/login", "username" to "old@example.com", "password" to "password").andExpect(redirectedUrl("/cases"))
 
         assertTrue(users.findByEmail("old@example.com").get().password.startsWith("{pbkdf2}"))
-        Browser().post("/login", "username" to "old@example.com", "password" to "password").andExpect(redirectedUrl("/user"))
+        Browser().post("/login", "username" to "old@example.com", "password" to "password").andExpect(redirectedUrl("/cases"))
     }
 
     @Test
     fun `an invited person registers with the mailed link and gets the case until it is unshared`() {
         val owner = register("owner@example.com")
         val rcaCase = owner.createCase("Shared case", public = false)
-        val url = "/rcacases/${rcaCase.id}"
+        val url = "/api/cases/${rcaCase.hash}"
 
-        owner.post("$url/invite", "invitedEmail" to "nonsense").andExpect(jsonPath("$.error").value("invalidEmail"))
-        owner.post("$url/invite", "invitedEmail" to "new@example.com")
-            .andExpect(jsonPath("$.participant.email").value("new@example.com"))
-            .andExpect(jsonPath("$.participant.invited").value(true))
-        owner.get("$url/users").andExpect(jsonPath("$.length()").value(2))
+        owner.invite(rcaCase, "nonsense").andExpect(status().isBadRequest).andExpect(jsonPath("$.detail").exists())
+        owner.invite(rcaCase, "new@example.com")
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.email").value("new@example.com"))
+            .andExpect(jsonPath("$.invited").value(true))
+        owner.api(HttpMethod.GET, "$url/participants").andExpect(jsonPath("$.length()").value(2))
 
         val invitation = invitations.findByEmail("new@example.com").get()
         val link = mailer.invitationLink(invitation, cases.findById(rcaCase.id)!!).removePrefix("http://localhost:8080")
@@ -138,24 +145,23 @@ class ApplicationFlowTest : FullApplicationTest() {
             "name" to "New", "email" to "new@example.com", "password" to "secret", "passwordConfirmation" to "secret",
             "invitationId" to invitation.id.toString(), "rcaCaseId" to rcaCase.id.toString(),
             "inviteHash" to link.substringAfterLast('/').replace("%3D", "="),
-        ).andExpect(redirectedUrl("/${rcaCase.hash}"))
-        invited.get("/${rcaCase.hash}").andExpect(status().isOk)
+        ).andExpect(redirectedUrl("/cases/${rcaCase.hash}"))
+        invited.get("/cases/${rcaCase.hash}").andExpect(status().isOk)
 
-        owner.post("$url/users/remove", "email" to "owner@example.com").andExpect(jsonPath("$.success").value(false))
-        owner.post("$url/users/remove", "email" to "new@example.com").andExpect(jsonPath("$.success").value(true))
-        invited.get("/${rcaCase.hash}").andExpect(status().isForbidden)
+        owner.api(HttpMethod.DELETE, "$url/members/${userId("owner@example.com")}").andExpect(status().isForbidden)
+        owner.api(HttpMethod.DELETE, "$url/members/${userId("new@example.com")}").andExpect(status().isNoContent)
+        owner.api(HttpMethod.DELETE, "$url/members/${userId("new@example.com")}").andExpect(status().isNotFound)
+        invited.get("/cases/${rcaCase.hash}").andExpect(status().isForbidden)
     }
 
     @Test
     fun `an invitation can be extended to another case and withdrawn`() {
         val owner = register("owner@example.com")
         val (first, second) = listOf("First", "Second").map { owner.createCase(it, public = false) }
-        listOf(first, second).forEach {
-            owner.post("/rcacases/${it.id}/invite", "invitedEmail" to "new@example.com").andExpect(status().isOk)
-        }
+        listOf(first, second).forEach { owner.invite(it, "new@example.com").andExpect(status().isCreated) }
 
-        owner.post("/rcacases/${first.id}/users/remove", "email" to "new@example.com", "invited" to "true")
-            .andExpect(jsonPath("$.success").value(true))
+        owner.api(HttpMethod.DELETE, "/api/cases/${first.hash}/invitations/${invitationId("new@example.com")}")
+            .andExpect(status().isNoContent)
 
         assertTrue(invitations.findByCaseId(first.id).isEmpty())
         assertEquals(1, invitations.findByCaseId(second.id).size)
@@ -168,15 +174,15 @@ class ApplicationFlowTest : FullApplicationTest() {
         val registration = arrayOf(
             "name" to "New", "email" to "New@example.com", "password" to "secret", "passwordConfirmation" to "secret",
         )
-        owner.post("/rcacases/${rcaCase.id}/invite", "invitedEmail" to "new@example.com").andExpect(status().isOk)
+        owner.invite(rcaCase, "new@example.com").andExpect(status().isCreated)
 
         Browser().post("/register", *registration)
             .andExpect(status().isOk).andExpect(content().string(containsString("link in the invitation email")))
         assertTrue(users.findByEmail("new@example.com").isEmpty)
 
-        owner.post("/rcacases/${rcaCase.id}/users/remove", "email" to "new@example.com", "invited" to "true")
-            .andExpect(jsonPath("$.success").value(true))
-        Browser().post("/register", *registration).andExpect(redirectedUrl("/user"))
+        owner.api(HttpMethod.DELETE, "/api/cases/${rcaCase.hash}/invitations/${invitationId("new@example.com")}")
+            .andExpect(status().isNoContent)
+        Browser().post("/register", *registration).andExpect(redirectedUrl("/cases"))
     }
 
     @Test
@@ -188,39 +194,37 @@ class ApplicationFlowTest : FullApplicationTest() {
         val owner = register("owner@example.com")
         val rcaCase = owner.createCase("Shared case", public = false)
 
-        owner.post("/rcacases/${rcaCase.id}/invite", "invitedEmail" to "ANNA@example.com")
-            .andExpect(jsonPath("$.participant.invited").value(false))
+        owner.invite(rcaCase, "ANNA@example.com").andExpect(jsonPath("$.invited").value(false))
         Browser().post(
             "/register", "name" to "Anna", "email" to "anna@example.com", "password" to "x", "passwordConfirmation" to "x",
         ).andExpect(content().string(containsString("already exists")))
 
         val anna = Browser()
-        anna.post("/login", "username" to "anna@example.com", "password" to "password").andExpect(redirectedUrl("/user"))
-        anna.get("/${rcaCase.hash}").andExpect(status().isOk)
+        anna.post("/login", "username" to "anna@example.com", "password" to "password").andExpect(redirectedUrl("/cases"))
+        anna.get("/cases/${rcaCase.hash}").andExpect(status().isOk)
     }
 
     @Test
     fun `too long classification texts are refused with a message`() {
         val owner = register("owner@example.com")
         val rcaCase = owner.createCase("Case", public = false)
-        fun create(explanation: String) = owner.post(
-            "/ClassificationController/createClassification",
-            "rcaCaseId" to rcaCase.id.toString(), "type" to "1", "name" to "Tools", "abbreviation" to "T",
-            "explanation" to explanation,
+        fun create(explanation: String) = owner.api(
+            HttpMethod.POST, "/api/cases/${rcaCase.hash}/classifications", classification("Tools", explanation = explanation),
         )
 
-        create("x".repeat(256)).andExpect(status().isOk).andExpect(jsonPath("$.error").exists())
-        create("x".repeat(255)).andExpect(jsonPath("$.success").value(true))
+        create("x".repeat(256)).andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.detail").value(containsString("explanation")))
+        create("x".repeat(255)).andExpect(status().isCreated).andExpect(jsonPath("$.id").exists())
     }
 
     @Test
     fun `classifications are imported only from cases the user can view`() {
         val owner = register("owner@example.com")
         val source = owner.createCase("Source", public = false)
-        owner.post(
-            "/ClassificationController/createClassification",
-            "rcaCaseId" to source.id.toString(), "type" to "2", "name" to "Testing", "abbreviation" to "T", "explanation" to "",
-        ).andExpect(jsonPath("$.success").value(true))
+        owner.api(
+            HttpMethod.POST, "/api/cases/${source.hash}/classifications",
+            classification("Testing", dimension = "PROCESS_AREA"),
+        ).andExpect(status().isCreated)
 
         val copy = owner.createCase("Copy", public = false, importId = source.id)
         val stolen = register("other@example.com").createCase("Stolen", public = false, importId = source.id)
@@ -234,8 +238,9 @@ class ApplicationFlowTest : FullApplicationTest() {
         val owner = register("owner@example.com")
         val rcaCase = owner.createCase("</script><script>alert(1)</script>", public = true)
         val pages = listOf(
-            "/", "/register", "/password/forgot", "/password/forgot?sent", "/password/reset/unknown", "/password/change", "/about", "/contact", "/help", "/monitoring", "/user", "/rcacases/new",
-            "/rcacases/${rcaCase.id}/edit", "/${rcaCase.hash}", "/${rcaCase.hash}/table", "/${rcaCase.hash}/dimensions",
+            "/", "/register", "/password/forgot", "/password/forgot?sent", "/password/reset/unknown", "/password/change", "/about", "/contact", "/help", "/monitoring", "/cases", "/cases/new",
+            "/cases/${rcaCase.hash}/edit", "/cases/${rcaCase.hash}", "/cases/${rcaCase.hash}/table",
+            "/cases/${rcaCase.hash}/dimensions",
             "/monitoring/case-selecting?showCases=myCases",
             "/monitoring/causes-and-corrections?whatToShow=causes,corrections&allCases=true",
         )
@@ -315,7 +320,7 @@ class ApplicationFlowTest : FullApplicationTest() {
         assertTrue(canLogIn("user@example.com", "secret"))
 
         change("secret", "changed").andExpect(redirectedUrl("/password/change?changed"))
-        user.get("/user").andExpect(status().isOk)
+        user.get("/cases").andExpect(status().isOk)
         Browser().reset(link, "stolen").andExpect(status().isOk)
         assertTrue(canLogIn("user@example.com", "changed"))
     }
@@ -327,5 +332,15 @@ class ApplicationFlowTest : FullApplicationTest() {
         post(path, "newPassword" to password, "passwordConfirmation" to password)
 
     private fun canLogIn(email: String, password: String): Boolean =
-        Browser().post("/login", "username" to email, "password" to password).andReturn().response.redirectedUrl == "/user"
+        Browser().post("/login", "username" to email, "password" to password).andReturn().response.redirectedUrl == "/cases"
+
+    private fun Browser.invite(rcaCase: CreatedCase, email: String) =
+        api(HttpMethod.POST, "/api/cases/${rcaCase.hash}/invitations", """{"email": "$email"}""")
+
+    private fun userId(email: String) = users.findByEmail(email).get().id
+
+    private fun invitationId(email: String) = invitations.findByEmail(email).get().id
+
+    private fun classification(name: String, dimension: String = "CAUSE_CLASS", explanation: String = "") =
+        """{"dimension": "$dimension", "name": "$name", "abbreviation": "T", "explanation": "$explanation"}"""
 }

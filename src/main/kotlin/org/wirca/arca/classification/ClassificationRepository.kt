@@ -35,21 +35,10 @@ import org.wirca.arca.cause.Cause
 import org.wirca.arca.rcacase.RcaCase
 import java.sql.ResultSet
 
-data class ClassificationCaseAccess(
-    val ownerId: Long,
-)
-
 @Repository
 class ClassificationRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
 ) {
-    fun findCaseAccess(caseId: Long): ClassificationCaseAccess? =
-        jdbcTemplate.query(
-            "SELECT ownerId FROM rcacase WHERE id = ?",
-            { rs, _ -> ClassificationCaseAccess(rs.getLong("ownerId")) },
-            caseId,
-        ).firstOrNull()
-
     @Transactional(transactionManager = "mainDbTransactionManager")
     fun create(
         caseId: Long,

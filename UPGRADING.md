@@ -18,7 +18,8 @@ The table and column names are unchanged, so the data can be copied from MySQL t
 
 ## What changes for users
 
-- Passwords, links to cases and invitations that have already been mailed keep working. Password hashes are replaced with stronger ones at the next login.
+- Passwords keep working, and their hashes are replaced with stronger ones at the next login.
+- The addresses of the pages have changed: a case is at `/cases/<hash>` instead of `/<hash>`, the list of your cases at `/cases`, and the old `/XController/action` addresses are gone. Bookmarks and links from the Play version, including invitations that have already been mailed, no longer work. Invite the people again.
 - Signing in with Google is gone, because Google has shut down the service it used. The accounts remain. Someone who only used Google can get a password with "Forgot password?" on the login bar.
 - Monitoring shows only cases that the user may view. The Play version returned any case by its id.
 - Only the owner of a case sees who it is shared with.

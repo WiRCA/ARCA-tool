@@ -80,9 +80,12 @@ export class Graph {
         await expect(this.node(name)).toBeVisible();
     }
 
-    /** Sends a change without using the menus, for preparing what a test needs. */
-    async send(url, parameters) {
-        await this.page.evaluate(([url, parameters]) => $.post(arca.urls[url], parameters), [url, parameters]);
+    /** Sends a change to the JSON API without using the menus, for preparing what a test needs. */
+    async send(method, path, body) {
+        await this.page.evaluate(
+            ([method, path, body]) => apiRequest(method, arca.urls.api + path, body ?? undefined),
+            [method, path, body ?? null],
+        );
     }
 
     causeId(name) {
@@ -95,16 +98,16 @@ export class Graph {
     }
 
     async prepareCause(parent, name) {
-        await this.send('addCause', { causeId: await this.causeId(parent), name });
+        await this.send('POST', `/causes/${await this.causeId(parent)}/children`, { name });
         await expect(this.node(name)).toBeVisible();
     }
 
-    /** Creates a process area (dimension 2) or a cause class (1) and returns its id. */
+    /** Creates a classification with the dimension PROCESS_AREA or CAUSE_CLASS and returns its id. */
     async prepareClassification(name, dimension) {
-        await this.send('addClassification', {
-            rcaCaseId: await this.page.evaluate(() => arca.rcaCaseId),
-            type: dimension, name, abbreviation: name.slice(0, 2), explanation: '',
-        });
+        await this.page.evaluate(
+            body => apiRequest('POST', arca.urls.classifications, body),
+            { dimension, name, abbreviation: name.slice(0, 2), explanation: '' },
+        );
         const find = () => this.page.evaluate(
             name => Object.values(arca.classifications).find(c => c.title === name)?.id ?? null, name);
         await expect.poll(find).not.toBeNull();
@@ -112,8 +115,8 @@ export class Graph {
     }
 
     async prepareClassified(cause, processArea, causeClass) {
-        await this.send('tagCause', {
-            causeId: await this.causeId(cause), classifications: `${processArea}:${causeClass}`,
+        await this.send('PUT', `/causes/${await this.causeId(cause)}/classifications`, {
+            classifications: [{ parentId: Number(processArea), childId: Number(causeClass) }],
         });
         await expect(this.node(cause)).toHaveClass(/classified/);
     }

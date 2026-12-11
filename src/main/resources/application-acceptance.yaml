@@ -11,3 +11,7 @@ spring:
   mail:
     host: ${SPRING_MAIL_HOST:localhost}
     port: ${SPRING_MAIL_PORT:51025}
+
+arca:
+  api-docs:
+    enabled: true

@@ -33,8 +33,10 @@ $(function() {
         $("#rcacase-share-dialog-" + name).show().delay(1700).fadeOut(1600, "linear");
     }
 
-    function shareUrl(action) {
-        return `${arca.casesUrl}${$("#rcacase-share-dialog-rcaCaseId-input").val()}/${action}`;
+    // The urls contain HASH in place of the case
+    function shareUrl(url, path) {
+        let hash = encodeURIComponent($("#rcacase-share-dialog-rcaCaseId-input").val());
+        return url.replace("HASH", hash) + (path || "");
     }
 
     function participantRow(participant) {
@@ -80,22 +82,20 @@ $(function() {
         } else if (alreadyInvited) {
             showMessage("alreadyInvited");
         } else {
-            $.post(shareUrl("invite"), {invitedEmail: email}, function(data) {
-                if (data.error) {
-                    showMessage(data.error);
-                } else {
-                    participantRow(data.participant).appendTo("table#rcacase-share-dialog-persons");
-                    shareInvitedEmailInput.val("");
-                    showMessage("success");
-                }
+            apiRequest("POST", shareUrl(arca.invitationsUrl), {email: email}).success(function(participant) {
+                participantRow(participant).appendTo("table#rcacase-share-dialog-persons");
+                shareInvitedEmailInput.val("");
+                showMessage("success");
+            }).error(function(jqXHR) {
+                showMessage(jqXHR.status == 400 ? "invalidEmail" : "mailFailed");
             });
         }
         return false;
     });
 
     $("a[id^='rcacase-share-']").click(function () {
-        $("#rcacase-share-dialog-rcaCaseId-input").val(this.id.replace("rcacase-share-", ""));
-        $.getJSON(shareUrl("users"), function(participants) {
+        $("#rcacase-share-dialog-rcaCaseId-input").val($(this).data("case"));
+        $.getJSON(shareUrl(arca.participantsUrl), function(participants) {
             $("table#rcacase-share-dialog-persons").remove();
             let table = $('<table id="rcacase-share-dialog-persons">').append($("<tr>").append(
                 $("<th>").text(arca.localization.name),
@@ -111,10 +111,9 @@ $(function() {
     shareDialog.on("click", "a.remove-user-share", function() {
         let row = $(this).closest("tr");
         let participant = row.data("participant");
-        $.post(shareUrl("users/remove"), {email: participant.email, invited: participant.invited}, function(data) {
-            if (data.success) {
-                row.remove();
-            }
+        let url = participant.invited ? arca.invitationsUrl : arca.membersUrl;
+        apiRequest("DELETE", shareUrl(url, "/" + encodeURIComponent(participant.id))).success(function() {
+            row.remove();
         });
         return false;
     });

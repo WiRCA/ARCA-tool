@@ -38,7 +38,7 @@ class Person {
         await this.page.goto('/register');
         await this.page.fill('#emailFieldRegister', this.email);
         await this.fillRegistration();
-        await expect(this.page).toHaveURL(/\/user$/);
+        await expect(this.page).toHaveURL(/\/cases$/);
     }
 
     async logIn(password = PASSWORD) {
@@ -71,13 +71,21 @@ class Person {
 
     /** Creates a case and returns its path. */
     createCase(name, { isPublic = false } = {}) {
-        return this.submit('/rcacases/new', { caseName: name, isCasePublic: String(isPublic) });
+        return this.submit('/cases', { caseName: name, isCasePublic: String(isPublic) });
     }
 
-    async shareCase(casePath, person) {
-        await this.page.goto(casePath);
-        const id = await this.page.evaluate(() => arca.rcaCaseId);
-        await this.submit(`/rcacases/${id}/invite`, { invitedEmail: person.email });
+    /** Sends a request to the JSON API without its page, for preparing what a test needs. */
+    async api(method, path, data) {
+        await this.page.goto('/about');
+        const header = await this.page.locator('meta[name=csrf-header]').getAttribute('content');
+        const token = await this.page.locator('meta[name=csrf-token]').getAttribute('content');
+        const response = await this.page.request.fetch(path, { method, data, headers: { [header]: token } });
+        expect(response.status(), `${method} ${path}`).toBeLessThan(400);
+        return response;
+    }
+
+    shareCase(casePath, person) {
+        return this.api('POST', `/api${casePath}/invitations`, { email: person.email });
     }
 }
 

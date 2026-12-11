@@ -37,6 +37,9 @@ arca:
   base-url: ${ARCA_BASE_URL:http://localhost:8080}
   mail:
     from: ${ARCA_MAIL_FROM:ARCA-tool <noreply@localhost>}
+  # Swagger UI for src/main/resources/openapi/openapi.yaml at /swagger-ui/index.html; on in the dev and acceptance profiles.
+  api-docs:
+    enabled: false
 
 management:
   health:

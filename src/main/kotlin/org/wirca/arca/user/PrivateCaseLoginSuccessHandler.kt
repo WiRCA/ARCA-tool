@@ -44,8 +44,8 @@ class PrivateCaseLoginSuccessHandler : AuthenticationSuccessHandler {
 
         val target = urlHash
             ?.takeIf(String::isNotBlank)
-            ?.let { "${request.contextPath}/${UriUtils.encodePathSegment(it, StandardCharsets.UTF_8)}" }
-            ?: "${request.contextPath}/user"
+            ?.let { "${request.contextPath}/cases/${UriUtils.encodePathSegment(it, StandardCharsets.UTF_8)}" }
+            ?: "${request.contextPath}/cases"
         response.sendRedirect(target)
     }
 

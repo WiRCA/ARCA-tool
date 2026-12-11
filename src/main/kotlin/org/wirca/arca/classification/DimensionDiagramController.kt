@@ -36,7 +36,7 @@ import org.wirca.arca.casepage.CasePageAccess
 class DimensionDiagramController(
     private val casePages: CasePageAccess,
 ) {
-    @GetMapping("/{urlHash}/dimensions")
+    @GetMapping("/cases/{urlHash}/dimensions")
     fun show(@PathVariable urlHash: String, model: Model, request: HttpServletRequest): String {
         val rcaCase = casePages.findCase(urlHash, request) ?: return CasePageAccess.LOGIN_REDIRECT
         model.addAttribute("rcaCase", rcaCase)

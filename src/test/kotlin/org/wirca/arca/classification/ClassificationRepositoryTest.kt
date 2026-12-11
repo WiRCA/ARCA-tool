@@ -45,7 +45,7 @@ class ClassificationRepositoryTest {
         val dimensions = ClassificationDimensionRepository(db.jdbc)
 
         assertEquals(
-            listOf(ClassificationDimensionId.WHAT, ClassificationDimensionId.WHERE),
+            listOf(ClassificationDimensionId.CAUSE_CLASS, ClassificationDimensionId.PROCESS_AREA),
             dimensions.getClassificationDimensions().map { it.dimensionId },
         )
         assertEquals("Where", dimensions.valueOf(2)?.name)

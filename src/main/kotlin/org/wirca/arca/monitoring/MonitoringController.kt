@@ -10,28 +10,22 @@ import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
-import org.springframework.web.bind.annotation.ResponseBody
 import org.wirca.arca.cause.StatusOfCause
 import org.wirca.arca.cause.StatusOfCorrection
-import org.wirca.arca.classification.ClassificationRelationMapData
-import org.wirca.arca.classification.ClassificationTableData
-import org.wirca.arca.rcacase.RcaCase
 import org.wirca.arca.rcacase.RcaCaseRepository
-import org.wirca.arca.rcacase.canView
 import org.wirca.arca.rcacase.currentUser
 import org.wirca.arca.user.UserRepository
 
 @Controller
 class MonitoringController(
     private val monitoringRepository: MonitoringRepository,
+    private val monitoredCases: MonitoredCases,
     private val userRepository: UserRepository,
     private val rcaCaseRepository: RcaCaseRepository,
     private val messageSource: MessageSource,
 ) {
-    @GetMapping("/monitoring", "/MonitoringController/index")
+    @GetMapping("/monitoring")
     fun index(request: HttpServletRequest, model: Model): String {
         request.getSession(false)?.setAttribute("activePage", "monitoring")
         model.addAttribute("causeStatuses", StatusOfCause.entries)
@@ -39,7 +33,7 @@ class MonitoringController(
         return "MonitoringController/index"
     }
 
-    @GetMapping("/monitoring/case-selecting", "/MonitoringController/rcaCaseSelecting")
+    @GetMapping("/monitoring/case-selecting")
     fun caseSelecting(@RequestParam(defaultValue = "") showCases: String, model: Model): String {
         val selected = showCases.csvValues()
         val currentUser = userRepository.currentUser()
@@ -54,17 +48,7 @@ class MonitoringController(
         return "MonitoringController/caseSelecting"
     }
 
-    @GetMapping("/monitoring/dimension-diagram", "/MonitoringController/dimensionDiagram")
-    @ResponseBody
-    fun dimensionDiagram(@RequestParam(defaultValue = "") selectedCases: String): ClassificationRelationMapData =
-        ClassificationRelationMapData.fromCases(selectedRcaCases(selectedCases))
-
-    @GetMapping("/monitoring/classification-table", "/MonitoringController/classificationTable")
-    @ResponseBody
-    fun classificationTable(@RequestParam(defaultValue = "") selectedCases: String): ClassificationTableData =
-        ClassificationTableData.fromCases(selectedRcaCases(selectedCases), message("classificationTablePage.total"))
-
-    @GetMapping("/monitoring/causes-and-corrections", "/MonitoringController/causesAndCorrections")
+    @GetMapping("/monitoring/causes-and-corrections")
     fun causesAndCorrections(
         @RequestParam(defaultValue = "") whatToShow: String,
         @RequestParam(defaultValue = "") selectedCases: String,
@@ -73,7 +57,7 @@ class MonitoringController(
         @RequestParam(defaultValue = "") selectedCorrectionStatuses: String,
         model: Model,
     ): String {
-        val caseIds = resolveCaseIds(selectedCases.csvLongs(), allCases)
+        val caseIds = monitoredCases.ids(selectedCases.csvLongs(), allCases)
         val showCauses = "causes" in whatToShow.csvValues()
         val showCorrections = "corrections" in whatToShow.csvValues()
         val user = userRepository.currentUser()
@@ -93,11 +77,7 @@ class MonitoringController(
         return "MonitoringController/causesAndCorrections"
     }
 
-    @GetMapping(
-        "/monitoring/causes-and-corrections",
-        "/MonitoringController/causesAndCorrections",
-        params = ["csvExport=true"],
-    )
+    @GetMapping("/monitoring/causes-and-corrections/export.csv")
     fun exportCsv(
         @RequestParam(defaultValue = "") whatToShow: String,
         @RequestParam(defaultValue = "") selectedCases: String,
@@ -105,7 +85,7 @@ class MonitoringController(
         @RequestParam(defaultValue = "") selectedCauseStatuses: String,
         @RequestParam(defaultValue = "") selectedCorrectionStatuses: String,
     ): ResponseEntity<String> {
-        val caseIds = resolveCaseIds(selectedCases.csvLongs(), allCases)
+        val caseIds = monitoredCases.ids(selectedCases.csvLongs(), allCases)
         val showCauses = "causes" in whatToShow.csvValues()
         val showCorrections = "corrections" in whatToShow.csvValues()
         val causes = if (showCauses) {
@@ -130,72 +110,6 @@ class MonitoringController(
             .contentType(MediaType.parseMediaType("text/csv"))
             .body(csv)
     }
-
-    @PostMapping("/monitoring/causes/{causeId}/status")
-    @ResponseBody
-    fun changeCauseStatus(@PathVariable causeId: Long, @RequestParam status: Int): Boolean =
-        updateCauseStatus(causeId, status)
-
-    @PostMapping("/MonitoringController/changeCauseStatus")
-    @ResponseBody
-    fun legacyChangeCauseStatus(
-        @RequestParam("causeId") causeId: Long,
-        @RequestParam("statusOfCause") statusOfCause: String,
-    ): Boolean =
-        updateCauseStatus(
-            causeId,
-            StatusOfCause.entries.firstOrNull { it.name == statusOfCause || it.value.toString() == statusOfCause }?.value
-                ?: return false,
-        )
-
-    private fun updateCauseStatus(causeId: Long, status: Int): Boolean {
-        val user = userRepository.currentUser() ?: return false
-        val ownerId = user.id ?: return false
-        val newStatus = StatusOfCause.entries.firstOrNull { it.value == status } ?: return false
-        return monitoringRepository.updateCauseStatus(causeId, newStatus, ownerId) > 0
-    }
-
-    @PostMapping("/monitoring/corrections/{correctionId}/status")
-    @ResponseBody
-    fun changeCorrectionStatus(@PathVariable correctionId: Long, @RequestParam status: Int): Boolean =
-        updateCorrectionStatus(correctionId, status)
-
-    @PostMapping("/MonitoringController/changeCorrectionStatus")
-    @ResponseBody
-    fun legacyChangeCorrectionStatus(
-        @RequestParam("correctionId") correctionId: Long,
-        @RequestParam("statusOfCorrection") statusOfCorrection: String,
-    ): Boolean =
-        updateCorrectionStatus(
-            correctionId,
-            StatusOfCorrection.entries.firstOrNull {
-                it.name == statusOfCorrection || it.value.toString() == statusOfCorrection
-            }?.value ?: return false,
-        )
-
-    private fun updateCorrectionStatus(correctionId: Long, status: Int): Boolean {
-        val user = userRepository.currentUser() ?: return false
-        val ownerId = user.id ?: return false
-        val newStatus = StatusOfCorrection.entries.firstOrNull { it.value == status } ?: return false
-        return monitoringRepository.updateCorrectionStatus(correctionId, newStatus, ownerId) > 0
-    }
-
-    /** Only cases that the current user may view, whatever was requested. */
-    private fun resolveCaseIds(selectedCases: List<Long>, allCases: Boolean): Set<Long> {
-        val user = userRepository.currentUser()
-        if (allCases) return user?.caseIds.orEmpty() + monitoringRepository.findPublicCaseIds()
-        return rcaCaseRepository.findAllById(selectedCases.distinct())
-            .filter { user.canView(it) }
-            .mapNotNull { it.id }
-            .toSet()
-    }
-
-    private fun message(key: String): String =
-        messageSource.getMessage(key, null, LocaleContextHolder.getLocale())
-
-    private fun selectedRcaCases(value: String): List<RcaCase> =
-        resolveCaseIds(value.csvLongs(), allCases = false)
-            .mapNotNull(rcaCaseRepository::findById)
 
     /** The page sends lists with a trailing comma. */
     private fun String.csvValues(): List<String> =

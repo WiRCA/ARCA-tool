@@ -44,8 +44,9 @@ var simplicityValue = 0;
 // Timer for updating the graph after using a slider
 var sliderTimer = null;
 
-var WHAT = 1;
-var WHERE = 2;
+// The classification dimensions as the diagram data names them
+var WHAT = 'CAUSE_CLASS';
+var WHERE = 'PROCESS_AREA';
 var WHAT_STEP = 22;
 
 // Add the function $.disableSelection() to jQuery

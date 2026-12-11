@@ -39,7 +39,7 @@ class UserController(
     private val rcaCaseRepository: RcaCaseRepository,
 ) {
 
-    @GetMapping("/user", "/UserController/index")
+    @GetMapping("/cases")
     fun userIndex(
         @AuthenticationPrincipal principal: SpringUser,
         model: Model,
