@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import java.sql.Types
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -48,7 +49,7 @@ class CauseRepository(
     @Qualifier("mainDbJdbcTemplate") private val jdbcTemplate: JdbcTemplate,
 ) {
     fun createRoot(rcaCaseId: Long, name: String, creatorId: Long): Cause {
-        val updated = LocalDateTime.now()
+        val updated = now()
         val keyHolder = GeneratedKeyHolder()
         jdbcTemplate.update({ connection ->
             connection.prepareStatement(
@@ -100,7 +101,7 @@ class CauseRepository(
         val angle = childCountAfterInsert * PI * 0.25
         val x = parent.x + Math.round(150.0 * cos(angle)).toInt()
         val y = parent.y + Math.round(150.0 * sin(angle)).toInt()
-        val updated = LocalDateTime.now()
+        val updated = now()
         val keyHolder = GeneratedKeyHolder()
         jdbcTemplate.update({ connection ->
             connection.prepareStatement(
@@ -285,3 +286,6 @@ class CauseRepository(
             )
         }.firstOrNull()
 }
+
+/** The current time as the database stores it: PostgreSQL and H2 keep microseconds, and Linux clocks give nanoseconds. */
+private fun now(): LocalDateTime = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS)
