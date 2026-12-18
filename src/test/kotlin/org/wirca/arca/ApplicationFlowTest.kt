@@ -205,6 +205,21 @@ class ApplicationFlowTest : FullApplicationTest() {
     }
 
     @Test
+    fun `too long registration fields are refused with a message`() {
+        fun register(name: String, email: String) = Browser().post(
+            "/register", "name" to name, "email" to email, "password" to "x", "passwordConfirmation" to "x",
+        )
+
+        register("x".repeat(65), "long@example.com")
+            .andExpect(status().isOk).andExpect(content().string(containsString("at most 64 characters")))
+        register("Long", "x".repeat(244) + "@example.com")
+            .andExpect(status().isOk).andExpect(content().string(containsString("at most 255 characters")))
+        register("", "x".repeat(70) + "@example.com").andExpect(redirectedUrl("/cases"))
+
+        assertEquals("x".repeat(64), users.findByEmail("x".repeat(70) + "@example.com").get().name)
+    }
+
+    @Test
     fun `too long classification texts are refused with a message`() {
         val owner = register("owner@example.com")
         val rcaCase = owner.createCase("Case", public = false)

@@ -17,6 +17,10 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.wirca.arca.rcacase.RcaCaseRepository
 import org.wirca.arca.rcacase.TutorialRcaCaseCreationService
 
+/** The lengths of the columns in the `user` table. */
+private const val MAX_EMAIL_LENGTH = 255
+private const val MAX_NAME_LENGTH = 64
+
 @Controller
 class RegisterController(
     private val userRepository: UserRepository,
@@ -94,6 +98,14 @@ class RegisterController(
                 model.addAttribute("error", "register.emailRequired")
                 return "RegisterController/registerUser"
             }
+            email.length > MAX_EMAIL_LENGTH -> {
+                model.addAttribute("error", "register.emailTooLong")
+                return "RegisterController/registerUser"
+            }
+            trimmedName.length > MAX_NAME_LENGTH -> {
+                model.addAttribute("error", "register.nameTooLong")
+                return "RegisterController/registerUser"
+            }
             invitation != null && normalizeEmail(invitation.email) != email -> {
                 model.addAttribute("error", "register.invitationEmailMismatch")
                 return "RegisterController/registerUser"
@@ -119,7 +131,7 @@ class RegisterController(
 
         val user = User(
             email = email,
-            name = trimmedName.ifBlank { email.substringBefore('@').ifBlank { email } },
+            name = trimmedName.ifBlank { email.substringBefore('@').ifBlank { email }.take(MAX_NAME_LENGTH) },
             password = password,
             caseIds = sortedSetOf()
         )
