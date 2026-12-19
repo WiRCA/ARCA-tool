@@ -1,0 +1,38 @@
+#casesTable .actions {
+    white-space: nowrap;
+}
+
+#rcacase-share-dialog .invite {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+#rcacase-share-dialog .invite input {
+    flex: 1;
+    min-width: 0;
+}
+
+#rcacase-share-dialog [aria-live] .alert-message {
+    width: auto;
+    margin-bottom: 14px;
+    transform: none;
+}
+
+#rcacase-share-dialog-persons {
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+}
+
+.remove-user-share {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #c43c35;
+    font: inherit;
+    cursor: pointer;
+}
+
+.remove-user-share:hover {
+    text-decoration: underline;
+}

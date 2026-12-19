@@ -23,82 +23,20 @@
   ~ THE SOFTWARE.
   -->
 
-<html th:replace="~{ case-page :: case_page(#{classificationTablePage.title}, ~{::#page-scripts}, ~{::#page-content}) }">
-<th:block id="page-scripts">
-    <script src="https://www.gstatic.com/charts/loader.js"></script>
-    <script th:src="@{/javascripts/classificationTable.js}"></script>
+<html th:replace="~{ case-page :: case_page(#{classificationTablePage.title}, 'classification-table', ~{::#page-data}) }">
+<th:block id="page-data">
     <script th:inline="javascript">
-        window.arca = {classificationTable: /*[[${classificationTable}]]*/ {}};
-        arca.localization = {
-            causes: /*[[#{classificationTablePage.causes}]]*/ '',
-            liked: /*[[#{classificationTablePage.liked}]]*/ '',
-            corrections: /*[[#{classificationTablePage.corrections}]]*/ '',
-            piechartforprocessareacauses: /*[[#{classificationTablePage.piechartforprocessareacauses}]]*/ '',
-            piechartforcauseclasscauses: /*[[#{classificationTablePage.piechartforcauseclasscauses}]]*/ '',
-            piechartforprocessareacorrections: /*[[#{classificationTablePage.piechartforprocessareacorrections}]]*/ '',
-            piechartforcauseclasscorrections: /*[[#{classificationTablePage.piechartforcauseclasscorrections}]]*/ '',
-            piechartforprocessarealiked: /*[[#{classificationTablePage.piechartforprocessarealiked}]]*/ '',
-            piechartforcauseclassliked: /*[[#{classificationTablePage.piechartforcauseclassliked}]]*/ ''
+        // See PageData in classification-table/TablePage.tsx
+        window.arca = {
+            classificationTable: /*[[${classificationTable}]]*/ {},
+            urls: {
+                images: /*[[@{/images}]]*/ '/images',
+                graph: /*[[@{/cases/{hash}(hash=${rcaCase.URLHash})}]]*/ '',
+                dimensions: /*[[@{/cases/{hash}/dimensions(hash=${rcaCase.URLHash})}]]*/ '',
+                table: /*[[@{/cases/{hash}/table(hash=${rcaCase.URLHash})}]]*/ ''
+            },
+            messages: /*[[${@pageMessages.of('classificationTablePage', 'causeGraph', 'dimensionDiagram', 'classificationTable')}]]*/ {}
         };
-
-        function classificationTableWrapper() {
-            generateClassificationTable(
-                'classificationTable', $('#all').is(':checked'), $('#liked').is(':checked'), $('#corrections').is(':checked')
-            );
-        }
-
-        $(function() {
-            classificationTableWrapper();
-            $('#all, #liked, #corrections').change(classificationTableWrapper);
-        });
     </script>
-</th:block>
-<th:block id="page-content">
-<div id="classificationTableHelp">
- <div id="RCAgraphButton">
-    <a th:href="@{/cases/{hash}(hash=${rcaCase.URLHash})}">
-        <img height="50" width="43" id="RCAgraphButtonImage" th:src="@{/images/causetreebutton.png}" />
-    </a>
-</div>
-
-    <div id="dimensionButton">
-        <a th:href="@{/cases/{hash}/dimensions(hash=${rcaCase.URLHash})}">
-            <img height="50" width="43" id="dimensionButtonImage" th:src="@{/images/dimensiondiagrambutton.png}" th:alt="#{dimensionDiagram.link}" />
-        </a>
-    </div>
-
-    <div id="tableButton">
-            <img height="50" width="43" id="tableButtonImage" th:src="@{/images/icons/classification_table_link.png}" th:alt="#{classificationTable.link}" />
-    </div>
-</div>
-
-<div id="classificationTableView">
-    <h2 id="classificationTableHeader" >[[#{classificationTablePage.title}]]</h2>
-    <div id="classificationCheckbox">
-        <label class="checkbox">
-            <input id="all" type="checkbox" checked/>
-        [[#{classificationTablePage.causes}]]
-        </label>
-        <label class="checkbox">
-            <input id="liked" type="checkbox" checked/>
-        [[#{classificationTablePage.liked}]]
-        </label>
-        <label class="checkbox">
-            <input id="corrections" type="checkbox" checked/>
-        [[#{classificationTablePage.corrections}]]
-        </label>
-    </div>
-
-    <table id="classificationTable"></table>
-
-    <div id="classificationChartContainer">
-        <p class="classificationCharts" id="chart_div_percentOfCauses"></p>
-        <p class="classificationCharts" id="chart_div_percentOfCauses_2"></p>
-        <p class="classificationCharts" id="chart_div_percentOfProposedCauses"></p>
-        <p class="classificationCharts" id="chart_div_percentOfProposedCauses_2"></p>
-        <p class="classificationCharts" id="chart_div_percentOfCorrectionCauses"></p>
-        <p class="classificationCharts" id="chart_div_percentOfCorrectionCauses_2"></p>
-    </div>
-</div>
 </th:block>
 </html>

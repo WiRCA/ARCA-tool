@@ -1,6 +1,8 @@
 import { expect } from '@playwright/test';
 
-/** The cause graph of a case in one browser. */
+const NODES = '.react-flow__node';
+
+/** The cause graph or the classification diagram of a case in one browser. Looks only at what is on the page. */
 export class Graph {
     constructor(person) {
         this.page = person.page;
@@ -14,12 +16,22 @@ export class Graph {
     }
 
     node(name) {
-        return this.page.locator('#infovis-label div.node').filter({ hasText: name });
+        return this.page.locator(NODES).filter({ hasText: name });
     }
 
     /** Waits until the nodes have stopped moving. */
     async settled() {
-        await this.page.waitForFunction(() => window.fd && !fd.fx.animation.timer);
+        await this.page.evaluate(async nodes => {
+            const places = () => [...document.querySelectorAll(nodes)]
+                .map(node => JSON.stringify(node.getBoundingClientRect())).join();
+            let before = '';
+            for (let quietFrames = 0; quietFrames < 10;) {
+                await new Promise(requestAnimationFrame);
+                const now = places();
+                quietFrames = now !== '' && now === before ? quietFrames + 1 : 0;
+                before = now;
+            }
+        }, NODES);
     }
 
     /** Clicks a node with the mouse, because the graph library handles clicks by position. */
@@ -33,24 +45,12 @@ export class Graph {
     /** Clicks the dot in the middle of the connection between two nodes. */
     async clickConnection(firstId, secondId) {
         await this.settled();
-        const point = await this.page.evaluate(([firstId, secondId]) => {
-            const edge = fd.graph.getAdjacence(firstId, secondId);
-            const type = fd.fx.edgeTypes[edge.getData('type')];
-            const from = edge.nodeFrom.pos.getc(true), to = edge.nodeTo.pos.getc(true);
-            const hits = [];
-            for (let t = 0; t <= 1; t += 0.01) {
-                const position = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
-                if (type.contains.call(fd.fx, edge, position)) hits.push(position);
-            }
-            const { x, y } = hits[Math.floor(hits.length / 2)];
-            const { canvas } = fd, size = canvas.getSize(), corner = canvas.getPos(true);
-            return {
-                x: corner.x + size.width / 2 + canvas.translateOffsetX + x * canvas.scaleOffsetX - window.scrollX,
-                y: corner.y + size.height / 2 + canvas.translateOffsetY + y * canvas.scaleOffsetY - window.scrollY,
-            };
-        }, [firstId, secondId]);
-        await this.page.mouse.move(point.x, point.y);
-        await this.page.mouse.click(point.x, point.y);
+        const dot = await this.connection(firstId, secondId).locator('.dot').boundingBox();
+        await this.page.mouse.click(dot.x + dot.width / 2, dot.y + dot.height / 2);
+    }
+
+    connection(firstId, secondId) {
+        return this.page.locator(`[data-connection="${firstId}-${secondId}"], [data-connection="${secondId}-${firstId}"]`);
     }
 
     /** Drags a node with the mouse and returns where it is afterwards. */
@@ -80,21 +80,33 @@ export class Graph {
         await expect(this.node(name)).toBeVisible();
     }
 
-    /** Sends a change to the JSON API without using the menus, for preparing what a test needs. */
+    /** Whether there is a connection between two causes. */
+    connected(firstId, secondId) {
+        return this.connection(firstId, secondId).count().then(count => count > 0);
+    }
+
+    /** Sends a change to the JSON API without using the menus, for preparing what a test needs. Returns the answer. */
     async send(method, path, body) {
-        await this.page.evaluate(
-            ([method, path, body]) => apiRequest(method, arca.urls.api + path, body ?? undefined),
-            [method, path, body ?? null],
-        );
+        return this.page.evaluate(async ([method, path, body]) => {
+            const meta = name => document.querySelector(`meta[name=${name}]`).content;
+            const response = await fetch(`/api${path}`, {
+                method,
+                headers: { 'Content-Type': 'application/json', [meta('csrf-header')]: meta('csrf-token') },
+                body: body && JSON.stringify(body),
+            });
+            if (!response.ok) throw new Error(`${method} ${path}: ${response.status}`);
+            const text = await response.text();
+            return text ? JSON.parse(text) : null;
+        }, [method, path, body ?? null]);
     }
 
     causeId(name) {
-        return this.page.evaluate(name => {
-            for (const id in fd.graph.nodes) {
-                if (fd.graph.nodes[id].name === name) return id;
-            }
-            throw new Error(`No cause ${name}`);
-        }, name);
+        return this.page.evaluate(([nodes, name]) => {
+            // The name is followed by the number of likes
+            const node = [...document.querySelectorAll(nodes)].find(node => node.firstChild.textContent === name);
+            if (!node) throw new Error(`No cause ${name}`);
+            return node.dataset.id;
+        }, [NODES, name]);
     }
 
     async prepareCause(parent, name) {
@@ -104,14 +116,9 @@ export class Graph {
 
     /** Creates a classification with the dimension PROCESS_AREA or CAUSE_CLASS and returns its id. */
     async prepareClassification(name, dimension) {
-        await this.page.evaluate(
-            body => apiRequest('POST', arca.urls.classifications, body),
-            { dimension, name, abbreviation: name.slice(0, 2), explanation: '' },
-        );
-        const find = () => this.page.evaluate(
-            name => Object.values(arca.classifications).find(c => c.title === name)?.id ?? null, name);
-        await expect.poll(find).not.toBeNull();
-        return find();
+        const { id } = await this.send('POST', `${new URL(this.page.url()).pathname}/classifications`,
+            { dimension, name, abbreviation: name.slice(0, 2), explanation: '' });
+        return String(id);
     }
 
     async prepareClassified(cause, processArea, causeClass) {

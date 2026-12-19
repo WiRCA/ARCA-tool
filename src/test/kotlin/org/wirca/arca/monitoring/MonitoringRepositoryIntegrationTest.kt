@@ -25,8 +25,8 @@ class MonitoringRepositoryIntegrationTest {
 
     @Test
     fun `loads monitoring rows with counts and status filters`() {
-        val causes = repository.findCauses(setOf(1L, 2L), listOf(StatusOfCause.DETECTED.value))
-        val corrections = repository.findCorrections(setOf(1L), listOf(StatusOfCorrection.IDEA.value))
+        val causes = repository.findCauses(setOf(1L, 2L), listOf(StatusOfCause.DETECTED))
+        val corrections = repository.findCorrections(setOf(1L), listOf(StatusOfCorrection.IDEA))
 
         assertEquals(listOf(11L), causes.map { it.id })
         assertEquals("Public case", causes.single().caseName)

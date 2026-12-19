@@ -1,0 +1,11 @@
+/* base.css is for pages that are a graph and not scrolled */
+html, body {
+    height: auto;
+    overflow: auto;
+}
+
+#classificationCheckbox {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}

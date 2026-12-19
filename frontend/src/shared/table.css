@@ -1,0 +1,58 @@
+/* Tables that can be sorted and divided into pages */
+
+.sortable button {
+    width: 100%;
+    padding: 0 16px 0 0;
+    border: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' fill='%23232d30'%3E%3Cpath d='M0 5l4-5 4 5zM0 7l4 5 4-5z'/%3E%3C/svg%3E") no-repeat right center;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sortable[aria-sort] {
+    background-color: rgba(141, 192, 219, .25);
+}
+
+.sortable[aria-sort=ascending] button {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' fill='%23232d30'%3E%3Cpath d='M0 5l4-5 4 5z'/%3E%3C/svg%3E");
+}
+
+.sortable[aria-sort=descending] button {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' fill='%23232d30'%3E%3Cpath d='M0 0l4 5 4-5z'/%3E%3C/svg%3E");
+}
+
+/* As the links of Bootstrap */
+.pagination button,
+.pagination .pagedisplay {
+    float: left;
+    height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-right: 1px solid rgba(0, 0, 0, .15);
+    background: none;
+    color: #0069d6;
+    font: inherit;
+    line-height: 34px;
+    cursor: pointer;
+}
+
+.pagination li:last-child button {
+    border-right: 0;
+}
+
+.pagination .pagedisplay {
+    color: #000;
+    cursor: default;
+}
+
+.pagination button:hover:enabled,
+.pagination .active button {
+    background: #c7eefe;
+}
+
+.pagination button:disabled {
+    color: #999;
+    cursor: default;
+}

@@ -11,6 +11,14 @@ updates:
         patterns: ["org.springframework*", "io.spring*"]
 
   - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      frontend:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
     directory: /e2e
     schedule:
       interval: weekly

@@ -43,21 +43,18 @@ test('in a case open to anonymous editing a visitor adds and moves causes', asyn
     const { before, after } = await theirs.drag('Idea from the audience', 150, 100);
     expect((await saved).status()).toBe(204);
     expect(Math.abs(after.x - before.x)).toBeGreaterThan(50);
-    await mine.page.waitForFunction(
-        ([id, x]) => Math.abs(fd.graph.getNode(id).getPos('end').x - x) < 1,
-        [await theirs.causeId('Idea from the audience'),
-         await visitor.page.evaluate(() => Object.values(fd.graph.nodes).find(n => n.name === 'Idea from the audience').getPos('end').x)],
-    );
+    // Both windows show the same part of the graph
+    await expect.poll(async () => Math.abs((await mine.node('Idea from the audience').boundingBox()).x - after.x)).toBeLessThan(3);
 });
 
 test('a visitor can open the table and the diagram of a public case', async ({ owner, visitor }) => {
     const casePath = await owner.createCase('Open case', { isPublic: true });
-    await visitor.page.goto(casePath);
+    await Graph.open(visitor, casePath);
 
     await visitor.page.click('#tableButton a');
     await expect(visitor.page.locator('#classificationTable')).toBeVisible();
     await visitor.page.click('#dimensionButton a');
-    await expect(visitor.page.locator('#graph-label div.node')).toHaveText('Open case');
+    await expect(visitor.page.locator('.react-flow__node')).toHaveText('Open case');
 });
 
 test('a visitor is asked to log in for everything else', async ({ owner, visitor }) => {

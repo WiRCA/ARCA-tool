@@ -25,12 +25,13 @@
 
 package org.wirca.arca.classification
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import org.wirca.arca.cause.Cause
 import org.wirca.arca.rcacase.RcaCase
 
 /**
  * The data of the classification (dimension) diagram: how strongly classifications are connected through the causes
- * they have been assigned to. Property names are the contract of `dimension-diagram.js`.
+ * they have been assigned to. Described in `openapi.yaml`.
  */
 data class ClassificationRelationMapData(
     val map: RelationMap,
@@ -71,7 +72,7 @@ data class ClassificationRelationMapData(
 
     data class CauseData(val name: String, val neighbourCauseIds: Map<Long, NeighbourData>)
 
-    data class NeighbourData(val name: String)
+    data class NeighbourData(val name: String, @get:JsonProperty("isProblem") val isProblem: Boolean = false)
 
     private data class PairKey(val parentId: Long, val childId: Long) : Comparable<PairKey> {
         override fun compareTo(other: PairKey) = compareValuesBy(this, other, PairKey::parentId, PairKey::childId)
@@ -155,7 +156,9 @@ data class ClassificationRelationMapData(
                         causeNames = causes.associate { cause ->
                             requireNotNull(cause.id) to CauseData(
                                 cause.name,
-                                cause.getAllRelatedCauses().associate { requireNotNull(it.id) to NeighbourData(it.name) },
+                                cause.getAllRelatedCauses().associate {
+                                    requireNotNull(it.id) to NeighbourData(it.name, isProblem = it == it.rcaCase?.problem)
+                                },
                             )
                         },
                     )

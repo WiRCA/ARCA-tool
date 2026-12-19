@@ -119,37 +119,6 @@
   border-bottom: 3px solid #3366CC;
 }
 
-#radial_container {
-	position:relative;
-	left:425px;
-	top: 75px;
-	width:100px;
-	height:100px;
-	text-align:center;
-}
-.radial_div_item {
-	background-color:none;
-	height:30px;
-	padding:7px;
-	color:#234;
-    border-radius:10px;
-    -moz-border-radius:10px;
-	-webkit-border-radius:10px;
-	cursor:pointer;
-}
-
-.radmenu-button {
-	font-size:13px;
-	color:#abc;
-	background-color:#def;
-    border-radius:30px;
-	-moz-border-radius:30px;
-	width:20px;
-	height:20px;
-	-webkit-border-radius:30px;
-    z-index: 101;
-}
-
 .alert-message {
     position: absolute;
     z-index: 100;
@@ -193,17 +162,6 @@
     position: relative;
     left: 50%;
     margin-left: -5px;
-    cursor: pointer;
-}
-
-#slider-vertical .ui-slider-handle {
-    cursor: pointer;
-}
-
-.slider-horizontal {
-    height: 8px;
-    margin: 10px;
-    width: 150px;
     cursor: pointer;
 }
 
@@ -268,11 +226,6 @@
     margin-top: 3px;
     margin-left: 3px;
     cursor: pointer;
-}
-
-.modal form {
-    margin: 0;
-    padding: 0;
 }
 
 #tagcause-modal {
@@ -367,89 +320,6 @@
     background-color: silver;
     border: 1px solid #333;
     color: #555;
-}
-
-.cleaner {
-    display: block;
-    clear: both;
-}
-
-/* jQuery tags input */
-div.tagsinput {
-    padding: 5px;
-    width: 95%;
-    min-height: 30px;
-    overflow-y: auto;
-    clear: both;
-}
-
-div.tagsinput span.tag {
-    border: 1px solid #a5d24a;
-    -moz-border-radius: 2px;
-    -webkit-border-radius: 2px;
-    display: block;
-    float: left;
-    padding: 5px;
-    text-decoration: none;
-    background: #cde69c;
-    color: #638421;
-    margin-right: 5px;
-    margin-bottom: 5px;
-    font-family: helvetica;
-    font-size: 13px;
-}
-
-div.tagsinput span.tag a {
-    font-weight: bold;
-    color: #82ad2b;
-    text-decoration: none;
-    font-size: 11px;
-}
-
-div.tagsinput input {
-    width: 80px;
-    margin: 0 5px 5px 0;
-    font-family: "Helvetica", sans-serif;
-    font-size: 13px;
-    border: 1px solid transparent;
-    padding: 5px;
-    background: transparent;
-    color: #000;
-    outline: 0;
-}
-
-div.tagsinput div {
-    display: block;
-    float: left;
-}
-
-.tags_clear {
-    clear: both;
-    width: 100%;
-    height: 0;
-}
-
-.not_valid {
-    background: #FBD8DB !important;
-    color: #90111A !important;
-}
-
-.classificationCharts {
-    float: left;
-    /*left: -80px;*/
-    width: 500px;
-    height: 250px;
-}
-
-#dimensionHelp, #classificationTableHelp {
-    position: absolute;
-    left: 0px;
-    top: 0px;
-    /*padding: 1em;
-    background-color: rgba(200, 220, 255, 0.75);
-    color: black;
-    font-weight: bold;
-    z-index: 5;      */
 }
 
 #classificationTableView {

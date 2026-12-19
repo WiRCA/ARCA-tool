@@ -1,0 +1,92 @@
+.monitoring .alert-message {
+    position: static;
+    width: auto;
+    margin-bottom: 18px;
+    padding: 8px 14px;
+    opacity: 1;
+    text-align: left;
+    transform: none;
+}
+
+/* Where it is seen wherever the page has been scrolled to */
+.monitoring #change-failed-message {
+    position: fixed;
+    top: 50px;
+    left: 50%;
+    width: min(400px, calc(100vw - 20px));
+    transform: translateX(-50%);
+}
+
+.monitoring .well {
+    padding: 10px 19px;
+}
+
+.monitoring .cases {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 0 12px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.monitoring .inputs-list input[type=checkbox] {
+    vertical-align: middle;
+}
+
+.monitoring section {
+    margin-bottom: 24px;
+}
+
+.monitoring section > h1 {
+    margin-bottom: 10px;
+    border-bottom: 1px solid silver;
+    font-size: 1.25em;
+}
+
+.monitoring .diagram {
+    max-width: 100%;
+    border: 1px solid silver;
+}
+
+.monitoring #classificationTable {
+    margin-bottom: 18px;
+}
+
+#cause-table td {
+    overflow-wrap: anywhere;
+}
+
+#cause-table dl {
+    margin: 0;
+}
+
+#cause-table select {
+    width: auto;
+    height: 24px;
+    padding: 0 2px;
+    line-height: normal;
+}
+
+.toggleCorrections button {
+    padding: 0 8px 0 0;
+    border: 0;
+    background: none;
+    color: #0069d6;
+    font: inherit;
+    cursor: pointer;
+}
+
+.toggleCorrections button:disabled {
+    color: inherit;
+    cursor: default;
+}
+
+#cause-table .likes {
+    white-space: nowrap;
+}
+
+#cause-table .like {
+    padding: 2px 6px;
+    margin-right: 4px;
+    line-height: 14px;
+}

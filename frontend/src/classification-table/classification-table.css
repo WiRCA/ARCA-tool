@@ -1,0 +1,84 @@
+.scrolled {
+    overflow-x: auto;
+}
+
+#classificationTable {
+    text-align: left;
+}
+
+#classificationTable td {
+    white-space: nowrap;
+}
+
+.pie-charts > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+    gap: 24px;
+    margin-bottom: 32px;
+}
+
+.pie-chart {
+    margin: 0;
+    text-align: left;
+}
+
+.pie-chart figcaption {
+    margin-bottom: 12px;
+    color: #404040;
+    font-weight: bold;
+}
+
+.pie-chart > div {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.pie-chart svg {
+    flex: none;
+    width: 164px;
+    height: 164px;
+}
+
+.pie-chart path {
+    stroke: #fff;
+    stroke-width: 2px;
+}
+
+.pie-chart path:hover {
+    opacity: .8;
+}
+
+.pie-chart ul {
+    flex: 1;
+    max-width: 240px;
+    max-height: 200px;
+    margin: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.pie-chart li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: #404040;
+}
+
+.pie-chart .color {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.pie-chart .name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.pie-chart .value {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}

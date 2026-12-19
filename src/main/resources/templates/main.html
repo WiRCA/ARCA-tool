@@ -34,20 +34,16 @@
         <meta name="csrf-header" th:content="${_csrf?.headerName}">
         <link rel="stylesheet" media="screen" th:attr="href=@{/stylesheets/bootstrap.min.css}">
         <link rel="stylesheet" media="screen" th:attr="href=@{/stylesheets/main.css}">
-        <link rel="stylesheet" media="screen" th:attr="href=@{/stylesheets/jquery-ui-1.8.16.custom.css}">
         <th:block th:replace="${moreStyles}"></th:block>
         <link rel="shortcut icon" type="image/png" th:attr="href=@{/images/favicon.png}">
-        <script th:attr="src=@{/javascripts/jquery-1.7.1.min.js}" type="text/javascript" charset="UTF-8"></script>
-        <script th:attr="src=@{/javascripts/jquery-ui-1.8.16.custom.min.js}" type="text/javascript" charset="UTF-8"></script>
-        <script th:src="@{/javascripts/arca-common.js}" type="text/javascript"></script>
         <th:block th:replace="${moreScripts}"></th:block>
     </head>
     <body>
 
     <div th:replace="~{ navigation :: .topbar }"></div>
 
-      <a href="https://github.com/WiRCA/ARCA-tool"><img style="z-index: 100001; position: absolute; top: 0; left: 0; border: 0;" loading="lazy" decoding="async" width="149" height="149" src="https://github.blog/wp-content/uploads/2008/12/forkme_left_green_007200.png" class="attachment-full size-full" alt="Fork me on GitHub"></a>
-      
+      <a href="https://github.com/WiRCA/ARCA-tool"><img id="github-ribbon" width="149" height="149" th:src="@{/images/github-ribbon.png}" alt="Fork me on GitHub"></a>
+
       <div class="container">
             <div class="content">
               <div class="page-header">

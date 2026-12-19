@@ -35,30 +35,41 @@ class MonitoringControllerTest {
     fun clearContext() = SecurityContextHolder.clearContext()
 
     @Test
-    fun `monitoring index exposes cause and correction statuses`() {
-        val controller = controller()
+    fun `the cases of the user can be chosen, and a visitor has none`() {
+        val users = mock(UserRepository::class.java)
+        val cases = mock(RcaCaseRepository::class.java)
+        val controller = controller(users = users, cases = cases)
+        val user = User(id = 9L, email = "user@example.com", name = "User", password = "secret", caseIds = sortedSetOf(2L, 3L))
+        `when`(users.findByEmail(user.email)).thenReturn(Optional.of(user))
+        `when`(cases.findAllById(user.caseIds)).thenReturn(
+            listOf(RcaCase(id = 3L, caseName = "Shared", ownerId = 1L), RcaCase(id = 2L, caseName = "Own", ownerId = 9L)),
+        )
+        val request = mock(HttpServletRequest::class.java)
+
+        val visitorModel = ExtendedModelMap()
+        assertEquals("MonitoringController/index", controller.index(request, visitorModel))
+        assertEquals(emptyList<MonitoredCase>(), visitorModel.getAttribute("cases"))
+
+        SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken(user.email, null, emptyList())
         val model = ExtendedModelMap()
-        assertEquals("MonitoringController/index", controller.index(mock(HttpServletRequest::class.java), model))
-        assertEquals(StatusOfCause.entries, model.getAttribute("causeStatuses"))
+        controller.index(request, model)
+        assertEquals(listOf(MonitoredCase(2L, "Own", mine = true), MonitoredCase(3L, "Shared", mine = false)), model.getAttribute("cases"))
     }
 
     @Test
     fun `monitoring results include only cases that the visitor may view`() {
         val repository = mock(MonitoringRepository::class.java)
-        val users = mock(UserRepository::class.java)
         val cases = mock(RcaCaseRepository::class.java)
         `when`(cases.findAllById(listOf(7L, 8L))).thenReturn(
             listOf(RcaCase(id = 7L, isCasePublic = true), RcaCase(id = 8L, isCasePublic = false, ownerId = 1L)),
         )
-        val model = ExtendedModelMap()
+        val controller = apiController(repository, mock(UserRepository::class.java), cases)
 
-        assertEquals(
-            "MonitoringController/causesAndCorrections",
-            controller(repository, users, cases)
-                .causesAndCorrections("causes,", "7,8,", false, "1,", "", model),
-        )
-        assertEquals(true, model.getAttribute("showCauses"))
-        verify(repository).findCauses(setOf(7L), listOf(1), null)
+        controller.listMonitoredCauses(listOf(7L, 8L), listOf(StatusOfCause.DETECTED))
+        controller.listMonitoredCorrections(listOf(7L, 8L), null)
+
+        verify(repository).findCauses(setOf(7L), listOf(StatusOfCause.DETECTED), null)
+        verify(repository).findCorrections(setOf(7L), emptyList(), null)
     }
 
     @Test
@@ -69,10 +80,8 @@ class MonitoringControllerTest {
         `when`(users.findByEmail("user@example.com")).thenReturn(Optional.of(user))
         `when`(repository.findPublicCaseIds()).thenReturn(listOf(3L))
         SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken("user@example.com", null, emptyList())
-        controller(repository, users).causesAndCorrections(
-            "causes,", "", true, "", "", ExtendedModelMap(),
-        )
-        verify(repository).findCauses(setOf(2L, 3L), emptyList(), 9L)
+        controller(repository, users).exportCsv(listOf("causes"), emptyList(), true, emptyList(), emptyList())
+        verify(repository).findCauses(setOf(2L, 3L), emptyList(), null)
     }
 
     @Test
@@ -87,8 +96,8 @@ class MonitoringControllerTest {
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
         val controller = apiController(repository, users)
 
-        controller.setCauseStatus(4L, CauseStatusChange(CauseStatusChange.Status.FIXED))
-        controller.setCorrectionStatus(5L, CorrectionStatusChange(CorrectionStatusChange.Status.IMPLEMENTED))
+        controller.setCauseStatus(4L, CauseStatusChange(StatusOfCause.FIXED))
+        controller.setCorrectionStatus(5L, CorrectionStatusChange(StatusOfCorrection.IMPLEMENTED))
 
         verify(repository).updateCauseStatus(4L, StatusOfCause.FIXED, 9L)
         verify(repository).updateCorrectionStatus(5L, StatusOfCorrection.IMPLEMENTED, 9L)
@@ -104,7 +113,7 @@ class MonitoringControllerTest {
             UsernamePasswordAuthenticationToken(user.email, null, emptyList())
 
         val exception = assertThrows<ResponseStatusException> {
-            apiController(repository, users).setCauseStatus(4L, CauseStatusChange(CauseStatusChange.Status.FIXED))
+            apiController(repository, users).setCauseStatus(4L, CauseStatusChange(StatusOfCause.FIXED))
         }
 
         assertEquals(403, exception.statusCode.value())
@@ -127,8 +136,9 @@ class MonitoringControllerTest {
         cases: RcaCaseRepository = mock(RcaCaseRepository::class.java),
     ) = MonitoringController(repository, MonitoredCases(repository, users, cases), users, cases, messages)
 
-    private fun apiController(repository: MonitoringRepository, users: UserRepository): MonitoringApiController {
-        val cases = mock(RcaCaseRepository::class.java)
-        return MonitoringApiController(repository, MonitoredCases(repository, users, cases), cases, users, messages)
-    }
+    private fun apiController(
+        repository: MonitoringRepository,
+        users: UserRepository,
+        cases: RcaCaseRepository = mock(RcaCaseRepository::class.java),
+    ) = MonitoringApiController(repository, MonitoredCases(repository, users, cases), cases, users, messages)
 }

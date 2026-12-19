@@ -4,5 +4,8 @@
 !gradle
 !settings.gradle.kts
 !build.gradle.kts
+!frontend
+frontend/node_modules
+frontend/src/api
 !src
 src/test

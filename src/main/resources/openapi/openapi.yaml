@@ -388,6 +388,22 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
 
   /api/causes/{causeId}/corrections:
+    get:
+      tags: [Corrections]
+      operationId: listCorrections
+      summary: The corrective actions of a cause
+      parameters:
+        - $ref: '#/components/parameters/CauseId'
+      responses:
+        '200':
+          description: The corrective actions, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CorrectiveAction' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       tags: [Corrections]
       operationId: addCorrection
@@ -459,6 +475,60 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/monitoring/causes:
+    get:
+      tags: [Monitoring]
+      operationId: listMonitoredCauses
+      summary: The causes of the selected cases
+      description: Cases that the user may not view are left out.
+      parameters:
+        - $ref: '#/components/parameters/SelectedCases'
+        - name: statuses
+          in: query
+          required: false
+          description: Only causes with one of these statuses, comma separated. All if not given.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/CauseStatus' }
+      responses:
+        '200':
+          description: The causes, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MonitoredCause' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/monitoring/corrections:
+    get:
+      tags: [Monitoring]
+      operationId: listMonitoredCorrections
+      summary: The corrective actions of the selected cases
+      description: Cases that the user may not view are left out.
+      parameters:
+        - $ref: '#/components/parameters/SelectedCases'
+        - name: statuses
+          in: query
+          required: false
+          description: Only corrective actions with one of these statuses, comma separated. All if not given.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/CorrectionStatus' }
+      responses:
+        '200':
+          description: The corrective actions, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MonitoredCorrection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
 
   /api/monitoring/dimension-diagram:
     get:
@@ -576,13 +646,161 @@ components:
           type: integer
           format: int64
           description: Increases by one for every event of the case.
-        data:
-          type: object
-          description: The change. `type` names it, for example `addcauseevent` or `causeRenameEvent`; the other fields depend on it.
-          required: [type]
-          properties:
-            type: { type: string }
-          additionalProperties: true
+        data: { $ref: '#/components/schemas/CaseChange' }
+
+    CaseChange:
+      description: One change to the case. `type` tells which.
+      oneOf:
+        - $ref: '#/components/schemas/CauseAdded'
+        - $ref: '#/components/schemas/CauseRenamed'
+        - $ref: '#/components/schemas/CauseMoved'
+        - $ref: '#/components/schemas/CauseDeleted'
+        - $ref: '#/components/schemas/CauseLikesChanged'
+        - $ref: '#/components/schemas/CauseClassified'
+        - $ref: '#/components/schemas/CorrectionAdded'
+        - $ref: '#/components/schemas/RelationAdded'
+        - $ref: '#/components/schemas/RelationDeleted'
+        - $ref: '#/components/schemas/ClassificationAdded'
+        - $ref: '#/components/schemas/ClassificationChanged'
+        - $ref: '#/components/schemas/ClassificationDeleted'
+      discriminator:
+        propertyName: type
+        mapping:
+          addcauseevent: '#/components/schemas/CauseAdded'
+          causeRenameEvent: '#/components/schemas/CauseRenamed'
+          nodemovedevent: '#/components/schemas/CauseMoved'
+          deletecauseevent: '#/components/schemas/CauseDeleted'
+          amountOfLikesEvent: '#/components/schemas/CauseLikesChanged'
+          causeclassificationevent: '#/components/schemas/CauseClassified'
+          addcorrectionevent: '#/components/schemas/CorrectionAdded'
+          addrelationevent: '#/components/schemas/RelationAdded'
+          deleterelationevent: '#/components/schemas/RelationDeleted'
+          addclassificationevent: '#/components/schemas/ClassificationAdded'
+          editclassificationevent: '#/components/schemas/ClassificationChanged'
+          removeclassificationevent: '#/components/schemas/ClassificationDeleted'
+
+    CauseAdded:
+      type: object
+      description: A subcause was added.
+      required: [type, text, causeFrom, causeTo, creatorId, x, y, absoluteX, absoluteY, classify]
+      properties:
+        type: { type: string, enum: [addcauseevent] }
+        text: { type: string, description: The name of the new cause. }
+        causeFrom: { type: string, description: The id of the parent. }
+        causeTo: { type: string, description: The id of the new cause. }
+        creatorId: { type: string, nullable: true }
+        x: { type: string, description: The place in relation to the parent. }
+        y: { type: string }
+        absoluteX: { type: string, description: The place in relation to the root. }
+        absoluteY: { type: string }
+        classify: { type: boolean }
+
+    CauseRenamed:
+      type: object
+      description: A cause got a new name.
+      required: [type, causeId, newName]
+      properties:
+        type: { type: string, enum: [causeRenameEvent] }
+        causeId: { type: string }
+        newName: { type: string }
+
+    CauseMoved:
+      type: object
+      description: A cause was moved to a new place.
+      required: [type, causeId, x, y]
+      properties:
+        type: { type: string, enum: [nodemovedevent] }
+        causeId: { type: string }
+        x: { type: string }
+        y: { type: string }
+
+    CauseDeleted:
+      type: object
+      description: A cause was deleted.
+      required: [type, causeId, text]
+      properties:
+        type: { type: string, enum: [deletecauseevent] }
+        causeId: { type: string }
+        text: { type: string, description: The name of the cause. }
+
+    CauseLikesChanged:
+      type: object
+      description: A cause was liked, or a like was taken back.
+      required: [type, causeId, amountOfLikes]
+      properties:
+        type: { type: string, enum: [amountOfLikesEvent] }
+        causeId: { type: string }
+        amountOfLikes: { type: string }
+
+    CauseClassified:
+      type: object
+      description: The classifications of a cause were replaced.
+      required: [type, causeId, classifications]
+      properties:
+        type: { type: string, enum: [causeclassificationevent] }
+        causeId: { type: integer, format: int64 }
+        classifications: { type: array, items: { type: array, items: { type: integer, format: int64 } }, description: Pairs of the process area and the cause class. }
+
+    CorrectionAdded:
+      type: object
+      description: A corrective action was proposed.
+      required: [type, correctionTo, name, description]
+      properties:
+        type: { type: string, enum: [addcorrectionevent] }
+        correctionTo: { type: string, description: The id of the cause. }
+        name: { type: string }
+        description: { type: string }
+
+    RelationAdded:
+      type: object
+      description: Two causes were related.
+      required: [type, causeFrom, causeTo]
+      properties:
+        type: { type: string, enum: [addrelationevent] }
+        causeFrom: { type: string }
+        causeTo: { type: string }
+
+    RelationDeleted:
+      type: object
+      description: The relation between two causes was deleted. Either of them may come first.
+      required: [type, causeId, toId]
+      properties:
+        type: { type: string, enum: [deleterelationevent] }
+        causeId: { type: integer, format: int64 }
+        toId: { type: integer, format: int64 }
+
+    ClassificationAdded:
+      type: object
+      description: A classification was added to the case.
+      required: [type, id, name, dimension, abbreviation, explanation]
+      properties:
+        type: { type: string, enum: [addclassificationevent] }
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        dimension: { $ref: '#/components/schemas/ClassificationDimension' }
+        abbreviation: { type: string }
+        explanation: { type: string }
+
+    ClassificationChanged:
+      type: object
+      description: A classification of the case was changed.
+      required: [type, id, name, dimension, abbreviation, explanation]
+      properties:
+        type: { type: string, enum: [editclassificationevent] }
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        dimension: { $ref: '#/components/schemas/ClassificationDimension' }
+        abbreviation: { type: string }
+        explanation: { type: string }
+
+    ClassificationDeleted:
+      type: object
+      description: A classification of the case was deleted.
+      required: [type, id, dimension]
+      properties:
+        type: { type: string, enum: [removeclassificationevent] }
+        id: { type: integer, format: int64 }
+        dimension: { $ref: '#/components/schemas/ClassificationDimension' }
 
     LikeState:
       type: object
@@ -630,6 +848,18 @@ components:
           format: int64
           description: The cause that the relation points to.
 
+    CorrectiveAction:
+      type: object
+      required: [id, name, description, likeCount, hasLiked]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        description: { type: string }
+        likeCount: { type: integer }
+        hasLiked:
+          type: boolean
+          description: Whether the user has liked it.
+
     NewCorrection:
       type: object
       required: [name, description]
@@ -641,17 +871,56 @@ components:
       type: object
       required: [status]
       properties:
-        status:
-          type: string
-          enum: [DETECTED, ELIMINATION, WILL_NOT_FIX, FIXED]
+        status: { $ref: '#/components/schemas/CauseStatus' }
+
+    CauseStatus:
+      type: string
+      enum: [DETECTED, ELIMINATION, WILL_NOT_FIX, FIXED]
 
     CorrectionStatusChange:
       type: object
       required: [status]
       properties:
-        status:
-          type: string
-          enum: [IDEA, WILL_BE_IMPLEMENTED, IMPLEMENTED, REJECTED]
+        status: { $ref: '#/components/schemas/CorrectionStatus' }
+
+    CorrectionStatus:
+      type: string
+      enum: [IDEA, WILL_BE_IMPLEMENTED, IMPLEMENTED, REJECTED]
+
+    MonitoredCause:
+      type: object
+      required: [id, name, caseName, status, likeCount, hasLiked, isOwner, correctionCount]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        caseName: { type: string }
+        status: { $ref: '#/components/schemas/CauseStatus' }
+        likeCount: { type: integer }
+        hasLiked:
+          type: boolean
+          description: Whether the user has liked it.
+        isOwner:
+          type: boolean
+          description: Whether the user owns the case, and so may change the status and like it more than once.
+        correctionCount: { type: integer }
+
+    MonitoredCorrection:
+      type: object
+      required: [id, causeId, name, description, caseName, status, likeCount, hasLiked, isOwner]
+      properties:
+        id: { type: integer, format: int64 }
+        causeId: { type: integer, format: int64 }
+        name: { type: string }
+        description: { type: string }
+        caseName: { type: string }
+        status: { $ref: '#/components/schemas/CorrectionStatus' }
+        likeCount: { type: integer }
+        hasLiked:
+          type: boolean
+          description: Whether the user has liked it.
+        isOwner:
+          type: boolean
+          description: Whether the user owns the case, and so may change the status and like it more than once.
 
     ClassificationInput:
       type: object
@@ -711,48 +980,81 @@ components:
       type: object
       required: [map, classifications]
       properties:
-        map:
-          type: object
-          properties:
-            simpleRelations:
-              type: object
-              description: Relation counts from a classification (key) to another (inner key).
-              additionalProperties:
-                type: object
-                additionalProperties: { $ref: '#/components/schemas/RelationData' }
-            pairRelations:
-              type: array
-              items:
-                type: object
-                additionalProperties:
-                  type: object
-                  additionalProperties: { $ref: '#/components/schemas/RelationData' }
-            rootRelations:
-              type: object
-              additionalProperties: { $ref: '#/components/schemas/RelationData' }
+        map: { $ref: '#/components/schemas/RelationMap' }
         classifications:
           type: object
           description: The classifications by id.
+          additionalProperties: { $ref: '#/components/schemas/DiagramClassification' }
+
+    RelationMap:
+      type: object
+      required: [simpleRelations, pairRelations, rootRelations]
+      properties:
+        simpleRelations:
+          type: object
+          description: Relations from a process area (key) to another (inner key). Each is present once, under the smaller id.
           additionalProperties:
             type: object
-            properties:
-              id: { type: integer, format: int64 }
-              title: { type: string }
-              dimension: { $ref: '#/components/schemas/ClassificationDimension' }
-              abbreviation: { type: string }
-              explanation: { type: string }
-              relevance: { type: integer }
-              causeNames:
-                type: object
-                additionalProperties: true
+            additionalProperties: { $ref: '#/components/schemas/RelationData' }
+        pairRelations:
+          type: array
+          description: The same between pairs of a process area and a cause class, whose key is both ids with a colon between.
+          items:
+            type: object
+            additionalProperties:
+              type: object
+              additionalProperties: { $ref: '#/components/schemas/RelationData' }
+        rootRelations:
+          type: object
+          description: Relations from a process area (key) to the problem of the case.
+          additionalProperties: { $ref: '#/components/schemas/RelationData' }
 
     RelationData:
       type: object
+      required: [strength, likes, corrections, name]
       properties:
-        strength: { type: integer }
+        strength:
+          type: integer
+          description: The number of relations between causes.
         likes: { type: integer }
         corrections: { type: integer }
         name: { type: string }
+
+    DiagramClassification:
+      type: object
+      required: [id, title, dimension, abbreviation, explanation, relevance, causeNames]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        dimension: { $ref: '#/components/schemas/ClassificationDimension' }
+        abbreviation: { type: string }
+        explanation: { type: string }
+        relevance:
+          type: integer
+          description: The number of relations and likes of the causes in this process area.
+        causeNames:
+          type: object
+          description: The causes in this process area by id.
+          additionalProperties: { $ref: '#/components/schemas/DiagramCause' }
+
+    DiagramCause:
+      type: object
+      required: [name, neighbourCauseIds]
+      properties:
+        name: { type: string }
+        neighbourCauseIds:
+          type: object
+          description: The related causes by id.
+          additionalProperties: { $ref: '#/components/schemas/DiagramNeighbour' }
+
+    DiagramNeighbour:
+      type: object
+      required: [name, isProblem]
+      properties:
+        name: { type: string }
+        isProblem:
+          type: boolean
+          description: Whether it is the problem of the case.
 
     ClassificationTableData:
       description: |
@@ -771,9 +1073,16 @@ components:
           type: array
           items:
             type: array
-            items:
-              type: object
-              properties:
-                percentOfCauses: { type: number }
-                percentOfProposedCauses: { type: number }
-                percentOfCorrectionCauses: { type: number }
+            items: { $ref: '#/components/schemas/ClassificationTableCell' }
+
+    ClassificationTableCell:
+      type: object
+      required: [percentOfCauses, percentOfProposedCauses, percentOfCorrectionCauses]
+      properties:
+        percentOfCauses: { type: number }
+        percentOfProposedCauses:
+          type: number
+          description: Of causes that somebody has liked.
+        percentOfCorrectionCauses:
+          type: number
+          description: Of causes that have corrective actions.

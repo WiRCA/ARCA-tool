@@ -25,30 +25,25 @@
 
 <!DOCTYPE html>
 
-<!-- Full-screen layout of the graph, classification diagram and classification table of a case -->
-<html th:fragment="case_page(title, scripts, pageContent)">
+<!-- Full-screen layout of the pages of a case. `page` is the directory in frontend/src, which draws it from `data`. -->
+<html th:fragment="case_page(title, page, data)" th:with="frontend=${@frontendAssets.entry(page)}">
     <head>
         <title th:text="${title}">ARCA-tool</title>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" th:content="${_csrf?.token}">
         <meta name="csrf-header" th:content="${_csrf?.headerName}">
         <link rel="stylesheet" th:href="@{/stylesheets/main.css}">
-        <link rel="stylesheet" th:href="@{/stylesheets/jquery-ui-1.8.16.custom.css}">
         <link rel="stylesheet" th:href="@{/stylesheets/base.css}">
         <link rel="stylesheet" th:href="@{/stylesheets/bootstrap.min.css}">
         <link rel="stylesheet" th:href="@{/stylesheets/arcaeditor.css}">
+        <link rel="stylesheet" th:each="stylesheet : ${frontend.stylesheets}" th:href="@{${stylesheet}}">
         <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
-        <script th:src="@{/javascripts/jquery-1.7.1.min.js}"></script>
-        <script th:src="@{/javascripts/jquery-ui-1.8.16.custom.min.js}"></script>
-        <script th:src="@{/javascripts/arca-common.js}"></script>
-        <script th:src="@{/javascripts/bootstrap-modal.js}"></script>
-        <script th:src="@{/javascripts/bootstrap-twipsy.js}"></script>
-        <script th:src="@{/javascripts/bootstrap-popover.js}"></script>
-        <script th:src="@{/javascripts/smalljit.js}"></script>
-        <th:block th:replace="${scripts}"></th:block>
+        <th:block th:replace="${data}"></th:block>
+        <script type="module" th:src="@{${frontend.script}}"></script>
     </head>
     <body>
         <div th:replace="~{ navigation :: .topbar }"></div>
-        <th:block th:replace="${pageContent}"></th:block>
+        <div id="app" class="full-screen"></div>
     </body>
 </html>

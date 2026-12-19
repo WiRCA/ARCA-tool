@@ -4,13 +4,13 @@ import { receivedMail } from '../support/mail.mjs';
 
 async function openSharing(owner, caseName) {
     await owner.page.goto('/cases');
-    await owner.page.locator('tr', { hasText: caseName }).locator('a[id^=rcacase-share-]').click();
+    await owner.page.locator('tr', { hasText: caseName }).locator('button[id^=rcacase-share-]').click();
     await expect(owner.page.locator('#rcacase-share-dialog')).toBeVisible();
 }
 
 async function invite(owner, email) {
     await owner.page.fill('#rcacase-share-dialog-invitedEmail-input', email);
-    await owner.page.click('#rcacase-share-dialog-share-form input[type=submit]');
+    await owner.page.click('#rcacase-share-dialog button[type=submit]');
 }
 
 test('a private case is open to another user only while it is shared', async ({ owner, guest }) => {
@@ -23,7 +23,7 @@ test('a private case is open to another user only while it is shared', async ({ 
     await expect(participant).toBeVisible();
     await Graph.open(guest, casePath);
 
-    await participant.locator('a.remove-user-share').click();
+    await participant.locator('button.remove-user-share').click();
     await expect(participant).toHaveCount(0);
     await guest.expectStatus(casePath, 403);
 });
@@ -66,4 +66,20 @@ test('an invalid address is not invited', async ({ owner }) => {
     await invite(owner, 'not an address');
 
     await expect(owner.page.locator('#rcacase-share-dialog-invalidEmail')).toBeVisible();
+});
+
+test('a person is invited once, and the owner cannot be removed', async ({ owner, guest }) => {
+    const { page } = owner;
+    await owner.createCase('Late release');
+    await openSharing(owner, 'Late release');
+    await expect(page.locator('#rcacase-share-dialog-persons tr', { hasText: owner.email }).locator('.remove-user-share')).toHaveCount(0);
+
+    await invite(owner, guest.email);
+    await expect(page.locator('#rcacase-share-dialog-success')).toBeVisible();
+    await invite(owner, guest.email.toUpperCase());
+    await expect(page.locator('#rcacase-share-dialog-alreadyInvited')).toBeVisible();
+    await expect(page.locator('#rcacase-share-dialog-persons tbody tr')).toHaveCount(2);
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#rcacase-share-dialog')).toHaveCount(0);
 });
