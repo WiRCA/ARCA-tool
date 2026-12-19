@@ -49,3 +49,8 @@ out/
 e2e/node_modules
 e2e/playwright-report
 e2e/test-results
+
+### React pages ###
+frontend/node_modules
+# Generated from openapi.yaml by ./gradlew generateFrontendTypes
+frontend/src/api

@@ -1,3 +1,6 @@
+import com.github.gradle.node.npm.task.NpmTask
+import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
+
 plugins {
 	kotlin("jvm") version "2.4.21"
 	kotlin("plugin.spring") version "2.4.21"
@@ -5,6 +8,7 @@ plugins {
 	id("io.spring.dependency-management") version "1.1.7"
 	kotlin("plugin.jpa") version "2.4.21"
 	id("org.openapi.generator") version "7.28.0"
+	id("com.github.node-gradle.node") version "7.1.0"
 }
 
 group = "org.wirca"
@@ -47,6 +51,7 @@ dependencies {
 // The JSON API is defined by hand in openapi.yaml; the controller interfaces and models are generated from it.
 val openApiSpec = layout.projectDirectory.file("src/main/resources/openapi/openapi.yaml")
 val openApiOutput = layout.buildDirectory.dir("generated/openapi")
+val frontendOutput = layout.buildDirectory.dir("generated/frontend")
 
 openApiGenerate {
 	generatorName = "kotlin-spring"
@@ -59,7 +64,12 @@ openApiGenerate {
 		"ClassificationDimension" to "org.wirca.arca.classification.ClassificationDimensionId",
 		"ClassificationRelationMapData" to "org.wirca.arca.classification.ClassificationRelationMapData",
 		"ClassificationTableData" to "org.wirca.arca.classification.ClassificationTableData",
-	)
+	) + listOf(
+		// The event stream publishes these as maps. The browser uses their types.
+		"CaseChange", "CauseAdded", "CauseRenamed", "CauseMoved", "CauseDeleted", "CauseLikesChanged",
+		"CauseClassified", "CorrectionAdded", "RelationAdded", "RelationDeleted",
+		"ClassificationAdded", "ClassificationChanged", "ClassificationDeleted",
+	).associateWith { "kotlin.Any" }
 	globalProperties = mapOf("apis" to "", "models" to "", "supportingFiles" to "false", "modelDocs" to "false", "apiDocs" to "false")
 	configOptions = mapOf(
 		"interfaceOnly" to "true",
@@ -78,7 +88,53 @@ openApiGenerate {
 sourceSets {
 	main {
 		kotlin.srcDir(openApiOutput.map { it.dir("src/main/kotlin") })
+		resources.srcDir(files(frontendOutput).builtBy("buildFrontend"))
 	}
+}
+
+// The React pages in frontend/. The Node plugin downloads Node itself, so it does not have to be installed.
+node {
+	download = true
+	// Node 26 needs libatomic, which the Java image of the Dockerfile does not have
+	version = "24.24.0"
+	npmInstallCommand = "ci"
+	nodeProjectDir = layout.projectDirectory.dir("frontend")
+}
+
+val generateFrontendTypes by tasks.registering(GenerateTask::class) {
+	description = "Generates the TypeScript types of the JSON API."
+	generatorName = "typescript-fetch"
+	inputSpec = openApiSpec
+	outputDir = layout.projectDirectory.dir("frontend/src/api")
+	// This generator writes all models into an index.ts, which it counts as a supporting file
+	globalProperties = mapOf("models" to "", "supportingFiles" to "index.ts", "modelDocs" to "false")
+	configOptions = mapOf("withoutRuntimeChecks" to "true", "stringEnums" to "false", "enumPropertyNaming" to "original")
+}
+
+fun NpmTask.usesFrontendSources() {
+	dependsOn(tasks.npmInstall, generateFrontendTypes)
+	inputs.dir("frontend/src")
+	inputs.files("frontend/package-lock.json", "frontend/tsconfig.json", "frontend/vite.config.ts")
+}
+
+val buildFrontend by tasks.registering(NpmTask::class) {
+	description = "Builds the React pages into the resources of the application."
+	usesFrontendSources()
+	args = listOf("run", "build")
+	outputs.dir(frontendOutput)
+}
+
+val checkFrontend by tasks.registering(NpmTask::class) {
+	description = "Checks the types and runs the tests of the React pages."
+	group = "verification"
+	usesFrontendSources()
+	inputs.file("src/main/resources/templates/PublicRcaCaseController/graph.html")
+	args = listOf("run", "check")
+	outputs.upToDateWhen { true }
+}
+
+tasks.check {
+	dependsOn(checkFrontend)
 }
 
 tasks.named("compileKotlin") {

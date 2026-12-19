@@ -64,3 +64,6 @@ private fun User?.canEditGraph(caseId: Long, ownerId: Long, isPublic: Boolean, a
 /** Public cases are visible to everyone, including anonymous visitors. */
 fun User?.canView(rcaCase: RcaCase): Boolean =
     rcaCase.isCasePublic || isMemberOf(rcaCase)
+
+fun User?.canView(access: CauseAccess): Boolean =
+    access.isCasePublic || (this != null && (id == access.caseOwnerId || access.caseId in caseIds))

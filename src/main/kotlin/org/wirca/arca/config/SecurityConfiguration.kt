@@ -68,6 +68,7 @@ class SecurityConfiguration {
                     "/about",
                     "/contact",
                     "/help",
+                    "/app/**",
                     "/stylesheets/**",
                     "/javascripts/**",
                     "/images/**",

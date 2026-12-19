@@ -10,6 +10,7 @@ import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestParam
 import jakarta.servlet.http.HttpServletRequest
 import org.wirca.arca.rcacase.RcaCaseGraphBootstrapService
 import org.wirca.arca.rcacase.RcaCaseRepository
@@ -35,6 +36,7 @@ class PublicRcaCaseController(
         @PathVariable urlHash: String,
         model: Model,
         request: HttpServletRequest,
+        @RequestParam(required = false) view: String? = null,
     ): String {
         // Read the cursor before the graph, so that events published in between are delivered to the page.
         val eventCursorBeforeGraphLoad = repository.findIdByURLHash(urlHash)?.let(eventStream::latestEventId)
@@ -55,7 +57,8 @@ class PublicRcaCaseController(
                 caseClassifications = repository.getClassificationsByCaseId(caseId),
             ),
         )
-        return "PublicRcaCaseController/show"
+        // The page in React, until it replaces the old one
+        return if (view == "new") "PublicRcaCaseController/graph" else "PublicRcaCaseController/show"
     }
 
     @GetMapping("/cases/{urlHash}/export.csv")

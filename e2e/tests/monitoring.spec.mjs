@@ -16,7 +16,10 @@ test('the owner changes the status of a cause and filters by it', async ({ owner
     const row = page.locator('#cause-table tr[id^=cause-]', { hasText: 'Manual tests' });
     await row.locator('.cause-status').click();
     await row.locator('select').selectOption('FIXED');
+    // The page shows the new status already before it is saved
+    const saved = page.waitForResponse('**/status');
     await row.getByRole('button', { name: 'ok' }).click();
+    await saved;
     await expect(row.locator('.cause-status')).toHaveText('Fixed');
 
     await page.getByLabel('Fixed', { exact: true }).check();

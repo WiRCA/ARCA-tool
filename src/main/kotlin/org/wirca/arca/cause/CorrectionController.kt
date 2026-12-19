@@ -5,11 +5,13 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.api.CorrectionsApi
+import org.wirca.arca.api.model.CorrectiveAction
 import org.wirca.arca.api.model.CreatedId
 import org.wirca.arca.api.model.LikeState
 import org.wirca.arca.api.model.NewCorrection
 import org.wirca.arca.casepage.CaseEventStream
 import org.wirca.arca.rcacase.canEditGraph
+import org.wirca.arca.rcacase.canView
 import org.wirca.arca.user.User
 import org.wirca.arca.user.UserRepository
 
@@ -20,6 +22,17 @@ class CorrectionController(
     private val causeRepository: CauseRepository,
     private val eventStream: CaseEventStream,
 ) : CorrectionsApi {
+    override fun listCorrections(causeId: Long): List<CorrectiveAction> {
+        val access = causeRepository.findAccess(causeId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
+        val user = authenticatedUser()
+        if (!user.canView(access)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
+        }
+        return correctionRepository.findByCauseId(causeId, user?.id)
+            .map { CorrectiveAction(it.id, it.name, it.description, it.likeCount, it.hasLiked) }
+    }
+
     override fun addCorrection(causeId: Long, newCorrection: NewCorrection): CreatedId {
         val (name, description) = newCorrection
         val access = causeRepository.findAccess(causeId)

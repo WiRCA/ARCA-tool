@@ -16,8 +16,8 @@ test('the owner adds a classification and a guest classifies a cause with it', a
     await owner.page.click('#addClassification-submit');
 
     await theirs.choose('Manual tests', 'tagCause');
-    await guest.page.locator('#tagAreaLeft > div', { hasText: 'Deployment' }).click();
-    await guest.page.locator('#tagAreaRight > div', { hasText: 'Methods' }).click();
+    await guest.page.locator('#tagAreaLeft > :not(h4)', { hasText: 'Deployment' }).click();
+    await guest.page.locator('#tagAreaRight > :not(h4)', { hasText: 'Methods' }).click();
     await expect(guest.page.locator('#tagAreaMiddle .tag')).toContainText('Methods');
     await guest.page.click('#tagCauseButton');
     await expect(mine.node('Manual tests')).toHaveClass(/classified/);
@@ -47,11 +47,13 @@ test('the owner edits and removes classifications', async ({ owner, guest }) => 
     const casePath = await owner.createCase('Late release');
     await owner.shareCase(casePath, guest);
     const mine = await Graph.open(owner, casePath);
-    await Graph.open(guest, casePath);
+    const theirs = await Graph.open(guest, casePath);
     await expect(guest.page.locator('#tagArea')).toBeHidden();
     await mine.prepareClassification('Testing', 'PROCESS_AREA');
     await mine.prepareClassification('Deployment', 'PROCESS_AREA');
-    const processAreas = guest.page.locator('#tagAreaLeft > div');
+    // The guest has the dialog open meanwhile
+    await theirs.choose('Late release', 'tagCause');
+    const processAreas = guest.page.locator('#tagAreaLeft > :not(h4)');
     await expect(processAreas).toHaveText(['Testing', 'Deployment']);
 
     await page.click('#tagIcon');

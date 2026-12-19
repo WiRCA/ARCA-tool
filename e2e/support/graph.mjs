@@ -1,25 +1,40 @@
 import { expect } from '@playwright/test';
 
-/** The cause graph of a case in one browser. */
+/** Which version of the cause graph is tested: the old one, or with ARCA_VIEW=new the one in React. */
+export const NEW_VIEW = process.env.ARCA_VIEW === 'new';
+
+const NODES = '#infovis-label div.node, .react-flow__node';
+
+/** The cause graph of a case in one browser. Except for the diagram, it looks only at what is on the page. */
 export class Graph {
     constructor(person) {
         this.page = person.page;
     }
 
     static async open(person, casePath) {
-        await person.page.goto(casePath);
+        await person.page.goto(casePath + (NEW_VIEW ? '?view=new' : ''));
         const graph = new Graph(person);
         await graph.settled();
         return graph;
     }
 
     node(name) {
-        return this.page.locator('#infovis-label div.node').filter({ hasText: name });
+        return this.page.locator(NODES).filter({ hasText: name });
     }
 
     /** Waits until the nodes have stopped moving. */
     async settled() {
-        await this.page.waitForFunction(() => window.fd && !fd.fx.animation.timer);
+        await this.page.evaluate(async nodes => {
+            const places = () => [...document.querySelectorAll(`${nodes}, #graph-label div.node`)]
+                .map(node => JSON.stringify(node.getBoundingClientRect())).join();
+            let before = '';
+            for (let quietFrames = 0; quietFrames < 10;) {
+                await new Promise(requestAnimationFrame);
+                const now = places();
+                quietFrames = now !== '' && now === before ? quietFrames + 1 : 0;
+                before = now;
+            }
+        }, NODES);
     }
 
     /** Clicks a node with the mouse, because the graph library handles clicks by position. */
@@ -34,6 +49,12 @@ export class Graph {
     async clickConnection(firstId, secondId) {
         await this.settled();
         const point = await this.page.evaluate(([firstId, secondId]) => {
+            const dot = document.querySelector(`[data-connection="${[firstId, secondId].sort((a, b) => a - b).join('-')}"] .dot`);
+            if (dot) {
+                const { x, y, width, height } = dot.getBoundingClientRect();
+                return { x: x + width / 2, y: y + height / 2 };
+            }
+            // The classification diagram and the old graph
             const edge = fd.graph.getAdjacence(firstId, secondId);
             const type = fd.fx.edgeTypes[edge.getData('type')];
             const from = edge.nodeFrom.pos.getc(true), to = edge.nodeTo.pos.getc(true);
@@ -80,21 +101,35 @@ export class Graph {
         await expect(this.node(name)).toBeVisible();
     }
 
-    /** Sends a change to the JSON API without using the menus, for preparing what a test needs. */
+    /** Whether there is a connection between two causes. */
+    connected(firstId, secondId) {
+        return this.page.evaluate(([firstId, secondId]) => window.fd
+            ? !!fd.graph.getAdjacence(firstId, secondId)
+            : !!document.querySelector(`[data-connection="${[firstId, secondId].sort((a, b) => a - b).join('-')}"]`), [firstId, secondId]);
+    }
+
+    /** Sends a change to the JSON API without using the menus, for preparing what a test needs. Returns the answer. */
     async send(method, path, body) {
-        await this.page.evaluate(
-            ([method, path, body]) => apiRequest(method, arca.urls.api + path, body ?? undefined),
-            [method, path, body ?? null],
-        );
+        return this.page.evaluate(async ([method, path, body]) => {
+            const meta = name => document.querySelector(`meta[name=${name}]`).content;
+            const response = await fetch(`/api${path}`, {
+                method,
+                headers: { 'Content-Type': 'application/json', [meta('csrf-header')]: meta('csrf-token') },
+                body: body && JSON.stringify(body),
+            });
+            if (!response.ok) throw new Error(`${method} ${path}: ${response.status}`);
+            const text = await response.text();
+            return text ? JSON.parse(text) : null;
+        }, [method, path, body ?? null]);
     }
 
     causeId(name) {
-        return this.page.evaluate(name => {
-            for (const id in fd.graph.nodes) {
-                if (fd.graph.nodes[id].name === name) return id;
-            }
-            throw new Error(`No cause ${name}`);
-        }, name);
+        return this.page.evaluate(([nodes, name]) => {
+            // The name is followed by the number of likes
+            const node = [...document.querySelectorAll(nodes)].find(node => node.firstChild.textContent === name);
+            if (!node) throw new Error(`No cause ${name}`);
+            return node.dataset.id ?? node.id;
+        }, [NODES, name]);
     }
 
     async prepareCause(parent, name) {
@@ -104,14 +139,9 @@ export class Graph {
 
     /** Creates a classification with the dimension PROCESS_AREA or CAUSE_CLASS and returns its id. */
     async prepareClassification(name, dimension) {
-        await this.page.evaluate(
-            body => apiRequest('POST', arca.urls.classifications, body),
-            { dimension, name, abbreviation: name.slice(0, 2), explanation: '' },
-        );
-        const find = () => this.page.evaluate(
-            name => Object.values(arca.classifications).find(c => c.title === name)?.id ?? null, name);
-        await expect.poll(find).not.toBeNull();
-        return find();
+        const { id } = await this.send('POST', `${new URL(this.page.url()).pathname}/classifications`,
+            { dimension, name, abbreviation: name.slice(0, 2), explanation: '' });
+        return String(id);
     }
 
     async prepareClassified(cause, processArea, causeClass) {

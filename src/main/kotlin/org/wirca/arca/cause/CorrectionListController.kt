@@ -31,6 +31,7 @@ import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.server.ResponseStatusException
+import org.wirca.arca.rcacase.canView
 import org.wirca.arca.rcacase.currentUser
 import org.wirca.arca.user.UserRepository
 
@@ -47,7 +48,7 @@ class CorrectionListController(
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Cause not found")
         val user = userRepository.currentUser()
         val userId = user?.id
-        if (!access.isCasePublic && (userId == null || (access.caseOwnerId != userId && access.caseId !in user.caseIds))) {
+        if (!user.canView(access)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this RCA case")
         }
         model.addAttribute("corrections", correctionRepository.findByCauseId(causeId, userId))

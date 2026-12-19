@@ -67,6 +67,11 @@ jobs:
       - name: Run browser tests
         working-directory: e2e
         run: npm test
+      - name: Run browser tests with the new cause graph
+        working-directory: e2e
+        run: npm test
+        env:
+          ARCA_VIEW: new
 
       - name: Upload Playwright report and application log
         if: failure()
