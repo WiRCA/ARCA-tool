@@ -1,0 +1,15 @@
+spring:
+  devtools:
+    livereload:
+      enabled: true
+
+logging:
+  level:
+    web: debug
+    org:
+      thymeleaf:
+        engine: trace
+
+arca:
+  api-docs:
+    enabled: true

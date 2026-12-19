@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
+  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
+  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
+  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ARCA-tool API</title>
+    <link rel="stylesheet" href="../webjars/swagger-ui/swagger-ui.css">
+</head>
+<body>
+<div id="swagger-ui"></div>
+<script src="../webjars/swagger-ui/swagger-ui-bundle.js"></script>
+<script>
+    // "Try it out" uses the session of this browser. Changes need the CSRF token, which every page of the
+    // application carries, so it is read from the about page.
+    async function csrf() {
+        const page = new DOMParser().parseFromString(await (await fetch('../about')).text(), 'text/html');
+        const meta = name => page.querySelector(`meta[name="${name}"]`)?.content;
+        return { header: meta('csrf-header'), token: meta('csrf-token') };
+    }
+
+    SwaggerUIBundle({
+        url: '../openapi/openapi.yaml',
+        dom_id: '#swagger-ui',
+        requestInterceptor: async request => {
+            if (!['GET', 'HEAD'].includes(request.method)) {
+                const { header, token } = await csrf();
+                if (header && token) request.headers[header] = token;
+            }
+            return request;
+        },
+    });
+</script>
+</body>
+</html>

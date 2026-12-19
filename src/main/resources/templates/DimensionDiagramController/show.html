@@ -1,0 +1,148 @@
+<!--
+  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
+  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
+  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
+  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+
+<html th:replace="~{ case-page :: case_page(#{showRCACase.title(${rcaCase.caseName})}, ~{::#page-scripts}, ~{::#page-content}) }">
+<th:block id="page-scripts">
+    <script th:src="@{/javascripts/commonvisualization.js}"></script>
+    <script th:src="@{/javascripts/dimension-diagram.js}"></script>
+    <script th:src="@{/javascripts/jQuery.radmenu.js}"></script>
+    <script th:inline="javascript">
+        window.arca = {
+            rcaCaseId: /*[[${rcaCase.id}]]*/ 0,
+            rootNode: {id: 0, name: /*[[${rcaCase.problem?.name}]]*/ ''},
+            classifications: /*[[${diagram.classifications}]]*/ {},
+            relationMap: /*[[${diagram.map}]]*/ {}
+        };
+
+        $(document).ready(function() {
+            init();
+            initGraph('graph', 'radial_menu', window.innerWidth, window.innerHeight, true);
+            showSimpleGraph(0, 0, []);
+
+            $('#showCauses-modal').modal({
+                keyboard: true,
+                backdrop: true,
+                show: false
+            }).bind('shown', function () {
+                $('#btn_secondary').focus();
+            });
+        });
+    </script>
+</th:block>
+<th:block id="page-content">
+        <div id="graph"></div>
+
+        <div id="radial_menu" style="position: absolute; display: none; width: 0; height: 0;">
+            <ul class="list">
+                <li class="item radmenu-button" id="radmenu-event-openEdge">
+                    <a href="#" rel='twipsy' data-placement="left" th:title="#{editor.openEdge}">
+                        <img th:src="@{/images/icons/opening.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+                <li class="item radmenu-button" id="radmenu-event-showRelatedCauseNames">
+                    <a href="#" rel='twipsy' data-placement="right" th:title="#{editor.showRelatedCauseNames}">
+                        <img th:src="@{/images/icons/cause_list.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+                <li class="item radmenu-button" id="radmenu-event-closeEdge">
+                    <a href="#" rel='twipsy' data-placement="left" th:title="#{editor.closeEdge}">
+                        <img th:src="@{/images/icons/closing.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div id="showCauses-modal" class="modal hide">
+            <div class="modal-header">
+                <a href="#" class="close">&times;</a>
+                <h3>[[#{relatedCauses}]]</h3>
+            </div>
+            <ol class="causeNameList" id="causeNameList">
+            </ol>
+            <div class="modal-footer">
+                <a href="#" class="btn secondary" id="btn_secondary" onclick="$('#showCauses-modal').modal('hide')">[[#{dialog.ok}]]</a>
+            </div>
+        </div>
+
+        <div id="zoomSlider">
+            <img id="zoomin" th:src="@{/images/zoom-in.png}" onclick="incZoomSlider()" />
+            <div id="slider-vertical"></div>
+            <img id="zoomout" th:src="@{/images/zoom-out.png}" onclick="decZoomSlider()" />
+        </div>
+
+        <div id="configurationButton">
+            <img id="configurationImage" height="25" width="25" onclick="configurationView()" th:src="@{/images/icons/cog.png}" th:alt="#{dimensionDiagramConfiguration.link}" />
+        </div>
+
+        <div id="RCAgraphButton">
+            <a th:href="@{/cases/{hash}(hash=${rcaCase.URLHash})}">
+                <img height="50" width="43" id="RCAgraphButtonImage" th:src="@{/images/causetreebutton.png}" />
+            </a>
+        </div>
+
+        <div id="dimensionButton">
+            <img id="dimensionButtonImage" height="50" width="43" th:src="@{/images/dimensiondiagrambutton.png}" th:alt="#{dimensionDiagram.link}" />
+        </div>
+
+        <div id="tableButton">
+            <a th:href="@{/cases/{hash}/table(hash=${rcaCase.URLHash})}">
+                <img height="50" width="43" id="tableButtonImage" th:src="@{/images/icons/classification_table_link.png}" th:alt="#{classificationTable.link}" />
+            </a>
+        </div>
+
+        <div align="left" id="configurationArea" hidden>
+            <i>[[#{dimensionDiagramConfiguration.weight}]]</i><br>
+            <b>
+                <input th:title="#{dimensionDiagramConfiguration.weightOnLegend}" type="radio" name="groupCauses" value="1" onclick="showSimpleGraph(0, 0, [])" checked> [[#{dimensionDiagramConfiguration.weightOn}]]<br>
+                <input th:title="#{dimensionDiagramConfiguration.weightOffLegend}" type="radio" name="groupCauses" value="0" onclick="showSimpleGraph(0, 0, [])"> [[#{dimensionDiagramConfiguration.weightOff}]]<br>
+            </b>
+            <br>
+            <i>[[#{dimensionDiagramConfiguration.color}]]</i><br>
+            <b>
+                <input th:title="#{dimensionDiagramConfiguration.colorOnLegend}" type="radio" name="groupProposed" value="1" onclick="showSimpleGraph(0, 0, [])" checked> [[#{dimensionDiagramConfiguration.colorOn}]]<br>
+                <input th:title="#{dimensionDiagramConfiguration.colorOffLegend}" type="radio" name="groupProposed" value="0" onclick="showSimpleGraph(0, 0, [])"> [[#{dimensionDiagramConfiguration.colorOff}]]<br>
+            </b>
+            <br>
+            <i>[[#{dimensionDiagramConfiguration.glow}]]</i><br>
+            <b>
+                <input th:title="#{dimensionDiagramConfiguration.glowOnLegend}" type="radio" name="groupCorrections" value="1" onclick="showSimpleGraph(0, 0, [])" checked> [[#{dimensionDiagramConfiguration.glowOn}]]<br>
+                <input th:title="#{dimensionDiagramConfiguration.glowOffLegend}" type="radio" name="groupCorrections" value="0" onclick="showSimpleGraph(0, 0, [])"> [[#{dimensionDiagramConfiguration.glowOff}]]<br>
+            </b>
+            <br>
+            <i>[[#{dimensionDiagramConfiguration.simplicity}]]&nbsp;</i><span id="simplicity">0 %</span><br>
+            <b>
+                <div id="slider-simplicity" class="slider-horizontal"></div>
+            </b>
+            <br>
+            <i>[[#{dimensionDiagramConfiguration.weighting}]]&nbsp;&nbsp;</i><span id="weighting">0 %</span><br>
+            <b>
+                <div id="slider-weighting" class="slider-horizontal"></div>
+            </b>
+        </div>
+</th:block>
+</html>

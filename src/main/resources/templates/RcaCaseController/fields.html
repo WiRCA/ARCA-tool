@@ -1,0 +1,123 @@
+<!--
+  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
+  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
+  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
+  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+
+<!-- Form fields shared by the create and edit pages; the enclosing form provides th:object -->
+<th:block th:fragment="fields(isNew, canChangeVisibility)">
+    <p th:if="${errors != null}" class="alert-message error" th:text="#{error.errorsInForm}"></p>
+
+    <div class="clearfix" th:classappend="${errors?.get('caseName')} ? 'error'">
+        <label for="caseName" th:text="#{createRCA.caseName}"></label>
+        <div class="input">
+            <input type="text" th:field="*{caseName}" maxlength="255" required />
+            <span class="help-inline" th:if="${errors?.get('caseName')}" th:text="#{${errors.get('caseName')}}"></span>
+        </div>
+    </div>
+
+    <div class="clearfix" th:classappend="${errors?.get('caseType')} ? 'error'">
+        <label for="caseType" th:text="#{createRCA.rcaCaseType}"></label>
+        <div class="input">
+            <select th:field="*{caseType}">
+                <option th:each="type : ${caseTypes}" th:value="${type}" th:text="#{${type.text}}"></option>
+            </select>
+            <span class="help-inline" th:if="${errors?.get('caseType')}" th:text="#{${errors.get('caseType')}}"></span>
+        </div>
+    </div>
+
+    <div class="clearfix" th:if="${isNew}" th:classappend="${errors?.get('problemName')} ? 'error'">
+        <label for="problemName" th:text="#{createRCA.problemName}"></label>
+        <div class="input">
+            <input type="text" th:field="*{problemName}" maxlength="255" />
+            <span class="help-inline" th:if="${errors?.get('problemName')}" th:text="#{${errors.get('problemName')}}"></span>
+        </div>
+    </div>
+
+    <div class="clearfix" th:classappend="${errors?.get('description')} ? 'error'">
+        <label for="description" th:text="#{createRCA.description}"></label>
+        <div class="input">
+            <textarea rows="4" cols="40" th:field="*{description}"></textarea>
+            <span class="help-inline" th:if="${errors?.get('description')}" th:text="#{${errors.get('description')}}"></span>
+        </div>
+    </div>
+
+    <div class="clearfix" th:classappend="${errors?.get('caseGoals')} ? 'error'">
+        <label for="caseGoals" th:text="#{createRCA.caseGoals}"></label>
+        <div class="input">
+            <textarea rows="4" cols="40" th:field="*{caseGoals}"></textarea>
+            <span class="help-inline" th:if="${errors?.get('caseGoals')}" th:text="#{${errors.get('caseGoals')}}"></span>
+        </div>
+    </div>
+
+    <div class="clearfix" th:classappend="${errors?.get('companyName')} ? 'error'">
+        <label for="companyName" th:text="#{createRCA.companyName}"></label>
+        <div class="input">
+            <input type="text" th:field="*{companyName}" maxlength="255" />
+            <span class="help-inline" th:if="${errors?.get('companyName')}" th:text="#{${errors.get('companyName')}}"></span>
+        </div>
+    </div>
+
+    <div class="clearfix" th:classappend="${errors?.get('companySize')} ? 'error'">
+        <label for="companySize" th:text="#{createRCA.companySize}"></label>
+        <div class="input">
+            <select th:field="*{companySize}">
+                <option th:each="size : ${companySizes}" th:value="${size}" th:text="${size.text}"></option>
+            </select>
+            <span class="help-inline" th:if="${errors?.get('companySize')}" th:text="#{${errors.get('companySize')}}"></span>
+        </div>
+    </div>
+
+    <div class="clearfix" th:classappend="${errors?.get('companyProducts')} ? 'error'">
+        <label for="companyProducts" th:text="#{createRCA.companyProducts}"></label>
+        <div class="input">
+            <textarea rows="4" cols="40" th:field="*{companyProducts}"></textarea>
+            <span class="help-inline" th:if="${errors?.get('companyProducts')}" th:text="#{${errors.get('companyProducts')}}"></span>
+        </div>
+    </div>
+
+    <div class="clearfix" th:classappend="${errors?.get('isMultinational')} ? 'error'">
+        <label for="isMultinational" th:text="#{createRCA.isMultinational}"></label>
+        <div class="input">
+            <input type="checkbox" id="isMultinational" name="isMultinational" value="true" th:checked="*{isMultinational}" />
+            <span class="help-inline" th:if="${errors?.get('isMultinational')}" th:text="#{${errors.get('isMultinational')}}"></span>
+        </div>
+    </div>
+
+    <div class="clearfix" id="public-field" th:if="${canChangeVisibility}">
+        <label th:text="#{createRCA.public}"></label>
+        <div class="input">
+            <label class="radio-option">
+                <input type="radio" id="isCasePublicYes" name="isCasePublic" value="true" th:checked="*{isCasePublic}" />
+                [[#{createRCA.publicYes}]]
+            </label>
+            <label class="radio-option">
+                <input type="radio" id="isCasePublicNo" name="isCasePublic" value="false" th:checked="*{!isCasePublic}" />
+                [[#{createRCA.publicNo}]]
+            </label>
+            <label class="radio-option">
+                <input type="checkbox" id="anonymousEditing" name="anonymousEditing" value="true" th:checked="*{anonymousEditing}" />
+                [[#{createRCA.anonymousEditing}]]
+            </label>
+        </div>
+    </div>
+</th:block>

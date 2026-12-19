@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    maindb:
+      url: jdbc:h2:mem:maindb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false
+      username: sa
+      password: 
+      driverClassName: org.h2.Driver
+    userdb:
+      url: jdbc:h2:mem:userdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false
+      username: sa
+      password: 
+      driverClassName: org.h2.Driver
+
+# Without the migrations that H2 does not support
+arca:
+  migrations:
+    userdb: classpath:db/migration/userdb

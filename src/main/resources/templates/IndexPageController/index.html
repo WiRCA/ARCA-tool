@@ -1,0 +1,46 @@
+<!--
+  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
+  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
+  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
+  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+
+<html th:replace="~{ main :: common_content(#{'indexPage.title'}, _, _, #{'indexPage.title'}, #{'indexPage.info'}, ~{::.hero-unit})}">
+<div class="hero-unit">
+    <h1 th:text="#{'applicationName'}">ARCA-tool</h1>
+    <p th:text="#{'applicationDescription'}"></p>
+
+
+    <!-- Chrome, Firefox and Edge logos from https://github.com/alrra/browser-logos (Chrome 2.0.0, Firefox 3.0.10,
+         Edge 2.0.7). The logos are trademarks of their owners. -->
+
+    <div class="supportedBrowsers">
+        <h5 th:text="#{indexPage.bestBrowsers}"></h5>
+        <div class="browser"><img th:src="@{/images/browsers/chrome.svg}" width="32" height="32" alt=""/>Chrome</div>
+        <div class="browser"><img th:src="@{/images/browsers/firefox.svg}" width="32" height="32" alt=""/>Firefox</div>
+    </div>
+    <div class="supportedBrowsers">
+        <h5 th:text="#{indexPage.partiallySupportedBrowsers}"></h5>
+        <div class="browser"><img th:src="@{/images/browsers/edge.svg}" width="32" height="32" alt=""/>Edge</div>
+        <div class="browser"><img th:src="@{/images/browsers/safari.svg}" width="32" height="32" alt=""/>Safari</div>
+    </div>
+</div>
+</html>

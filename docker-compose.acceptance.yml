@@ -1,0 +1,30 @@
+services:
+  postgres-acceptance:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: arca_acceptance
+      POSTGRES_PASSWORD: ${ARCA_DB_PASSWORD:-arca-acceptance-only}
+      POSTGRES_DB: arca_db
+    ports:
+      - "127.0.0.1:${ARCA_ACCEPTANCE_DB_PORT:-55432}:5432"
+    # PostgreSQL 18 keeps its data in a subdirectory named after the version.
+    volumes:
+      - arca_acceptance_postgres_data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arca_acceptance -d arca_db && pg_isready -U arca_acceptance -d user_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Catches all mail. The messages are shown at http://localhost:58025.
+  mail-acceptance:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:51025:1025"
+      - "127.0.0.1:58025:8025"
+    restart: unless-stopped
+
+volumes:
+  arca_acceptance_postgres_data:

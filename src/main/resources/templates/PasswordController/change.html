@@ -1,0 +1,49 @@
+<!--
+  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
+  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
+  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
+  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+
+<html th:replace="~{ main :: common_content(#{password.change.title}, _, _, #{password.change.title}, '', ~{::.content-body}) }">
+<div class="content-body">
+    <p th:if="${param.changed}" id="passwordChanged" class="alert-message success" th:text="#{password.change.done}"></p>
+    <form th:unless="${param.changed}" th:action="@{/password/change}" method="post">
+        <p th:if="${error != null}" class="alert-message error" th:text="#{${error}}"></p>
+        <div class="clearfix">
+            <label for="currentPassword" th:text="#{password.current}"></label>
+            <div class="input"><input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" required /></div>
+        </div>
+        <div class="clearfix">
+            <label for="newPassword" th:text="#{password.new}"></label>
+            <div class="input"><input type="password" id="newPassword" name="newPassword" autocomplete="new-password" required /></div>
+        </div>
+        <div class="clearfix">
+            <label for="passwordConfirmation" th:text="#{register.password2}"></label>
+            <div class="input"><input type="password" id="passwordConfirmation" name="passwordConfirmation" autocomplete="new-password" required /></div>
+        </div>
+        <div class="actions">
+            <input class="btn success" type="submit" id="savePassword" th:value="#{password.save}" />
+            <a class="btn cancel" th:href="@{/cases}" th:text="#{dialog.cancel}"></a>
+        </div>
+    </form>
+</div>
+</html>

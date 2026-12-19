@@ -1,0 +1,104 @@
+<!--
+  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
+  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
+  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
+  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+
+<html th:replace="~{ case-page :: case_page(#{classificationTablePage.title}, ~{::#page-scripts}, ~{::#page-content}) }">
+<th:block id="page-scripts">
+    <script src="https://www.gstatic.com/charts/loader.js"></script>
+    <script th:src="@{/javascripts/classificationTable.js}"></script>
+    <script th:inline="javascript">
+        window.arca = {classificationTable: /*[[${classificationTable}]]*/ {}};
+        arca.localization = {
+            causes: /*[[#{classificationTablePage.causes}]]*/ '',
+            liked: /*[[#{classificationTablePage.liked}]]*/ '',
+            corrections: /*[[#{classificationTablePage.corrections}]]*/ '',
+            piechartforprocessareacauses: /*[[#{classificationTablePage.piechartforprocessareacauses}]]*/ '',
+            piechartforcauseclasscauses: /*[[#{classificationTablePage.piechartforcauseclasscauses}]]*/ '',
+            piechartforprocessareacorrections: /*[[#{classificationTablePage.piechartforprocessareacorrections}]]*/ '',
+            piechartforcauseclasscorrections: /*[[#{classificationTablePage.piechartforcauseclasscorrections}]]*/ '',
+            piechartforprocessarealiked: /*[[#{classificationTablePage.piechartforprocessarealiked}]]*/ '',
+            piechartforcauseclassliked: /*[[#{classificationTablePage.piechartforcauseclassliked}]]*/ ''
+        };
+
+        function classificationTableWrapper() {
+            generateClassificationTable(
+                'classificationTable', $('#all').is(':checked'), $('#liked').is(':checked'), $('#corrections').is(':checked')
+            );
+        }
+
+        $(function() {
+            classificationTableWrapper();
+            $('#all, #liked, #corrections').change(classificationTableWrapper);
+        });
+    </script>
+</th:block>
+<th:block id="page-content">
+<div id="classificationTableHelp">
+ <div id="RCAgraphButton">
+    <a th:href="@{/cases/{hash}(hash=${rcaCase.URLHash})}">
+        <img height="50" width="43" id="RCAgraphButtonImage" th:src="@{/images/causetreebutton.png}" />
+    </a>
+</div>
+
+    <div id="dimensionButton">
+        <a th:href="@{/cases/{hash}/dimensions(hash=${rcaCase.URLHash})}">
+            <img height="50" width="43" id="dimensionButtonImage" th:src="@{/images/dimensiondiagrambutton.png}" th:alt="#{dimensionDiagram.link}" />
+        </a>
+    </div>
+
+    <div id="tableButton">
+            <img height="50" width="43" id="tableButtonImage" th:src="@{/images/icons/classification_table_link.png}" th:alt="#{classificationTable.link}" />
+    </div>
+</div>
+
+<div id="classificationTableView">
+    <h2 id="classificationTableHeader" >[[#{classificationTablePage.title}]]</h2>
+    <div id="classificationCheckbox">
+        <label class="checkbox">
+            <input id="all" type="checkbox" checked/>
+        [[#{classificationTablePage.causes}]]
+        </label>
+        <label class="checkbox">
+            <input id="liked" type="checkbox" checked/>
+        [[#{classificationTablePage.liked}]]
+        </label>
+        <label class="checkbox">
+            <input id="corrections" type="checkbox" checked/>
+        [[#{classificationTablePage.corrections}]]
+        </label>
+    </div>
+
+    <table id="classificationTable"></table>
+
+    <div id="classificationChartContainer">
+        <p class="classificationCharts" id="chart_div_percentOfCauses"></p>
+        <p class="classificationCharts" id="chart_div_percentOfCauses_2"></p>
+        <p class="classificationCharts" id="chart_div_percentOfProposedCauses"></p>
+        <p class="classificationCharts" id="chart_div_percentOfProposedCauses_2"></p>
+        <p class="classificationCharts" id="chart_div_percentOfCorrectionCauses"></p>
+        <p class="classificationCharts" id="chart_div_percentOfCorrectionCauses_2"></p>
+    </div>
+</div>
+</th:block>
+</html>

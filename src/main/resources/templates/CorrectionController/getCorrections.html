@@ -1,0 +1,55 @@
+<div>
+    <div id="ideaHeader" th:if="${!#lists.isEmpty(corrections)}">
+        <h3 th:text="#{addCorrectiveAction.ideaHeader}">Corrective actions</h3>
+    </div>
+    <table>
+        <tbody>
+        <tr th:each="correction : ${corrections}" th:id="|correction-${correction.id}|">
+            <td width="100%" colspan="2">
+                <dl>
+                    <dt th:text="${correction.name}"></dt>
+                    <dd th:text="${correction.description}"></dd>
+                </dl>
+            </td>
+            <td th:id="|correction-${correction.id}-likes|" th:text="${correction.likeCount}">0</td>
+            <td th:if="${canLikeCorrections}">
+                <a href="javascript:"
+                   th:id="|correction-${correction.id}-likebutton|"
+                   class="btn success like"
+                   th:style="${correction.hasLiked} ? 'display:none;' : null"
+                   th:onclick="|likeCorrection(${correction.id})|">+1</a>
+                <a href="javascript:"
+                   th:id="|correction-${correction.id}-dislikebutton|"
+                   class="btn danger like"
+                   th:style="${!correction.hasLiked} ? 'display:none;' : null"
+                   th:onclick="|dislikeCorrection(${correction.id})|">-1</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<script type="text/javascript">
+    function checkCorrectionLikes(id, data) {
+        $("#correction-" + parseInt(id) + "-likes").text(data.count);
+        if (data.hasLiked) {
+            $("#correction-" + parseInt(id) + "-likebutton").toggle(!!data.isOwner);
+            $("#correction-" + parseInt(id) + "-dislikebutton").show();
+        } else {
+            $("#correction-" + parseInt(id) + "-dislikebutton").hide();
+            $("#correction-" + parseInt(id) + "-likebutton").show();
+        }
+    }
+
+    function likeCorrection(id) {
+        apiRequest('PUT', arca.urls.api + '/corrections/' + parseInt(id) + '/like').success(function (data) {
+            checkCorrectionLikes(id, data);
+        });
+    }
+
+    function dislikeCorrection(id) {
+        apiRequest('DELETE', arca.urls.api + '/corrections/' + parseInt(id) + '/like').success(function (data) {
+            checkCorrectionLikes(id, data);
+        });
+    }
+</script>

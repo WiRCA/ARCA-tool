@@ -1,20 +1,51 @@
-# Intellij IDEA files
-ARCA-tool.iml
-ARCA-tool.ipr
-ARCA-tool.iws
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+*.iml
+*.ipr
+*.iws
 .idea
 !.idea/copyright
 !.idea/runConfigurations
 !.idea/codeStyleSettings.xml
 !.idea/projectCodeStyle.xml
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
 
-# Play files
-logs
-test-result
-tmp
-modules
-out
-taq
-precompiled
-*-*-*-*-*
-cobertura.ser
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Vim ###
+*.swp
+
+### Kotlin ###
+.kotlin
+
+### Browser acceptance tests ###
+e2e/node_modules
+e2e/playwright-report
+e2e/test-results

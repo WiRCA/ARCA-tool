@@ -1,0 +1,402 @@
+<!--
+  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
+  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
+  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
+  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+
+<html th:replace="~{ case-page :: case_page(#{showRCACase.title(${rcaCase.caseName})}, ~{::#page-scripts}, ~{::#page-content}) }">
+<th:block id="page-scripts">
+    <script th:src="@{/javascripts/jquery.tagsinput.js}"></script>
+    <script th:src="@{/javascripts/jQuery.radmenu.js}"></script>
+    <script th:src="@{/javascripts/commonvisualization.js}"></script>
+    <script th:inline="javascript">
+        window.arca = /*[[${graph}]]*/ {};
+        arca.rcaCaseId = /*[[${rcaCase.id}]]*/ 0;
+        arca.canEdit = /*[[${canEditGraph}]]*/ false;
+        arca.singlePoint = ' ' + /*[[#{editor.singlePoint}]]*/ 'point';
+        arca.multiplePoints = ' ' + /*[[#{editor.multiplePoints}]]*/ 'points';
+        arca.urls = {
+            // The JSON API, see openapi.yaml
+            api: /*[[@{/api}]]*/ '/api',
+            classifications: /*[[@{/api/cases/{hash}/classifications(hash=${rcaCase.URLHash})}]]*/ '',
+            events: /*[[@{/api/cases/{hash}/events(hash=${rcaCase.URLHash})}]]*/ '',
+            // The corrective actions of a cause as HTML: append "/{causeId}/corrections"
+            causePages: /*[[@{/causes}]]*/ '/causes'
+        };
+    </script>
+    <script th:src="@{/javascripts/rca-case-show.js}"></script>
+    <script th:src="@{/javascripts/case-radmenu.js}"></script>
+    <script th:src="@{/javascripts/tageditor.js}"></script>
+    <script th:src="@{/javascripts/eventstream.js}"></script>
+    <script th:src="@{/javascripts/case-ajaxactors.js}"></script>
+</th:block>
+<th:block id="page-content">
+        <div id="help-message" class="alert-message block-message info">
+            <a id="help-message-close" class="close" href="#">&times;</a>
+            <p><strong>[[#{editor.help1}]]</strong> [[#{editor.help2}]]</p>
+        </div>
+        <div id="relation-help-message" class="alert-message warning">
+            <p><strong>[[#{editor.addRelationInfo1}]]</strong> [[#{editor.addRelationInfo2}]]</p>
+        </div>
+        <div id="login-help-message" class="alert-message error">
+            <a id="login-help-message-close" class="close" href="#">&times;</a>
+            <p><strong>[[#{editor.loginHelp1}]]</strong> [[#{editor.loginHelp2}]]</p>
+        </div>
+        <div id="change-failed-message" class="alert-message error" role="alert" style="display: none">
+            <a id="change-failed-message-close" class="close" href="#">&times;</a>
+            <p><strong>[[#{editor.changeFailed1}]]</strong> [[#{editor.changeFailed2}]]
+                <a id="change-failed-reload" href="">[[#{editor.changeFailedReload}]]</a></p>
+        </div>
+        <div id="correction-help-message" class="alert-message warning">[[#{addCorrectiveAction.success}]]</div>
+        <div id="infovis"></div>
+
+        <div id="radial_menu" style="position: absolute; display: none; width: 0; height: 0;">
+            <ul class="list">
+                <li class="item radmenu-button" id="radmenu-event-addCause">
+                    <a href="#" rel='twipsy' data-placement="right" th:title="#{editor.addCause}">
+                        <img th:src="@{/images/icons/add_2.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+
+                <li class="item radmenu-button" id="radmenu-event-addRelation">
+                    <a href="#" rel='twipsy' data-placement="left" th:title="#{editor.addRelation}">
+                        <img th:src="@{/images/icons/back_1.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+
+                <li class="item radmenu-button" id="radmenu-event-addCorrection" data-controls-modal="modal-from-dom"
+                                                data-backdrop="static">
+                    <a href="#" rel='twipsy' data-placement="left" th:title="#{editor.addCorrection}">
+                        <img th:src="@{/images/icons/light_bulb.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+
+                <li class="item radmenu-button" id="radmenu-event-removeCause">
+                    <a href="#" rel='twipsy' data-placement="left" th:title="#{editor.delete}">
+                        <img th:src="@{/images/icons/trash.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+
+                <li class="item radmenu-button" id="radmenu-event-renameCause">
+                    <a href="#" rel='twipsy' data-placement="right" th:title="#{editor.renameCause}">
+                        <img th:src="@{/images/icons/edit.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+
+                <li class="item radmenu-button" id="radmenu-event-likeCause">
+                    <a href="#" rel='twipsy' data-placement="right" th:title="#{editor.likeCause}">
+                        <img th:src="@{/images/icons/thumb_up.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+
+                <li class="item radmenu-button" id="radmenu-event-dislikeCause">
+                    <a href="#" rel='twipsy' data-placement="right" th:title="#{editor.dislikeCause}">
+                        <img th:src="@{/images/icons/thumb_down.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+
+                <li class="item radmenu-button" id="radmenu-event-tagCause">
+                    <a href="#" rel='twipsy' data-placement="right" th:title="#{tagCause.title}">
+                        <img th:src="@{/images/tag.png}" height="24" width="24" />
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div id="radial_menu_relation" style="position: absolute; display: none; width: 0; height: 0;">
+            <ul class="list">
+                <li class="item radmenu-button" id="radmenu-event-removeRelation">
+                    <a href="#" rel='twipsy' data-placement="left" th:title="#{editor.delete}">
+                        <img th:src="@{/images/icons/trash.png}" height="36" width="36"
+                             style="margin-left: -8px; margin-top: -8px" />
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div id="addcorrection-modal" class="modal hide" style="overflow:auto;max-height:580px;">
+            <div class="modal-header">
+                <a href="#" class="close">&times;</a>
+                <h3>[[#{addCorrectiveAction.title}]]</h3>
+            </div>
+
+            <form class="form-stacked" action="" onsubmit="addCorrectiveIdea(); return false;">
+                <div style="margin-left:10px;text-align:left;padding:0" class="modal-body">
+                    <div class="clearfix">
+                        <label for="ideaName">[[#{addCorrectiveAction.name}]]</label>
+                        <div class="input">
+                            <input type="text" id="ideaName" />
+                        </div>
+                    </div>
+
+                    <div class="clearfix">
+                        <label for="ideaDescription">[[#{addCorrectiveAction.description}]]</label>
+                        <div class="input">
+                            <textarea rows="2" id="ideaDescription" style="width:500px;max-height:50px;"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="my_modal_body" style="left-margin:10px; text-align:left; padding:10px;"></div>
+
+                <div class="modal-footer">
+                    <a href="#" class="btn secondary" onclick="$('#addcorrection-modal').modal('hide')">[[#{dialog.cancel}]]</a>
+                    <input id="submitCorrectiveActionButton" class="btn success" type="submit"
+                           th:value="#{addCorrectiveAction.submit}" />
+                </div>
+            </form>
+        </div>
+
+        <div id="tagcause-modal" class="modal hide">
+            <div class="modal-header">
+                <a href="#" class="close">&times;</a>
+                <h3>[[#{tagCause.title}]]</h3>
+            </div>
+
+            <form action="" onsubmit="tagCause(); return false;">
+                <div class="modal-body">
+                    <div id="tagAreaLeft">
+                        <h4>[[#{tagCause.processArea}]]</h4>
+                        <div th:each="c : ${graph.classifications.values()}" th:if="${c.dimension.name() == 'PROCESS_AREA'}" th:id="|addTagArea-${c.id}|" th:text="${c.title}"></div>
+                    </div>
+
+                    <div id="tagAreaMiddle">
+                    </div>
+
+                    <div id="tagAreaRight">
+                        <h4>[[#{tagCause.causeClass}]]</h4>
+                        <div th:each="c : ${graph.classifications.values()}" th:if="${c.dimension.name() == 'CAUSE_CLASS'}" th:id="|addTag-${c.id}|" th:text="${c.title}"></div>
+                    </div>
+
+                    <div class="cleaner"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <input id="tagCauseButton" class="btn success" type="submit" th:value="#{tagCause.title}" />
+                    <a href="#" class="btn secondary" onclick="$('#tagcause-modal').modal('hide')">[[#{dialog.cancel}]]</a>
+                </div>
+            </form>
+        </div>
+
+        <div id="addcause-modal" class="modal hide">
+            <div class="modal-header">
+                <a href="#" class="close">&times;</a>
+                <h3>[[#{addCause.title}]]</h3>
+            </div>
+
+
+            <div class="modal-body">
+                <div class="clearfix">
+                    <label for="causeName">[[#{addCause.name}]]</label>
+                    <div class="input">
+                        <input class="xlarge" autofocus="autofocus" id="causeName" name="causeName" type="text" value="" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <form action="" onsubmit="addNewCauseAndClassify(); return false;" th:if="${graph.currentUser != null}">
+                    <input type="submit" th:value="#{addNewCauseAndClassify.title}" class="btn success" id="addcauseandclassify-submit" />
+                </form>
+                <form action="" onsubmit="addNewCause(); return false;">
+                    <input type="submit" th:value="#{addCause.title}" class="btn success" id="addcause-submit" />
+                </form>
+                <a href="#" class="btn secondary" onclick="$('#addcause-modal').modal('hide')">[[#{dialog.cancel}]]</a>
+            </div>
+
+        </div>
+
+        <div id="renameCause-modal" class="modal hide">
+            <div class="modal-header">
+                <a href="#" class="close">&times;</a>
+                <h3>[[#{renameCause.title}]]</h3>
+            </div>
+
+            <form action="" onsubmit="renameCause(); return false;">
+                <div class="modal-body">
+                    <div class="clearfix">
+                        <label for="renamedName">[[#{renameCause.newName}]]</label>
+                        <div class="input">
+                            <input class="xlarge" autofocus="autofocus" id="renamedName"
+                                   name="renamedName" type="text" value="" maxlength="255" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <input type="submit" th:value="#{renameCause.title}" class="btn success" id="renameCause-submit" />
+                    <a href="#" class="btn secondary" onclick="$('#renameCause-modal').modal('hide')">[[#{dialog.cancel}]]</a>
+                </div>
+            </form>
+        </div>
+
+        <div id="addClassification-modal" class="modal hide">
+            <div class="modal-header">
+                <a href="#" class="close">&times;</a>
+                <h3>[[#{addClassification.title}]]</h3>
+            </div>
+
+            <form action="" onsubmit="addClassification(); return false;">
+                <div class="modal-body">
+                    <div class="clearfix">
+                        <label for="classificationType">[[#{addClassification.classificationType}]]</label>
+                        <select id="classificationType" name="classificationType">
+                            <option value="CAUSE_CLASS" th:text="#{dimensions.one}"></option>
+                            <option value="PROCESS_AREA" th:text="#{dimensions.two}"></option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="classificationName">[[#{addClassification.classificationName}]]</label>
+                        <input type="text" id="classificationName" name="classificationName" maxlength="255" />
+                    </div>
+
+                    <div>
+                        <label for="classificationAbbreviation">[[#{addClassification.classificationAbbreviation}]]</label>
+                        <input type="text" id="classificationAbbreviation" name="classificationAbbreviation" maxlength="255" />
+                    </div>
+
+                    <div>
+                        <label for="classificationExplanation">[[#{addClassification.classificationExplanation}]]</label>
+                        <textarea id="classificationExplanation" name="classificationExplanation" maxlength="255"></textarea>
+                    </div>
+
+                    <div class="error-field error"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <input type="submit" th:value="#{addClassification.title}" class="btn success" id="addClassification-submit" />
+                    <a href="#" class="btn secondary" onclick="$('#addClassification-modal').modal('hide')">[[#{dialog.cancel}]]</a>
+                </div>
+            </form>
+        </div>
+
+        <div id="editClassification-modal" class="modal hide">
+            <div class="modal-header">
+                <a href="#" class="close">&times;</a>
+                <h3>[[#{editClassification.title}]]</h3>
+            </div>
+
+            <form action="" onsubmit="editClassification(); return false;">
+                <div class="modal-body">
+                    <div class="clearfix">
+                        <label for="edit-classificationId">[[#{editClassification.classification}]]</label>
+                        <select id="edit-classificationId" class="classificationList classificationType-1 classificationType-2">
+                            <option th:each="c : ${graph.classifications.values()}" th:value="${c.id}" th:text="${c.title}"></option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="edit-classificationTitle">[[#{addClassification.classificationName}]]</label>
+                        <input type="text" name="classificationTitle" id="edit-classificationTitle" maxlength="255" />
+                    </div>
+
+                    <div>
+                        <label for="edit-classificationType">[[#{addClassification.classificationType}]]</label>
+                        <select id="edit-classificationType" name="classificationType">
+                            <option value="CAUSE_CLASS" th:text="#{dimensions.one}"></option>
+                            <option value="PROCESS_AREA" th:text="#{dimensions.two}"></option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="edit-classificationAbbreviation">[[#{addClassification.classificationAbbreviation}]]</label>
+                        <input type="text" id="edit-classificationAbbreviation" name="classificationAbbreviation" maxlength="255" />
+                    </div>
+
+                    <div>
+                        <label for="edit-classificationExplanation">[[#{addClassification.classificationExplanation}]]</label>
+                        <textarea id="edit-classificationExplanation" name="classificationExplanation" maxlength="255"></textarea>
+                    </div>
+
+                    <div class="error-field error"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <input type="submit" th:value="#{editClassification.title}" class="btn success" id="editClassification-edit" />
+                    <a href="#" class="btn secondary" onclick="$('#editClassification-modal').modal('hide')">[[#{dialog.cancel}]]</a>
+                </div>
+            </form>
+        </div>
+
+        <div id="removeClassification-modal" class="modal hide">
+            <div class="modal-header">
+                <a href="#" class="close">&times;</a>
+                <h3>[[#{removeClassification.title}]]</h3>
+            </div>
+
+            <form action="" onsubmit="removeClassification(); return false;">
+                <div class="modal-body">
+                    <div class="clearfix">
+                        <label for="remove-classificationId">[[#{editClassification.classification}]]</label>
+                        <select id="remove-classificationId" class="classificationList classificationType-1 classificationType-2">
+                            <option th:each="c : ${graph.classifications.values()}" th:value="${c.id}" th:text="${c.title}"></option>
+                        </select>
+                    </div>
+
+                    <div class="error-field error"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <input type="submit" th:value="#{removeClassification.title}" class="btn success" id="removeClassification-submit" />
+                    <a href="#" class="btn secondary" onclick="$('#removeClassification-modal').modal('hide')">[[#{dialog.cancel}]]</a>
+                </div>
+            </form>
+        </div>
+
+        <div id="zoomSlider">
+            <img id="zoomin" th:src="@{/images/zoom-in.png}" onclick="incZoomSlider()" />
+            <div id="slider-vertical"></div>
+            <img id="zoomout" th:src="@{/images/zoom-out.png}" onclick="decZoomSlider()" />
+        </div>
+
+        <div id="RCAgraphButton">
+            <img height="50" width="43" id="RCAgraphButtonImage" th:src="@{/images/causetreebutton.png}" />
+        </div>
+
+        <div id="dimensionButton">
+            <a th:href="@{/cases/{hash}/dimensions(hash=${rcaCase.URLHash})}">
+                <img height="50" width="43" id="dimensionButtonImage" th:src="@{/images/dimensiondiagrambutton.png}" th:alt="#{dimensionDiagram.link}" />
+            </a>
+        </div>
+
+        <div id="tableButton">
+            <a th:href="@{/cases/{hash}/table(hash=${rcaCase.URLHash})}">
+                <img height="50" width="43" id="tableButtonImage" th:src="@{/images/icons/classification_table_link.png}" th:alt="#{classificationTable.link}" />
+            </a>
+        </div>
+
+        <div id="tagArea">
+            <img id="tagIcon" th:src="@{/images/tag.png}" th:alt="#{tags.tags}" />
+            <img id="addTag" class="hide" th:src="@{/images/plus.png}" th:alt="#{tags.add}" />
+            <img id="editTag" class="hide" th:src="@{/images/edit.png}" th:alt="#{tags.edit}" />
+            <img id="removeTag" class="hide" th:src="@{/images/minus.png}" th:alt="#{tags.remove}" />
+        </div>
+</th:block>
+</html>

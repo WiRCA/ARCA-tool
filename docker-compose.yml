@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: arca-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: arca_db
+    ports:
+      # The default address in application.yaml
+      - "127.0.0.1:3306:5432"
+    # PostgreSQL 18 keeps its data in a subdirectory named after the version.
+    volumes:
+      - arca_postgres_data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U root -d user_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # The application itself: docker compose --profile app up -d --build
+  app:
+    profiles: [app]
+    build: .
+    image: arca-tool
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ARCA_MAINDB_URL: jdbc:postgresql://postgres:5432/arca_db
+      ARCA_USERDB_URL: jdbc:postgresql://postgres:5432/user_db
+      ARCA_DB_USERNAME: root
+      ARCA_DB_PASSWORD: password
+      # Passed on only if they are set
+      TZ:
+      ARCA_BASE_URL:
+      ARCA_MAIL_FROM:
+      SPRING_MAIL_HOST:
+      SPRING_MAIL_PORT:
+      SPRING_MAIL_USERNAME:
+      SPRING_MAIL_PASSWORD:
+      SERVER_REQUEST_HEADER_FORWARDED_STRATEGY:
+    ports:
+      - "127.0.0.1:8080:8080"
+    # Open case pages keep a request waiting for up to 25 seconds, and stopping waits for them
+    stop_grace_period: 35s
+
+volumes:
+  arca_postgres_data:

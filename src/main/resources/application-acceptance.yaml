@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    maindb:
+      url: ${ARCA_MAINDB_URL:jdbc:postgresql://localhost:55432/arca_db}
+      username: ${ARCA_DB_USERNAME:arca_acceptance}
+      password: ${ARCA_DB_PASSWORD:arca-acceptance-only}
+    userdb:
+      url: ${ARCA_USERDB_URL:jdbc:postgresql://localhost:55432/user_db}
+      username: ${ARCA_DB_USERNAME:arca_acceptance}
+      password: ${ARCA_DB_PASSWORD:arca-acceptance-only}
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:51025}
+
+arca:
+  api-docs:
+    enabled: true

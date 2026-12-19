@@ -1,0 +1,125 @@
+<!--
+  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
+  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
+  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
+  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+
+<div class="alert-message warning" th:if="${causes.isEmpty() and corrections.isEmpty()}">
+    <p th:text="#{monitoring.noMatchingItemsFound}"></p>
+</div>
+
+<th:block th:unless="${causes.isEmpty() and corrections.isEmpty()}">
+<a href="javascript:" id="export-csv-link" class="btn primary" th:text="#{monitoring.csv.exportCSV}"></a>
+<th:block th:with="itemsPerPage=10, items=${showCauses ? causes : corrections}, kind=${showCauses ? 'causes' : 'corrections'}">
+<div class="center pagination" th:id="|pagination-${kind}|" th:if="${items.size() > itemsPerPage}">
+    <ul>
+        <li class="prev disabled"><a href="javascript:">&larr; [[#{button.prev}]]</a></li>
+        <li th:each="page : ${#numbers.sequence(1, (items.size() + itemsPerPage - 1) / itemsPerPage)}" th:class="${page == 1} ? 'active'"><a href="javascript:" th:text="${page}"></a></li>
+        <li class="next"><a href="javascript:">[[#{button.next}]] &rarr;</a></li>
+    </ul>
+</div>
+</th:block>
+
+<table class="condensed-table bordered-table" id="cause-table" th:if="${showCauses}">
+    <thead>
+        <tr>
+            <th th:if="${showCorrections}" th:text="#{monitoring.numberOfCorrections}"></th>
+            <th th:text="#{monitoring.causeName}"></th>
+            <th th:text="#{monitoring.relatedCase}"></th>
+            <th th:text="#{monitoring.status}"></th>
+            <th th:text="#{monitoring.score}"></th>
+            <th class="sorter-false" th:if="${currentUserId != null}" th:text="#{monitoring.commands}"></th>
+        </tr>
+    </thead>
+    <tbody>
+    <th:block th:each="cause : ${causes}">
+        <tr th:id="|cause-${cause.id}|">
+            <td class="toggleCorrections" th:if="${showCorrections}"><a href="javascript:" th:text="${cause.correctionCount}"></a></td>
+            <td th:text="${cause.name}"></td>
+            <td th:text="${cause.caseName}"></td>
+            <td th:class="${cause.ownerId == currentUserId} ? 'editable cause-status'" th:text="#{|monitoring.statusCause.${cause.status}|}"></td>
+            <td th:id="|cause-${cause.id}-likes|" th:text="${cause.likes}"></td>
+            <td th:if="${currentUserId != null}">
+                <a href="javascript:" class="btn success like" th:id="|cause-${cause.id}-likebutton|" data-action="like"
+                   th:style="${cause.hasLiked and cause.ownerId != currentUserId} ? 'display:none'">+1</a>
+                <a href="javascript:" class="btn danger like" th:id="|cause-${cause.id}-dislikebutton|" data-action="dislike"
+                   th:style="${!cause.hasLiked} ? 'display:none'">-1</a>
+            </td>
+        </tr>
+        <tr th:each="correction : ${correctionsByCause.get(cause.id)}" th:id="|correction-${correction.id}|"
+            th:class="|correction-for-cause-${cause.id}|">
+            <td colspan="3"><dl><dt th:text="${correction.name}"></dt><dd th:text="${correction.description}"></dd></dl></td>
+            <td th:class="${correction.ownerId == currentUserId} ? 'editable correction-status'" th:text="#{|monitoring.statusCorrection.${correction.status}|}"></td>
+            <td th:id="|correction-${correction.id}-likes|" th:text="${correction.likes}"></td>
+            <td th:if="${currentUserId != null}">
+                <a href="javascript:" class="btn success like" th:id="|correction-${correction.id}-likebutton|" data-action="like"
+                   th:style="${correction.hasLiked and correction.ownerId != currentUserId} ? 'display:none'">+1</a>
+                <a href="javascript:" class="btn danger like" th:id="|correction-${correction.id}-dislikebutton|" data-action="dislike"
+                   th:style="${!correction.hasLiked} ? 'display:none'">-1</a>
+            </td>
+        </tr>
+    </th:block>
+    </tbody>
+</table>
+
+<table class="condensed-table bordered-table" id="cause-table" th:unless="${showCauses}">
+    <thead>
+        <tr>
+            <th th:text="#{monitoring.correctionNameAndDescription}"></th>
+            <th th:text="#{monitoring.relatedCase}"></th>
+            <th th:text="#{monitoring.status}"></th>
+            <th th:text="#{monitoring.score}"></th>
+            <th class="sorter-false" th:if="${currentUserId != null}" th:text="#{monitoring.commands}"></th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr th:each="correction : ${corrections}" th:id="|correction-${correction.id}|">
+            <td><dl><dt th:text="${correction.name}"></dt><dd th:text="${correction.description}"></dd></dl></td>
+            <td th:text="${correction.caseName}"></td>
+            <td th:class="${correction.ownerId == currentUserId} ? 'editable correction-status'" th:text="#{|monitoring.statusCorrection.${correction.status}|}"></td>
+            <td th:id="|correction-${correction.id}-likes|" th:text="${correction.likes}"></td>
+            <td th:if="${currentUserId != null}">
+                <a href="javascript:" class="btn success like" th:id="|correction-${correction.id}-likebutton|" data-action="like"
+                   th:style="${correction.hasLiked and correction.ownerId != currentUserId} ? 'display:none'">+1</a>
+                <a href="javascript:" class="btn danger like" th:id="|correction-${correction.id}-dislikebutton|" data-action="dislike"
+                   th:style="${!correction.hasLiked} ? 'display:none'">-1</a>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<script th:inline="javascript">
+    initMonitoringResults({
+        showCauses: /*[[${showCauses}]]*/ true,
+        showCorrections: /*[[${showCorrections}]]*/ true,
+        itemsPerPage: 10,
+        // The JSON API, see openapi.yaml
+        apiUrl: /*[[@{/api}]]*/ '/api',
+        causeStatuses: {[# th:each="status : ${causeStatuses}"]
+            [[${status.name()}]]: [[#{|monitoring.statusCause.${status}|}]],[/]
+        },
+        correctionStatuses: {[# th:each="status : ${correctionStatuses}"]
+            [[${status.name()}]]: [[#{|monitoring.statusCorrection.${status}|}]],[/]
+        }
+    });
+</script>
+</th:block>
