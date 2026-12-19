@@ -30,9 +30,13 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
+import org.wirca.arca.rcacase.RcaCaseCreationService
+import org.wirca.arca.rcacase.RcaCaseForm
 
 /** Account, access and page flows through the whole application. */
 class ApplicationFlowTest : FullApplicationTest() {
+    @Autowired private lateinit var caseCreation: RcaCaseCreationService
+
     @Test
     fun `anonymous visitors cannot list, open or edit cases through the management pages`() {
         val owner = register("owner@example.com")
@@ -152,6 +156,23 @@ class ApplicationFlowTest : FullApplicationTest() {
         owner.api(HttpMethod.DELETE, "$url/members/${userId("new@example.com")}").andExpect(status().isNoContent)
         owner.api(HttpMethod.DELETE, "$url/members/${userId("new@example.com")}").andExpect(status().isNotFound)
         invited.get("/cases/${rcaCase.hash}").andExpect(status().isForbidden)
+    }
+
+    @Test
+    fun `creating a case does not undo sharing changes made meanwhile`() {
+        val owner = register("owner@example.com")
+        val (removed, added) = listOf("Removed", "Added").map { owner.createCase(it, public = false) }
+        register("member@example.com")
+        owner.invite(removed, "member@example.com").andExpect(status().isCreated)
+        val asLoaded = users.findByEmail("member@example.com").get()
+
+        owner.api(HttpMethod.DELETE, "/api/cases/${removed.hash}/members/${asLoaded.id}").andExpect(status().isNoContent)
+        owner.invite(added, "member@example.com").andExpect(status().isCreated)
+        val created = caseCreation.create(RcaCaseForm(caseName = "New case"), asLoaded)
+
+        val caseIds = users.findByEmail("member@example.com").get().caseIds
+        assertTrue(caseIds.containsAll(listOf(added.id, created.id)))
+        assertFalse(removed.id in caseIds)
     }
 
     @Test

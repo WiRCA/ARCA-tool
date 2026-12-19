@@ -31,6 +31,7 @@ import org.springframework.security.core.userdetails.UserDetailsPasswordService
 import org.springframework.security.core.userdetails.UserDetailsService
 import org.springframework.security.core.userdetails.UsernameNotFoundException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 /** Loads accounts by email and persists password hashes upgraded by Spring Security at login. */
 @Service
@@ -44,6 +45,8 @@ class AccountUserDetailsService(
         return userDetails(account.email, account.password)
     }
 
+    /** In one transaction, so that only the password is saved and not the cases of the user as they were loaded. */
+    @Transactional(transactionManager = "userTransactionManager")
     override fun updatePassword(user: UserDetails, newPassword: String?): UserDetails {
         val account = userRepository.findByEmail(user.username).orElse(null)
         if (account == null || newPassword == null) return user

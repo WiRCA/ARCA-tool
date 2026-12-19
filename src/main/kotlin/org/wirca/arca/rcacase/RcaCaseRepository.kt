@@ -148,6 +148,34 @@ open class RcaCaseRepository(
         return rcaCase
     }
 
+    /**
+     * Saves the fields of the details form. Who may see and change the case is saved only [withVisibility], so that a
+     * member's save cannot undo what the owner has changed meanwhile.
+     */
+    fun updateDetails(rcaCase: RcaCase, withVisibility: Boolean) {
+        val details = listOf<Pair<String, Any>>(
+            "name" to rcaCase.caseName,
+            "companyName" to rcaCase.companyName,
+            "caseTypeValue" to rcaCase.caseTypeValue.value,
+            "companySizeValue" to rcaCase.companySizeValue.value,
+            "isMultinational" to rcaCase.isMultinational,
+            "caseGoals" to rcaCase.caseGoals,
+            "companyProducts" to rcaCase.companyProducts,
+            "description" to rcaCase.description,
+            "updated" to rcaCase.updated,
+        )
+        val visibility = listOf<Pair<String, Any>>(
+            "isCasePublic" to rcaCase.isCasePublic,
+            "anonymousEditing" to rcaCase.anonymousEditing,
+        )
+        val columns = if (withVisibility) details + visibility else details
+        jdbcTemplate.update(
+            "UPDATE rcacase SET ${columns.joinToString { "${it.first} = ?" }} WHERE id = ?",
+            *columns.map { it.second }.toTypedArray(),
+            rcaCase.id,
+        )
+    }
+
     fun findAll(): List<RcaCase> =
         jdbcTemplate.query(
             """

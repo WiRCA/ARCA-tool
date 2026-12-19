@@ -330,7 +330,7 @@ class PublicRcaCaseControllerTest {
 
         assertTrue(result.matches(Regex("redirect:/cases/[0-9a-f-]{36}")))
         assertTrue(owner.caseIds.contains(55L))
-        verify(userRepository).save(owner)
+        verify(userRepository).addCase(42L, 55L)
         SecurityContextHolder.clearContext()
     }
 
@@ -434,7 +434,7 @@ class PublicRcaCaseControllerTest {
         controller.updateCase("international", RcaCaseForm(caseName = "International case", isMultinational = false), ExtendedModelMap())
 
         assertEquals(false, rcaCase.isMultinational)
-        verify(repository).update(rcaCase)
+        verify(repository).updateDetails(rcaCase, withVisibility = true)
     }
 
     @Test

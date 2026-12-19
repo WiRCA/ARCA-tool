@@ -62,9 +62,8 @@ class RcaCaseCreationService(
                 classification.explanation,
             )
         }
-        if (creator.addRcaCase(caseId)) {
-            userRepository.save(creator)
-        }
+        userRepository.addCase(ownerId, caseId)
+        creator.addRcaCase(caseId)
         return rcaCase
     }
 }

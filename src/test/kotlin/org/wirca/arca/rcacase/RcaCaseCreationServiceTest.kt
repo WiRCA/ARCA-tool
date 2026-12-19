@@ -41,6 +41,6 @@ class RcaCaseCreationServiceTest {
         assertTrue(created.isMultinational)
         assertEquals(root, created.problem)
         assertTrue(user.canAccessCase(11L))
-        verify(users).save(user)
+        verify(users).addCase(7L, 11L)
     }
 }

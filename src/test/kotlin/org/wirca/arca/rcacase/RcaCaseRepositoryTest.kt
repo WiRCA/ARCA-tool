@@ -125,6 +125,23 @@ class RcaCaseRepositoryTest {
         assertEquals(99L, loaded?.ownerId)
     }
 
+    @Test
+    fun `saving the details changes the visibility only when asked to`() {
+        db.case(1008L, isPublic = true)
+        val asLoaded = repository.findWithoutCauses(1008L)!!.apply { caseName = "Edited by a member" }
+        db.jdbc.update("UPDATE rcacase SET isCasePublic = FALSE WHERE id = 1008")
+
+        repository.updateDetails(asLoaded, withVisibility = false)
+        val afterMember = repository.findWithoutCauses(1008L)!!
+        assertEquals("Edited by a member", afterMember.caseName)
+        assertEquals(false, afterMember.isCasePublic)
+
+        repository.updateDetails(asLoaded.apply { anonymousEditing = true }, withVisibility = true)
+        val afterOwner = repository.findWithoutCauses(1008L)!!
+        assertEquals(true, afterOwner.isCasePublic)
+        assertEquals(true, afterOwner.anonymousEditing)
+    }
+
     private fun insertCase(id: Long, urlHash: String, name: String, importId: Long?, caseType: RcaCaseType) {
         db.jdbc.update(
             """

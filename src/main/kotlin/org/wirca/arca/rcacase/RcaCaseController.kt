@@ -61,13 +61,14 @@ class RcaCaseController(
         rcaCase.companyName = form.companyName
         rcaCase.companyProducts = form.companyProducts
         rcaCase.isMultinational = form.isMultinational
-        if (user.owns(rcaCase)) {
+        val isOwner = user.owns(rcaCase)
+        if (isOwner) {
             rcaCase.isCasePublic = form.isCasePublic
             rcaCase.anonymousEditing = form.anonymousEditing
         }
         rcaCase.updated = LocalDateTime.now()
 
-        repository.update(rcaCase)
+        repository.updateDetails(rcaCase, withVisibility = isOwner)
         return "redirect:/cases/${rcaCase.URLHash}"
     }
 
