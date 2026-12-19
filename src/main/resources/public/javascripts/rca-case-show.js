@@ -603,12 +603,18 @@ function init() {
             var style = domElement.style;
             var left = parseInt(style.left);
             var top = parseInt(style.top);
-            var w = parseInt(domElement.offsetWidth);
-            var h = parseInt(domElement.offsetHeight);
+            // Reading the size makes the browser lay out the page again. As every label is moved in turn, doing it for
+            // each of them freezes a large graph, so the size is read only when the label has changed.
+            var content = domElement.className + '|' + domElement.textContent;
+            if (node.data.measuredContent !== content && style.display !== 'none') {
+                node.data.measuredContent = content;
+                node.data.$width = domElement.offsetWidth;
+                node.data.$height = domElement.offsetHeight;
+            }
+            var w = node.data.$width || 0;
+            var h = node.data.$height || 0;
             style.left = (left - (w / 2)) + 'px';
             style.top = (top - (h / 2)) + 'px';
-            node.data.$height = h;
-            node.data.$width = w;
         }
     });
 
