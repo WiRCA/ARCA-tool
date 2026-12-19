@@ -113,7 +113,7 @@ export default async function ({ session, cases }) {
         for (const { size, path, causeIds } of cases) {
             const tags = { causes: String(size) };
             const page = await context.newPage();
-            await page.goto(`${BASE_URL}${path}${__ENV.VIEW ? `?view=${__ENV.VIEW}` : ''}`);
+            await page.goto(`${BASE_URL}${path}`);
             graphReady.add(await page.evaluate(() => window.observed.ready()), tags);
 
             for (let i = 0; i < CHANGES; i++) {
