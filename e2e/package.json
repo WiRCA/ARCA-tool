@@ -6,5 +6,5 @@
     "test": "playwright test",
     "report": "playwright show-report"
   },
-  "devDependencies": { "@playwright/test": "1.65.2" }
+  "devDependencies": { "@playwright/test": "1.66.0" }
 }
