@@ -476,6 +476,60 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /api/monitoring/causes:
+    get:
+      tags: [Monitoring]
+      operationId: listMonitoredCauses
+      summary: The causes of the selected cases
+      description: Cases that the user may not view are left out.
+      parameters:
+        - $ref: '#/components/parameters/SelectedCases'
+        - name: statuses
+          in: query
+          required: false
+          description: Only causes with one of these statuses, comma separated. All if not given.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/CauseStatus' }
+      responses:
+        '200':
+          description: The causes, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MonitoredCause' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/monitoring/corrections:
+    get:
+      tags: [Monitoring]
+      operationId: listMonitoredCorrections
+      summary: The corrective actions of the selected cases
+      description: Cases that the user may not view are left out.
+      parameters:
+        - $ref: '#/components/parameters/SelectedCases'
+        - name: statuses
+          in: query
+          required: false
+          description: Only corrective actions with one of these statuses, comma separated. All if not given.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/CorrectionStatus' }
+      responses:
+        '200':
+          description: The corrective actions, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MonitoredCorrection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
   /api/monitoring/dimension-diagram:
     get:
       tags: [Monitoring]
@@ -817,17 +871,56 @@ components:
       type: object
       required: [status]
       properties:
-        status:
-          type: string
-          enum: [DETECTED, ELIMINATION, WILL_NOT_FIX, FIXED]
+        status: { $ref: '#/components/schemas/CauseStatus' }
+
+    CauseStatus:
+      type: string
+      enum: [DETECTED, ELIMINATION, WILL_NOT_FIX, FIXED]
 
     CorrectionStatusChange:
       type: object
       required: [status]
       properties:
-        status:
-          type: string
-          enum: [IDEA, WILL_BE_IMPLEMENTED, IMPLEMENTED, REJECTED]
+        status: { $ref: '#/components/schemas/CorrectionStatus' }
+
+    CorrectionStatus:
+      type: string
+      enum: [IDEA, WILL_BE_IMPLEMENTED, IMPLEMENTED, REJECTED]
+
+    MonitoredCause:
+      type: object
+      required: [id, name, caseName, status, likeCount, hasLiked, isOwner, correctionCount]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        caseName: { type: string }
+        status: { $ref: '#/components/schemas/CauseStatus' }
+        likeCount: { type: integer }
+        hasLiked:
+          type: boolean
+          description: Whether the user has liked it.
+        isOwner:
+          type: boolean
+          description: Whether the user owns the case, and so may change the status and like it more than once.
+        correctionCount: { type: integer }
+
+    MonitoredCorrection:
+      type: object
+      required: [id, causeId, name, description, caseName, status, likeCount, hasLiked, isOwner]
+      properties:
+        id: { type: integer, format: int64 }
+        causeId: { type: integer, format: int64 }
+        name: { type: string }
+        description: { type: string }
+        caseName: { type: string }
+        status: { $ref: '#/components/schemas/CorrectionStatus' }
+        likeCount: { type: integer }
+        hasLiked:
+          type: boolean
+          description: Whether the user has liked it.
+        isOwner:
+          type: boolean
+          description: Whether the user owns the case, and so may change the status and like it more than once.
 
     ClassificationInput:
       type: object
@@ -980,9 +1073,16 @@ components:
           type: array
           items:
             type: array
-            items:
-              type: object
-              properties:
-                percentOfCauses: { type: number }
-                percentOfProposedCauses: { type: number }
-                percentOfCorrectionCauses: { type: number }
+            items: { $ref: '#/components/schemas/ClassificationTableCell' }
+
+    ClassificationTableCell:
+      type: object
+      required: [percentOfCauses, percentOfProposedCauses, percentOfCorrectionCauses]
+      properties:
+        percentOfCauses: { type: number }
+        percentOfProposedCauses:
+          type: number
+          description: Of causes that somebody has liked.
+        percentOfCorrectionCauses:
+          type: number
+          description: Of causes that have corrective actions.

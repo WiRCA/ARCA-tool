@@ -23,27 +23,10 @@
   ~ THE SOFTWARE.
   -->
 
-<!DOCTYPE html>
-
-<!-- Full-screen layout of the pages of a case. `page` is the directory in frontend/src, which draws it from `data`. -->
-<html th:fragment="case_page(title, page, data)" th:with="frontend=${@frontendAssets.entry(page)}">
-    <head>
-        <title th:text="${title}">ARCA-tool</title>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" th:content="${_csrf?.token}">
-        <meta name="csrf-header" th:content="${_csrf?.headerName}">
-        <link rel="stylesheet" th:href="@{/stylesheets/main.css}">
-        <link rel="stylesheet" th:href="@{/stylesheets/base.css}">
-        <link rel="stylesheet" th:href="@{/stylesheets/bootstrap.min.css}">
-        <link rel="stylesheet" th:href="@{/stylesheets/arcaeditor.css}">
-        <link rel="stylesheet" th:each="stylesheet : ${frontend.stylesheets}" th:href="@{${stylesheet}}">
-        <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
-        <th:block th:replace="${data}"></th:block>
-        <script type="module" th:src="@{${frontend.script}}"></script>
-    </head>
-    <body>
-        <div th:replace="~{ navigation :: .topbar }"></div>
-        <div id="app" class="full-screen"></div>
-    </body>
-</html>
+<!-- What a page of frontend/src needs in the head of the normal layout. The page is drawn in the element with the id "app". -->
+<th:block th:fragment="stylesheets(page)">
+    <link rel="stylesheet" th:each="stylesheet : ${@frontendAssets.entry(page).stylesheets}" th:href="@{${stylesheet}}">
+</th:block>
+<th:block th:fragment="script(page)">
+    <script type="module" th:with="script=${@frontendAssets.entry(page).script}" th:src="@{${script}}"></script>
+</th:block>

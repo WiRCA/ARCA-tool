@@ -37,6 +37,12 @@ test('the table and the diagram summarize the classified causes', async ({ owner
     await expect(row('Testing')).toHaveText('50 %');
     await expect(row('Deployment')).toHaveText('50 %');
     await expect(row('Total').last()).toHaveText('100 %');
+    const chart = page.locator('figure', { hasText: 'Percentages of causes by process area' });
+    await expect(chart.locator('li')).toHaveText(['Testing50 %', 'Deployment50 %']);
+
+    await page.getByLabel('Percent of all causes').uncheck();
+    await expect(row('Testing')).toHaveText('-');
+    await expect(chart).toHaveCount(0);
 
     await page.click('#dimensionButton a');
     await expect(page.locator('.react-flow__node')).toHaveText(['Late release', 'Testing', 'Deployment']);

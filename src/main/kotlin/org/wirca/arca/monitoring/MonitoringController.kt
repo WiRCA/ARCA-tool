@@ -15,6 +15,7 @@ import org.wirca.arca.cause.StatusOfCause
 import org.wirca.arca.cause.StatusOfCorrection
 import org.wirca.arca.rcacase.RcaCaseRepository
 import org.wirca.arca.rcacase.currentUser
+import org.wirca.arca.rcacase.owns
 import org.wirca.arca.user.UserRepository
 
 @Controller
@@ -28,75 +29,34 @@ class MonitoringController(
     @GetMapping("/monitoring")
     fun index(request: HttpServletRequest, model: Model): String {
         request.getSession(false)?.setAttribute("activePage", "monitoring")
-        model.addAttribute("causeStatuses", StatusOfCause.entries)
-        model.addAttribute("correctionStatuses", StatusOfCorrection.entries)
-        return "MonitoringController/index"
-    }
-
-    @GetMapping("/monitoring/case-selecting")
-    fun caseSelecting(@RequestParam(defaultValue = "") showCases: String, model: Model): String {
-        val selected = showCases.csvValues()
-        val currentUser = userRepository.currentUser()
-        val cases = rcaCaseRepository.findAll().filter { rcaCase ->
-            ("publicCases" in selected && rcaCase.isCasePublic) ||
-                ("myCases" in selected && currentUser?.id == rcaCase.ownerId) ||
-                ("sharedCases" in selected && currentUser?.caseIds?.contains(rcaCase.id) == true &&
-                    currentUser.id != rcaCase.ownerId)
-        }
-        val casesPerPage = 9
-        model.addAttribute("casePages", cases.sortedBy { it.id }.chunked(casesPerPage))
-        return "MonitoringController/caseSelecting"
-    }
-
-    @GetMapping("/monitoring/causes-and-corrections")
-    fun causesAndCorrections(
-        @RequestParam(defaultValue = "") whatToShow: String,
-        @RequestParam(defaultValue = "") selectedCases: String,
-        @RequestParam(defaultValue = "false") allCases: Boolean,
-        @RequestParam(defaultValue = "") selectedCauseStatuses: String,
-        @RequestParam(defaultValue = "") selectedCorrectionStatuses: String,
-        model: Model,
-    ): String {
-        val caseIds = monitoredCases.ids(selectedCases.csvLongs(), allCases)
-        val showCauses = "causes" in whatToShow.csvValues()
-        val showCorrections = "corrections" in whatToShow.csvValues()
         val user = userRepository.currentUser()
-        model.addAttribute("currentUserId", user?.id)
-        model.addAttribute("causeStatuses", StatusOfCause.entries)
-        model.addAttribute("correctionStatuses", StatusOfCorrection.entries)
-        model.addAttribute("showCauses", showCauses)
-        model.addAttribute("showCorrections", showCorrections)
-        val causes = if (showCauses) monitoringRepository.findCauses(caseIds, selectedCauseStatuses.csvInts(), user?.id) else emptyList()
-        // Together with causes, all corrections of the listed causes are shown regardless of their status.
-        val correctionStatuses = if (showCauses) emptyList() else selectedCorrectionStatuses.csvInts()
-        val corrections =
-            if (showCorrections) monitoringRepository.findCorrections(caseIds, correctionStatuses, user?.id) else emptyList()
-        model.addAttribute("causes", causes)
-        model.addAttribute("corrections", corrections)
-        model.addAttribute("correctionsByCause", corrections.groupBy { it.causeId })
-        return "MonitoringController/causesAndCorrections"
+        val cases = rcaCaseRepository.findAllById(user?.caseIds.orEmpty()).sortedBy { it.id }
+        model.addAttribute("loggedIn", user != null)
+        model.addAttribute("cases", cases.map { MonitoredCase(requireNotNull(it.id), it.caseName, mine = user.owns(it)) })
+        return "MonitoringController/index"
     }
 
     @GetMapping("/monitoring/causes-and-corrections/export.csv")
     fun exportCsv(
-        @RequestParam(defaultValue = "") whatToShow: String,
-        @RequestParam(defaultValue = "") selectedCases: String,
+        @RequestParam(defaultValue = "") whatToShow: List<String>,
+        @RequestParam(defaultValue = "") selectedCases: List<Long>,
         @RequestParam(defaultValue = "false") allCases: Boolean,
-        @RequestParam(defaultValue = "") selectedCauseStatuses: String,
-        @RequestParam(defaultValue = "") selectedCorrectionStatuses: String,
+        @RequestParam(defaultValue = "") selectedCauseStatuses: List<StatusOfCause>,
+        @RequestParam(defaultValue = "") selectedCorrectionStatuses: List<StatusOfCorrection>,
     ): ResponseEntity<String> {
-        val caseIds = monitoredCases.ids(selectedCases.csvLongs(), allCases)
-        val showCauses = "causes" in whatToShow.csvValues()
-        val showCorrections = "corrections" in whatToShow.csvValues()
+        val caseIds = monitoredCases.ids(selectedCases, allCases)
+        val showCauses = "causes" in whatToShow
+        val showCorrections = "corrections" in whatToShow
         val causes = if (showCauses) {
-            monitoringRepository.findCauses(caseIds, selectedCauseStatuses.csvInts())
+            monitoringRepository.findCauses(caseIds, selectedCauseStatuses)
         } else {
             emptyList()
         }
         val corrections = if (showCorrections) {
             monitoringRepository.findCorrections(
                 caseIds,
-                if (showCauses) emptyList() else selectedCorrectionStatuses.csvInts(),
+                // Together with causes, all corrections of the listed causes are shown regardless of their status.
+                if (showCauses) emptyList() else selectedCorrectionStatuses,
             )
         } else {
             emptyList()
@@ -110,12 +70,7 @@ class MonitoringController(
             .contentType(MediaType.parseMediaType("text/csv"))
             .body(csv)
     }
-
-    /** The page sends lists with a trailing comma. */
-    private fun String.csvValues(): List<String> =
-        split(',').map(String::trim).filter(String::isNotEmpty)
-
-    private fun String.csvLongs(): List<Long> = csvValues().mapNotNull(String::toLongOrNull)
-
-    private fun String.csvInts(): List<Int> = csvValues().mapNotNull(String::toIntOrNull)
 }
+
+/** A case that can be chosen on the page. */
+data class MonitoredCase(val id: Long, val name: String, val mine: Boolean)

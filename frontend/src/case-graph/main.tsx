@@ -1,4 +1,5 @@
 import '@xyflow/react/base.css';
+import '../shared/topbar.css';
 import '../shared/graph.css';
 import '../shared/dialog.css';
 import './case-graph.css';

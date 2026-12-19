@@ -38,14 +38,14 @@ class MonitoringRepository(
 ) {
     fun findCauses(
         caseIds: Collection<Long>,
-        statuses: Collection<Int>?,
+        statuses: Collection<StatusOfCause>,
         userId: Long? = null,
     ): List<MonitoringCauseRow> {
         if (caseIds.isEmpty()) return emptyList()
         val params = mutableListOf<Any>(userId ?: NO_USER).apply { addAll(caseIds) }
         val casePlaceholders = caseIds.joinToString { "?" }
-        val statusClause = if (statuses.isNullOrEmpty()) "" else {
-            params.addAll(statuses)
+        val statusClause = if (statuses.isEmpty()) "" else {
+            params.addAll(statuses.map { it.value })
             " AND c.statusValue IN (${statuses.joinToString { "?" }})"
         }
         return jdbcTemplate.query(
@@ -77,14 +77,14 @@ class MonitoringRepository(
 
     fun findCorrections(
         caseIds: Collection<Long>,
-        statuses: Collection<Int>?,
+        statuses: Collection<StatusOfCorrection>,
         userId: Long? = null,
     ): List<MonitoringCorrectionRow> {
         if (caseIds.isEmpty()) return emptyList()
         val params = mutableListOf<Any>(userId ?: NO_USER).apply { addAll(caseIds) }
         val casePlaceholders = caseIds.joinToString { "?" }
-        val statusClause = if (statuses.isNullOrEmpty()) "" else {
-            params.addAll(statuses)
+        val statusClause = if (statuses.isEmpty()) "" else {
+            params.addAll(statuses.map { it.value })
             " AND x.statusValue IN (${statuses.joinToString { "?" }})"
         }
         return jdbcTemplate.query(

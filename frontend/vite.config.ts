@@ -11,7 +11,7 @@ export default defineConfig({
         manifest: true,
         rolldownOptions: {
             // One for each page
-            input: ['src/case-graph/main.tsx', 'src/diagram/main.tsx'],
+            input: ['case-graph', 'diagram', 'classification-table', 'monitoring'].map(page => `src/${page}/main.tsx`),
         },
     },
 });

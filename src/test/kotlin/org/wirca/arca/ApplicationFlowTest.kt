@@ -18,6 +18,7 @@ import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.TestPropertySource
+import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get as getRequest
@@ -89,14 +90,38 @@ class ApplicationFlowTest : FullApplicationTest() {
     @Test
     fun `monitoring hides cases that the visitor may not view`() {
         val privateCase = register("owner@example.com").createCase("Secret case", public = false)
-        val parameters = "whatToShow=causes&selectedCases=${privateCase.id}&allCases=false"
-
         listOf(Browser(), register("other@example.com")).forEach { browser ->
-            browser.get("/monitoring/causes-and-corrections?$parameters")
-                .andExpect(status().isOk).andExpect(content().string(not(containsString("Secret case"))))
-            browser.get("/monitoring/causes-and-corrections/export.csv?$parameters")
-                .andExpect(status().isOk).andExpect(content().string(not(containsString("Secret case"))))
+            listOf(
+                "/api/monitoring/causes?cases=${privateCase.id}",
+                "/api/monitoring/corrections?cases=${privateCase.id}",
+                "/monitoring/causes-and-corrections/export.csv?whatToShow=causes&selectedCases=${privateCase.id}",
+            ).forEach { url ->
+                browser.get(url).andExpect(status().isOk).andExpect(content().string(not(containsString("Secret case"))))
+            }
         }
+    }
+
+    @Test
+    fun `the owner monitors causes and corrective actions by status`() {
+        val owner = register("owner@example.com")
+        val rcaCase = owner.createCase("Late release", public = false)
+        val cause = mainDb.queryForObject("SELECT problemId FROM rcacase WHERE id = ?", Long::class.java, rcaCase.id)
+        owner.api(HttpMethod.POST, "/api/causes/$cause/corrections", """{"name": "Automate", "description": "All tests"}""")
+        owner.api(HttpMethod.PUT, "/api/causes/$cause/like")
+        owner.api(HttpMethod.PUT, "/api/causes/$cause/status", """{"status": "FIXED"}""").andExpect(status().is2xxSuccessful)
+
+        val causes = "/api/monitoring/causes?cases=${rcaCase.id}"
+        owner.get("$causes&statuses=FIXED,ELIMINATION").andExpect(content().json(
+            """[{"id": $cause, "name": "Late release", "caseName": "Late release", "status": "FIXED", "likeCount": 1,
+                "hasLiked": true, "isOwner": true, "correctionCount": 1}]""",
+        ))
+        owner.get("$causes&statuses=DETECTED").andExpect(content().json("[]", JsonCompareMode.STRICT))
+        owner.get("$causes&statuses=UNKNOWN").andExpect(status().isBadRequest)
+        owner.get("/api/monitoring/corrections?cases=${rcaCase.id}").andExpect(content().json(
+            """[{"causeId": $cause, "name": "Automate", "description": "All tests", "status": "IDEA", "likeCount": 0, "isOwner": true}]""",
+        ))
+        owner.get("/monitoring/causes-and-corrections/export.csv?whatToShow=causes,corrections&selectedCases=${rcaCase.id}&selectedCauseStatuses=FIXED&selectedCorrectionStatuses=")
+            .andExpect(content().string(containsString("Automate")))
     }
 
     @Test
@@ -277,8 +302,6 @@ class ApplicationFlowTest : FullApplicationTest() {
             "/", "/register", "/password/forgot", "/password/forgot?sent", "/password/reset/unknown", "/password/change", "/about", "/contact", "/help", "/monitoring", "/cases", "/cases/new",
             "/cases/${rcaCase.hash}/edit", "/cases/${rcaCase.hash}", "/cases/${rcaCase.hash}/table",
             "/cases/${rcaCase.hash}/dimensions",
-            "/monitoring/case-selecting?showCases=myCases",
-            "/monitoring/causes-and-corrections?whatToShow=causes,corrections&allCases=true",
         )
 
         listOf("en", "fi").forEach { language ->

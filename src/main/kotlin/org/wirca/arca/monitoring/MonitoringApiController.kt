@@ -33,6 +33,8 @@ import org.springframework.web.server.ResponseStatusException
 import org.wirca.arca.api.MonitoringApi
 import org.wirca.arca.api.model.CauseStatusChange
 import org.wirca.arca.api.model.CorrectionStatusChange
+import org.wirca.arca.api.model.MonitoredCause
+import org.wirca.arca.api.model.MonitoredCorrection
 import org.wirca.arca.cause.StatusOfCause
 import org.wirca.arca.cause.StatusOfCorrection
 import org.wirca.arca.classification.ClassificationRelationMapData
@@ -50,6 +52,39 @@ class MonitoringApiController(
     private val userRepository: UserRepository,
     private val messageSource: MessageSource,
 ) : MonitoringApi {
+    override fun listMonitoredCauses(cases: List<Long>?, statuses: List<StatusOfCause>?): List<MonitoredCause> {
+        val userId = userRepository.currentUser()?.id
+        return monitoringRepository.findCauses(monitoredCases.ids(cases.orEmpty()), statuses.orEmpty(), userId).map {
+            MonitoredCause(
+                id = it.id,
+                name = it.name,
+                caseName = it.caseName,
+                status = it.status,
+                likeCount = it.likes,
+                hasLiked = it.hasLiked,
+                isOwner = it.ownerId == userId,
+                correctionCount = it.correctionCount,
+            )
+        }
+    }
+
+    override fun listMonitoredCorrections(cases: List<Long>?, statuses: List<StatusOfCorrection>?): List<MonitoredCorrection> {
+        val userId = userRepository.currentUser()?.id
+        return monitoringRepository.findCorrections(monitoredCases.ids(cases.orEmpty()), statuses.orEmpty(), userId).map {
+            MonitoredCorrection(
+                id = it.id,
+                causeId = it.causeId,
+                name = it.name,
+                description = it.description,
+                caseName = it.caseName,
+                status = it.status,
+                likeCount = it.likes,
+                hasLiked = it.hasLiked,
+                isOwner = it.ownerId == userId,
+            )
+        }
+    }
+
     override fun getMonitoringDimensionDiagram(cases: List<Long>?): ClassificationRelationMapData =
         ClassificationRelationMapData.fromCases(selectedCases(cases))
 
@@ -60,15 +95,13 @@ class MonitoringApiController(
         )
 
     override fun setCauseStatus(causeId: Long, causeStatusChange: CauseStatusChange) {
-        val status = StatusOfCause.valueOf(causeStatusChange.status.value)
-        if (monitoringRepository.updateCauseStatus(causeId, status, requireUserId()) == 0) {
+        if (monitoringRepository.updateCauseStatus(causeId, causeStatusChange.status, requireUserId()) == 0) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Only the case owner can change the status")
         }
     }
 
     override fun setCorrectionStatus(correctionId: Long, correctionStatusChange: CorrectionStatusChange) {
-        val status = StatusOfCorrection.valueOf(correctionStatusChange.status.value)
-        if (monitoringRepository.updateCorrectionStatus(correctionId, status, requireUserId()) == 0) {
+        if (monitoringRepository.updateCorrectionStatus(correctionId, correctionStatusChange.status, requireUserId()) == 0) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Only the case owner can change the status")
         }
     }

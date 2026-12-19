@@ -23,7 +23,7 @@
   ~ THE SOFTWARE.
   -->
 
-<html th:replace="~{ react-case-page :: case_page(#{showRCACase.title(${rcaCase.caseName})}, 'case-graph', ~{::#page-data}) }">
+<html th:replace="~{ case-page :: case_page(#{showRCACase.title(${rcaCase.caseName})}, 'case-graph', ~{::#page-data}) }">
 <th:block id="page-data">
     <script th:inline="javascript">
         // See PageData in case-graph/page.ts

@@ -28,6 +28,20 @@ export const MESSAGE_KEYS = [
     'dimensionDiagramConfiguration.glowOnLegend', 'dimensionDiagramConfiguration.glowOffLegend',
     'dimensionDiagramConfiguration.simplicity', 'dimensionDiagramConfiguration.weighting',
     'tags.tags', 'tags.add', 'tags.edit', 'tags.remove',
+    'button.prev', 'button.next',
+    'classificationTablePage.title', 'classificationTablePage.causes', 'classificationTablePage.liked', 'classificationTablePage.corrections',
+    'classificationTablePage.piechartforprocessareacauses', 'classificationTablePage.piechartforcauseclasscauses',
+    'classificationTablePage.piechartforprocessarealiked', 'classificationTablePage.piechartforcauseclassliked',
+    'classificationTablePage.piechartforprocessareacorrections', 'classificationTablePage.piechartforcauseclasscorrections',
+    'monitoring.help1', 'monitoring.help2', 'monitoring.selectFilterTitle', 'monitoring.causesCheckbox', 'monitoring.correctionsCheckbox',
+    'monitoring.myCasesRadio', 'monitoring.casesSharedWithMeRadio', 'monitoring.showDimensionDiagram', 'monitoring.showClassificationTable',
+    'monitoring.selectCaseTitle', 'monitoring.selectAllCasesButton', 'monitoring.noCasesFound', 'monitoring.noMatchingItemsFound', 'monitoring.loadFailed',
+    'monitoring.causesAndCorrections', 'monitoring.classificationTable', 'monitoring.dimensionDiagram', 'monitoring.rootNode', 'monitoring.csv.exportCSV',
+    'monitoring.numberOfCorrections', 'monitoring.causeName', 'monitoring.correctionNameAndDescription', 'monitoring.relatedCase',
+    'monitoring.status', 'monitoring.score', 'monitoring.commands',
+    'monitoring.statusCause.DETECTED', 'monitoring.statusCause.ELIMINATION', 'monitoring.statusCause.WILL_NOT_FIX', 'monitoring.statusCause.FIXED',
+    'monitoring.statusCorrection.IDEA', 'monitoring.statusCorrection.WILL_BE_IMPLEMENTED', 'monitoring.statusCorrection.IMPLEMENTED',
+    'monitoring.statusCorrection.REJECTED',
 ] as const;
 
 export type MessageKey = typeof MESSAGE_KEYS[number];

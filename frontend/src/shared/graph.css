@@ -198,22 +198,3 @@
     gap: 6px;
     background: #fff;
 }
-
-/* The navigation bar is 940 pixels wide. In a narrower window it can be scrolled. */
-@media (max-width: 940px) {
-    .topbar .container {
-        display: flex;
-        width: auto;
-        padding: 0 20px;
-        overflow-x: auto;
-        white-space: nowrap;
-    }
-
-    .topbar .container > * {
-        flex: none;
-    }
-
-    .topbar .nav {
-        display: flex;
-    }
-}

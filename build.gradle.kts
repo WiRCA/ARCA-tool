@@ -62,6 +62,8 @@ openApiGenerate {
 	// These have their own classes, which the spec describes.
 	schemaMappings = mapOf(
 		"ClassificationDimension" to "org.wirca.arca.classification.ClassificationDimensionId",
+		"CauseStatus" to "org.wirca.arca.cause.StatusOfCause",
+		"CorrectionStatus" to "org.wirca.arca.cause.StatusOfCorrection",
 		"ClassificationRelationMapData" to "org.wirca.arca.classification.ClassificationRelationMapData",
 		"ClassificationTableData" to "org.wirca.arca.classification.ClassificationTableData",
 	) + listOf(
@@ -71,6 +73,8 @@ openApiGenerate {
 		"ClassificationAdded", "ClassificationChanged", "ClassificationDeleted",
 		// Parts of ClassificationRelationMapData
 		"RelationMap", "RelationData", "DiagramClassification", "DiagramCause", "DiagramNeighbour",
+		// A part of ClassificationTableData
+		"ClassificationTableCell",
 	).associateWith { "kotlin.Any" }
 	globalProperties = mapOf("apis" to "", "models" to "", "supportingFiles" to "false", "modelDocs" to "false", "apiDocs" to "false")
 	configOptions = mapOf(
