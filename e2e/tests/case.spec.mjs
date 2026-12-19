@@ -9,8 +9,8 @@ test('creating a case opens its graph with the imported classifications', async 
     await page.selectOption('#importId', { label: 'Tutorial RCA case' });
     await page.click('#create');
 
-    await expect(new Graph(owner).node('Release was late')).toBeVisible();
-    await expect(page.locator('#tagAreaLeft > div', { hasText: 'Software Testing' })).toBeAttached();
+    await new Graph(owner).choose('Release was late', 'tagCause');
+    await expect(page.locator('#tagAreaLeft').getByRole('button', { name: 'Software Testing' })).toBeVisible();
 });
 
 test('the owner edits the details and makes the case public', async ({ owner, visitor }) => {

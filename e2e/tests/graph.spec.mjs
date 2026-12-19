@@ -1,5 +1,5 @@
 import { test, expect } from '../support/test.mjs';
-import { Graph, NEW_VIEW } from '../support/graph.mjs';
+import { Graph } from '../support/graph.mjs';
 
 // Two people have the same case open. Nobody reloads the page unless the test says so.
 let mine, theirs;
@@ -86,15 +86,13 @@ test('a relation can be added between causes', async () => {
     await theirs.page.reload();
     await theirs.settled();
     expect(await theirs.connected(from, to)).toBe(true);
-    if (NEW_VIEW) {
-        // The arrow points at the consequence. The old page turns it around when it is loaded again.
-        const head = await theirs.page.locator(`[data-connection="${[from, to].sort((a, b) => a - b).join('-')}"] polygon`).boundingBox();
-        const distance = async name => {
-            const box = await theirs.node(name).boundingBox();
-            return Math.hypot(box.x + box.width / 2 - head.x, box.y + box.height / 2 - head.y);
-        };
-        expect(await distance('Scope grew')).toBeLessThan(await distance('Manual tests'));
-    }
+    // The arrow points at the consequence
+    const head = await theirs.page.locator(`[data-connection="${[from, to].sort((a, b) => a - b).join('-')}"] polygon`).boundingBox();
+    const distance = async name => {
+        const box = await theirs.node(name).boundingBox();
+        return Math.hypot(box.x + box.width / 2 - head.x, box.y + box.height / 2 - head.y);
+    };
+    expect(await distance('Scope grew')).toBeLessThan(await distance('Manual tests'));
 });
 
 test('a deleted cause disappears from both', async () => {
@@ -211,7 +209,6 @@ test('Escape ends adding a relation', async () => {
 });
 
 test('everything can be done with the keyboard', async () => {
-    test.skip(!NEW_VIEW, 'The old page needs a mouse');
     const { keyboard } = mine.page;
     const focusedMenuItem = () => mine.page.evaluate(() => document.activeElement.id.replace('radmenu-event-', ''));
     const chooseByKeyboard = async (name, action) => {

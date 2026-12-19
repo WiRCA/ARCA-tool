@@ -1,9 +1,6 @@
 import { expect } from '@playwright/test';
 
-/** Which version of the cause graph is tested: the old one, or with ARCA_VIEW=new the one in React. */
-export const NEW_VIEW = process.env.ARCA_VIEW === 'new';
-
-const NODES = '#infovis-label div.node, .react-flow__node';
+const NODES = '.react-flow__node';
 
 /** The cause graph of a case in one browser. Except for the diagram, it looks only at what is on the page. */
 export class Graph {
@@ -12,7 +9,7 @@ export class Graph {
     }
 
     static async open(person, casePath) {
-        await person.page.goto(casePath + (NEW_VIEW ? '?view=new' : ''));
+        await person.page.goto(casePath);
         const graph = new Graph(person);
         await graph.settled();
         return graph;
@@ -54,7 +51,7 @@ export class Graph {
                 const { x, y, width, height } = dot.getBoundingClientRect();
                 return { x: x + width / 2, y: y + height / 2 };
             }
-            // The classification diagram and the old graph
+            // The classification diagram
             const edge = fd.graph.getAdjacence(firstId, secondId);
             const type = fd.fx.edgeTypes[edge.getData('type')];
             const from = edge.nodeFrom.pos.getc(true), to = edge.nodeTo.pos.getc(true);
@@ -103,9 +100,8 @@ export class Graph {
 
     /** Whether there is a connection between two causes. */
     connected(firstId, secondId) {
-        return this.page.evaluate(([firstId, secondId]) => window.fd
-            ? !!fd.graph.getAdjacence(firstId, secondId)
-            : !!document.querySelector(`[data-connection="${[firstId, secondId].sort((a, b) => a - b).join('-')}"]`), [firstId, secondId]);
+        return this.page.evaluate(([firstId, secondId]) =>
+            !!document.querySelector(`[data-connection="${[firstId, secondId].sort((a, b) => a - b).join('-')}"]`), [firstId, secondId]);
     }
 
     /** Sends a change to the JSON API without using the menus, for preparing what a test needs. Returns the answer. */
@@ -128,7 +124,7 @@ export class Graph {
             // The name is followed by the number of likes
             const node = [...document.querySelectorAll(nodes)].find(node => node.firstChild.textContent === name);
             if (!node) throw new Error(`No cause ${name}`);
-            return node.dataset.id ?? node.id;
+            return node.dataset.id;
         }, [NODES, name]);
     }
 

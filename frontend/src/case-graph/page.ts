@@ -1,7 +1,7 @@
 import type { ClassificationDimension } from '../api/models';
 import type { MessageKey } from '../shared/messages';
 
-/** What the server puts in `window.arca`: RcaCaseGraphBootstrapService.kt and graph.html. */
+/** What the server puts in `window.arca`: RcaCaseGraphBootstrapService.kt and show.html. */
 export interface PageData {
     currentUser: number | null;
     ownerId: number;

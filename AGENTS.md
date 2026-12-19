@@ -9,7 +9,7 @@ Root cause analysis web application, written in Kotlin and Spring Boot. It was m
 ./gradlew test --tests org.wirca.arca.ApplicationFlowTest   # whole application with security and templates
 docker compose -f docker-compose.acceptance.yml up -d --wait   # or podman compose
 SPRING_PROFILES_ACTIVE=acceptance ./gradlew bootRun
-cd e2e && npm install && npm test                           # browser tests against the running application; ARCA_VIEW=new for the React graph
+cd e2e && npm install && npm test                           # browser tests against the running application
 cd frontend && npx vitest                                   # tests of the React pages while working on them
 docker compose --profile app up -d --build                  # the application itself in a container
 ```
@@ -30,7 +30,7 @@ There is no linter. Run the browser tests after changing templates, JavaScript o
 - `src/main/resources/openapi/openapi.yaml`: the JSON API under `/api`, written by hand. The build generates a controller interface per tag and the request and response models into `org.wirca.arca.api` (`build/generated/openapi`); `schemaMappings` in `build.gradle.kts` reuse existing classes instead. Swagger UI shows it at `/swagger-ui/index.html` in the `dev` and `acceptance` profiles.
 - `src/main/resources/templates/`: Thymeleaf. `main.html` is the normal layout and `case-page.html` the full-screen layout of the graph, diagram and table.
 - `src/main/resources/public/javascripts/`: the original jQuery 1.7 client, without a build step. Pages pass data and URLs to it in `window.arca`.
-- `frontend/`: the pages in React and TypeScript, for now the cause graph, which `/cases/{urlHash}?view=new` opens beside the old one. Gradle downloads Node, generates the API types from `openapi.yaml` into `frontend/src/api` and builds the pages into the jar under `/app`. The page gets its data from its Thymeleaf template in `window.arca`, and its texts through `shared/messages.ts`. What an event does to the graph is in `graph.ts`, which is plain functions with tests.
+- `frontend/`: the pages in React and TypeScript, for now the cause graph. Gradle downloads Node, generates the API types from `openapi.yaml` into `frontend/src/api` and builds the pages into the jar under `/app`. The page gets its data from its Thymeleaf template in `window.arca`, and its texts through `shared/messages.ts`. What an event does to the graph is in `graph.ts`, which is plain functions with tests.
 - `e2e/`: Playwright tests. Prepare data with the `prepare…` and `createCase` helpers, use the menus only for what the test is about, and never wait for a fixed time.
 - `src/test/kotlin/`: tests of the whole application extend `FullApplicationTest` (fresh databases, `register`, `createCase`, and a `Browser` that keeps the session and sends the CSRF token). Repository tests use `MainDatabase`, which creates the real `maindb` schema with the Flyway migrations: never hand-write tables. Rows inserted with an explicit id use ids from 1000, because the sequences start at 1.
 - `src/main/resources/db/migration/`: Flyway migrations, run at startup and by the tests: `maindb`, `userdb`, and `userdb-postgresql` for what H2 does not support. `docker/postgres/init/` only creates the second database.

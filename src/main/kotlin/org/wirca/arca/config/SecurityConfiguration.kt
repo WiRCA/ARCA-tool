@@ -88,7 +88,6 @@ class SecurityConfiguration {
                     "/cases/*/table",
                     "/cases/*/dimensions",
                     "/cases/*/export.csv",
-                    "/causes/*/corrections",
                     "/monitoring",
                     "/monitoring/**",
                     "/api/cases/*/events",

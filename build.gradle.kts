@@ -128,7 +128,7 @@ val checkFrontend by tasks.registering(NpmTask::class) {
 	description = "Checks the types and runs the tests of the React pages."
 	group = "verification"
 	usesFrontendSources()
-	inputs.file("src/main/resources/templates/PublicRcaCaseController/graph.html")
+	inputs.file("src/main/resources/templates/PublicRcaCaseController/show.html")
 	args = listOf("run", "check")
 	outputs.upToDateWhen { true }
 }

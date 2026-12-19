@@ -17,7 +17,7 @@ class CauseGraphPageTest : FullApplicationTest() {
         val case = register("owner@example.com").createCase("Late </script> release", public = true)
         val visitor = Browser()
 
-        val page = visitor.get("/cases/${case.hash}?view=new")
+        val page = visitor.get("/cases/${case.hash}")
             .andExpect(status().isOk)
             .andExpect(content().string(containsString("id=\"case-graph\"")))
             .andExpect(content().string(not(containsString("Late </script> release"))))

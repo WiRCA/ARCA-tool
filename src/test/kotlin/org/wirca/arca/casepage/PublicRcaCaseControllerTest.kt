@@ -94,7 +94,7 @@ class PublicRcaCaseControllerTest {
 
         assertEquals("PublicRcaCaseController/show", view)
         assertEquals(publicCase, model.getAttribute("rcaCase"))
-        assertEquals(false, model.getAttribute("canManageCase"))
+        assertEquals(false, model.getAttribute("canEditGraph"))
         val graphBootstrap = model.getAttribute("graph") as RcaCaseGraphBootstrapData
         assertEquals(20L, graphBootstrap.rootNodeId)
         assertEquals("20", graphBootstrap.graphJson.single().id)
@@ -270,7 +270,7 @@ class PublicRcaCaseControllerTest {
 
         assertEquals("PublicRcaCaseController/show", view)
         assertEquals(privateCase, model.getAttribute("rcaCase"))
-        assertEquals(true, model.getAttribute("canManageCase"))
+        assertEquals(true, model.getAttribute("canEditGraph"))
         assertEquals(
             2L,
             (model.getAttribute("graph") as RcaCaseGraphBootstrapData).currentUser,

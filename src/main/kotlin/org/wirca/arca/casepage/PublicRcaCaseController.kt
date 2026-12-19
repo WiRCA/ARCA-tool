@@ -10,14 +10,11 @@ import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.RequestParam
 import jakarta.servlet.http.HttpServletRequest
 import org.wirca.arca.rcacase.RcaCaseGraphBootstrapService
 import org.wirca.arca.rcacase.RcaCaseRepository
 import org.wirca.arca.rcacase.canEditGraph
 import org.wirca.arca.rcacase.currentUser
-import org.wirca.arca.rcacase.isMemberOf
-import org.wirca.arca.rcacase.owns
 import org.wirca.arca.user.UserRepository
 import java.nio.charset.StandardCharsets
 
@@ -36,7 +33,6 @@ class PublicRcaCaseController(
         @PathVariable urlHash: String,
         model: Model,
         request: HttpServletRequest,
-        @RequestParam(required = false) view: String? = null,
     ): String {
         // Read the cursor before the graph, so that events published in between are delivered to the page.
         val eventCursorBeforeGraphLoad = repository.findIdByURLHash(urlHash)?.let(eventStream::latestEventId)
@@ -45,8 +41,6 @@ class PublicRcaCaseController(
         model.addAttribute("rcaCase", rcaCase)
         val user = userRepository.currentUser()
         val caseId = requireNotNull(rcaCase.id) { "Accessible RCA case must have an ID" }
-        model.addAttribute("canManageCase", user.isMemberOf(rcaCase))
-        model.addAttribute("isOwner", user.owns(rcaCase))
         model.addAttribute("canEditGraph", user.canEditGraph(rcaCase))
         model.addAttribute(
             "graph",
@@ -57,8 +51,7 @@ class PublicRcaCaseController(
                 caseClassifications = repository.getClassificationsByCaseId(caseId),
             ),
         )
-        // The page in React, until it replaces the old one
-        return if (view == "new") "PublicRcaCaseController/graph" else "PublicRcaCaseController/show"
+        return "PublicRcaCaseController/show"
     }
 
     @GetMapping("/cases/{urlHash}/export.csv")

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import template from '../../../src/main/resources/templates/PublicRcaCaseController/graph.html?raw';
+import template from '../../../src/main/resources/templates/PublicRcaCaseController/show.html?raw';
 import { MESSAGE_KEYS } from './messages';
 
 test('the template gives the page every text that it uses, under the right key', () => {
