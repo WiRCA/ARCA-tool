@@ -11,6 +11,7 @@ docker compose -f docker-compose.acceptance.yml up -d --wait   # or podman compo
 SPRING_PROFILES_ACTIVE=acceptance ./gradlew bootRun
 cd e2e && npm install && npm test                           # browser tests against the running application
 docker compose --profile app up -d --build                  # the application itself in a container
+k6 run load/workshop.js                                     # load test; needs its own environment, see load/README.md
 ```
 
 There is no linter. Run the browser tests after changing templates, JavaScript or the endpoints they call: the JVM tests do not execute JavaScript.
@@ -30,6 +31,7 @@ There is no linter. Run the browser tests after changing templates, JavaScript o
 - `src/main/resources/templates/`: Thymeleaf. `main.html` is the normal layout and `case-page.html` the full-screen layout of the graph, diagram and table.
 - `src/main/resources/public/javascripts/`: the original jQuery 1.7 client, without a build step. Pages pass data and URLs to it in `window.arca`.
 - `e2e/`: Playwright tests. Prepare data with the `prepare…` and `createCase` helpers, use the menus only for what the test is about, and never wait for a fixed time.
+- `load/`: k6 load tests of the graph page. They are run by hand, not in CI, and only against their own database.
 - `src/test/kotlin/`: tests of the whole application extend `FullApplicationTest` (fresh databases, `register`, `createCase`, and a `Browser` that keeps the session and sends the CSRF token). Repository tests use `MainDatabase`, which creates the real `maindb` schema with the Flyway migrations: never hand-write tables. Rows inserted with an explicit id use ids from 1000, because the sequences start at 1.
 - `src/main/resources/db/migration/`: Flyway migrations, run at startup and by the tests: `maindb`, `userdb`, and `userdb-postgresql` for what H2 does not support. `docker/postgres/init/` only creates the second database.
 
