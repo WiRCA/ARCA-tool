@@ -2,6 +2,10 @@ spring:
   application:
     name: ARCA-tool
 
+  # English is in messages.properties. With the fallback, a server with a Finnish system locale would show Finnish instead.
+  messages:
+    fallback-to-system-locale: false
+
   # Every open case page keeps a request waiting for live updates. The default pool has only 8 threads for them.
   threads:
     virtual:

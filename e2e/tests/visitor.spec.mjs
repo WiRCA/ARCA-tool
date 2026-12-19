@@ -70,6 +70,11 @@ test('a visitor is asked to log in for everything else', async ({ owner, visitor
     }
 });
 
+test('a visitor sees the error page of an unknown case', async ({ visitor }) => {
+    await visitor.expectStatus('/cases/no-such-case', 404);
+    await expect(visitor.page).toHaveURL('/cases/no-such-case');
+});
+
 test('a wrong password is reported', async ({ visitor }) => {
     await visitor.page.goto('/');
     await visitor.logIn();

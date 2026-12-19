@@ -25,6 +25,7 @@
 
 package org.wirca.arca.config
 
+import jakarta.servlet.DispatcherType
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
@@ -51,6 +52,9 @@ class SecurityConfiguration {
         http
             .userDetailsService(userDetailsService)
             .authorizeHttpRequests { requests ->
+                // The error page of a request that has already been refused or has failed, shown with its own status
+                requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+
                 // The forms that create and change cases. These must come before the public case pages below.
                 requests.requestMatchers("/cases", "/cases/new", "/cases/*/edit").authenticated()
                 requests.requestMatchers(HttpMethod.POST, "/cases", "/cases/*").authenticated()
