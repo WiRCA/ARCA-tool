@@ -11,7 +11,7 @@ export default defineConfig({
         manifest: true,
         rolldownOptions: {
             // One for each page
-            input: ['src/case-graph/main.tsx'],
+            input: ['src/case-graph/main.tsx', 'src/diagram/main.tsx'],
         },
     },
 });

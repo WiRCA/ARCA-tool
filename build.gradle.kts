@@ -69,6 +69,8 @@ openApiGenerate {
 		"CaseChange", "CauseAdded", "CauseRenamed", "CauseMoved", "CauseDeleted", "CauseLikesChanged",
 		"CauseClassified", "CorrectionAdded", "RelationAdded", "RelationDeleted",
 		"ClassificationAdded", "ClassificationChanged", "ClassificationDeleted",
+		// Parts of ClassificationRelationMapData
+		"RelationMap", "RelationData", "DiagramClassification", "DiagramCause", "DiagramNeighbour",
 	).associateWith { "kotlin.Any" }
 	globalProperties = mapOf("apis" to "", "models" to "", "supportingFiles" to "false", "modelDocs" to "false", "apiDocs" to "false")
 	configOptions = mapOf(
@@ -128,7 +130,8 @@ val checkFrontend by tasks.registering(NpmTask::class) {
 	description = "Checks the types and runs the tests of the React pages."
 	group = "verification"
 	usesFrontendSources()
-	inputs.file("src/main/resources/templates/PublicRcaCaseController/show.html")
+	inputs.dir("src/main/resources/templates")
+	inputs.files("src/main/resources/messages.properties", "src/main/resources/messages_fi.properties")
 	args = listOf("run", "check")
 	outputs.upToDateWhen { true }
 }

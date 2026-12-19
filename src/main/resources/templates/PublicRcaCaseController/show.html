@@ -23,99 +23,25 @@
   ~ THE SOFTWARE.
   -->
 
-<!DOCTYPE html>
-
-<!-- The cause graph, drawn by frontend/src/case-graph -->
-<html th:with="frontend=${@frontendAssets.entry('case-graph')}">
-    <head>
-        <title th:text="#{showRCACase.title(${rcaCase.caseName})}">ARCA-tool</title>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" th:content="${_csrf?.token}">
-        <meta name="csrf-header" th:content="${_csrf?.headerName}">
-        <link rel="stylesheet" th:href="@{/stylesheets/main.css}">
-        <link rel="stylesheet" th:href="@{/stylesheets/base.css}">
-        <link rel="stylesheet" th:href="@{/stylesheets/bootstrap.min.css}">
-        <link rel="stylesheet" th:href="@{/stylesheets/arcaeditor.css}">
-        <link rel="stylesheet" th:each="stylesheet : ${frontend.stylesheets}" th:href="@{${stylesheet}}">
-        <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
-        <script th:inline="javascript">
-            // See PageData in page.ts
-            window.arca = /*[[${graph}]]*/ {};
-            arca.canEdit = /*[[${canEditGraph}]]*/ false;
-            arca.urls = {
-                // The JSON API, see openapi.yaml
-                api: /*[[@{/api}]]*/ '/api',
-                classifications: /*[[@{/api/cases/{hash}/classifications(hash=${rcaCase.URLHash})}]]*/ '',
-                events: /*[[@{/api/cases/{hash}/events(hash=${rcaCase.URLHash})}]]*/ '',
-                dimensions: /*[[@{/cases/{hash}/dimensions(hash=${rcaCase.URLHash})}]]*/ '',
-                table: /*[[@{/cases/{hash}/table(hash=${rcaCase.URLHash})}]]*/ '',
-                images: /*[[@{/images}]]*/ '/images'
-            };
-            // The same keys as in messages.ts, which a test checks
-            arca.messages = {
-                'dialog.cancel': /*[[#{dialog.cancel}]]*/ '',
-                'dialog.close': /*[[#{dialog.close}]]*/ '',
-                'editor.help1': /*[[#{editor.help1}]]*/ '',
-                'editor.help2': /*[[#{editor.help2}]]*/ '',
-                'editor.keyboardHelp': /*[[#{editor.keyboardHelp}]]*/ '',
-                'editor.addRelationInfo1': /*[[#{editor.addRelationInfo1}]]*/ '',
-                'editor.addRelationInfo2': /*[[#{editor.addRelationInfo2}]]*/ '',
-                'editor.loginHelp1': /*[[#{editor.loginHelp1}]]*/ '',
-                'editor.loginHelp2': /*[[#{editor.loginHelp2}]]*/ '',
-                'editor.changeFailed1': /*[[#{editor.changeFailed1}]]*/ '',
-                'editor.changeFailed2': /*[[#{editor.changeFailed2}]]*/ '',
-                'editor.changeFailedReload': /*[[#{editor.changeFailedReload}]]*/ '',
-                'editor.addCause': /*[[#{editor.addCause}]]*/ '',
-                'editor.addRelation': /*[[#{editor.addRelation}]]*/ '',
-                'editor.addCorrection': /*[[#{editor.addCorrection}]]*/ '',
-                'editor.delete': /*[[#{editor.delete}]]*/ '',
-                'editor.renameCause': /*[[#{editor.renameCause}]]*/ '',
-                'editor.likeCause': /*[[#{editor.likeCause}]]*/ '',
-                'editor.dislikeCause': /*[[#{editor.dislikeCause}]]*/ '',
-                'editor.singlePoint': /*[[#{editor.singlePoint}]]*/ '',
-                'editor.multiplePoints': /*[[#{editor.multiplePoints}]]*/ '',
-                'editor.deleteRelation': /*[[#{editor.deleteRelation}]]*/ '',
-                'editor.zoom': /*[[#{editor.zoom}]]*/ '',
-                'editor.zoomIn': /*[[#{editor.zoomIn}]]*/ '',
-                'editor.zoomOut': /*[[#{editor.zoomOut}]]*/ '',
-                'addCause.title': /*[[#{addCause.title}]]*/ '',
-                'addCause.name': /*[[#{addCause.name}]]*/ '',
-                'addNewCauseAndClassify.title': /*[[#{addNewCauseAndClassify.title}]]*/ '',
-                'renameCause.title': /*[[#{renameCause.title}]]*/ '',
-                'renameCause.newName': /*[[#{renameCause.newName}]]*/ '',
-                'addCorrectiveAction.title': /*[[#{addCorrectiveAction.title}]]*/ '',
-                'addCorrectiveAction.name': /*[[#{addCorrectiveAction.name}]]*/ '',
-                'addCorrectiveAction.description': /*[[#{addCorrectiveAction.description}]]*/ '',
-                'addCorrectiveAction.submit': /*[[#{addCorrectiveAction.submit}]]*/ '',
-                'addCorrectiveAction.success': /*[[#{addCorrectiveAction.success}]]*/ '',
-                'addCorrectiveAction.ideaHeader': /*[[#{addCorrectiveAction.ideaHeader}]]*/ '',
-                'tagCause.title': /*[[#{tagCause.title}]]*/ '',
-                'tagCause.processArea': /*[[#{tagCause.processArea}]]*/ '',
-                'tagCause.causeClass': /*[[#{tagCause.causeClass}]]*/ '',
-                'tagCause.remove': /*[[#{tagCause.remove}]]*/ '',
-                'addClassification.title': /*[[#{addClassification.title}]]*/ '',
-                'addClassification.classificationName': /*[[#{addClassification.classificationName}]]*/ '',
-                'addClassification.classificationType': /*[[#{addClassification.classificationType}]]*/ '',
-                'addClassification.classificationAbbreviation': /*[[#{addClassification.classificationAbbreviation}]]*/ '',
-                'addClassification.classificationExplanation': /*[[#{addClassification.classificationExplanation}]]*/ '',
-                'editClassification.title': /*[[#{editClassification.title}]]*/ '',
-                'editClassification.classification': /*[[#{editClassification.classification}]]*/ '',
-                'removeClassification.title': /*[[#{removeClassification.title}]]*/ '',
-                'dimensions.one': /*[[#{dimensions.one}]]*/ '',
-                'dimensions.two': /*[[#{dimensions.two}]]*/ '',
-                'dimensionDiagram.link': /*[[#{dimensionDiagram.link}]]*/ '',
-                'classificationTable.link': /*[[#{classificationTable.link}]]*/ '',
-                'tags.tags': /*[[#{tags.tags}]]*/ '',
-                'tags.add': /*[[#{tags.add}]]*/ '',
-                'tags.edit': /*[[#{tags.edit}]]*/ '',
-                'tags.remove': /*[[#{tags.remove}]]*/ ''
-            };
-        </script>
-        <script type="module" th:src="@{${frontend.script}}"></script>
-    </head>
-    <body>
-        <div th:replace="~{ navigation :: .topbar }"></div>
-        <div id="case-graph"></div>
-    </body>
+<html th:replace="~{ react-case-page :: case_page(#{showRCACase.title(${rcaCase.caseName})}, 'case-graph', ~{::#page-data}) }">
+<th:block id="page-data">
+    <script th:inline="javascript">
+        // See PageData in case-graph/page.ts
+        window.arca = /*[[${graph}]]*/ {};
+        arca.canEdit = /*[[${canEditGraph}]]*/ false;
+        arca.urls = {
+            images: /*[[@{/images}]]*/ '/images',
+            graph: /*[[@{/cases/{hash}(hash=${rcaCase.URLHash})}]]*/ '',
+            dimensions: /*[[@{/cases/{hash}/dimensions(hash=${rcaCase.URLHash})}]]*/ '',
+            table: /*[[@{/cases/{hash}/table(hash=${rcaCase.URLHash})}]]*/ '',
+            // The JSON API, see openapi.yaml
+            api: /*[[@{/api}]]*/ '/api',
+            classifications: /*[[@{/api/cases/{hash}/classifications(hash=${rcaCase.URLHash})}]]*/ '',
+            events: /*[[@{/api/cases/{hash}/events(hash=${rcaCase.URLHash})}]]*/ ''
+        };
+        arca.messages = /*[[${@pageMessages.of('dialog', 'editor', 'addCause', 'addNewCauseAndClassify', 'renameCause', 'addCorrectiveAction',
+            'tagCause', 'addClassification', 'editClassification', 'removeClassification', 'dimensions', 'tags',
+            'causeGraph', 'dimensionDiagram', 'classificationTable')}]]*/ {};
+    </script>
+</th:block>
 </html>

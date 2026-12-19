@@ -1,6 +1,6 @@
 import type { Node, NodeProps } from '@xyflow/react';
 import { message } from '../shared/messages';
-import type { Point, Size } from './arrow';
+import type { Point, Size } from '../shared/arrow';
 import type { Cause } from './graph';
 import type { PageState } from './store';
 

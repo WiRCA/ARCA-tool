@@ -54,7 +54,7 @@ test('a visitor can open the table and the diagram of a public case', async ({ o
     await visitor.page.click('#tableButton a');
     await expect(visitor.page.locator('#classificationTable')).toBeVisible();
     await visitor.page.click('#dimensionButton a');
-    await expect(visitor.page.locator('#graph-label div.node')).toHaveText('Open case');
+    await expect(visitor.page.locator('.react-flow__node')).toHaveText('Open case');
 });
 
 test('a visitor is asked to log in for everything else', async ({ owner, visitor }) => {

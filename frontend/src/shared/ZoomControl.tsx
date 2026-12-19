@@ -1,6 +1,6 @@
 import { useReactFlow, useViewport } from '@xyflow/react';
-import { useEffect, useState } from 'react';
-import { message } from '../shared/messages';
+import { useEffect } from 'react';
+import { message } from './messages';
 
 export const MIN_ZOOM = 1 / 32;
 export const MAX_ZOOM = 2;
@@ -50,50 +50,4 @@ export function KeepCentered() {
         return () => window.removeEventListener('resize', onResize);
     }, [flow]);
     return null;
-}
-
-/** The pages of the case. */
-export function PageLinks({ urls }: { urls: { images: string; dimensions: string; table: string } }) {
-    return (
-        <>
-            <div id="RCAgraphButton"><img height="50" width="43" src={`${urls.images}/causetreebutton.png`} alt="" /></div>
-            <div id="dimensionButton">
-                <a href={urls.dimensions}>
-                    <img height="50" width="43" src={`${urls.images}/dimensiondiagrambutton.png`} alt={message('dimensionDiagram.link')} />
-                </a>
-            </div>
-            <div id="tableButton">
-                <a href={urls.table}>
-                    <img height="50" width="43" src={`${urls.images}/icons/classification_table_link.png`} alt={message('classificationTable.link')} />
-                </a>
-            </div>
-        </>
-    );
-}
-
-interface ClassificationButtonsProps {
-    images: string;
-    onAdd: () => void;
-    onEdit: () => void;
-    onRemove: () => void;
-}
-
-/** Opens the dialogs for the classifications of the case. */
-export function ClassificationButtons({ images, onAdd, onEdit, onRemove }: ClassificationButtonsProps) {
-    const [open, setOpen] = useState(false);
-    const button = (id: string, label: string, image: string, onClick: () => void) => (
-        <button type="button" id={id} title={label} aria-label={label} onClick={onClick}><img src={`${images}/${image}`} alt="" /></button>
-    );
-    return (
-        <div id="tagArea">
-            <button type="button" id="tagIcon" title={message('tags.tags')} aria-label={message('tags.tags')} aria-expanded={open} onClick={() => setOpen(!open)}>
-                <img src={`${images}/tag.png`} alt="" />
-            </button>
-            {open && <>
-                {button('addTag', message('tags.add'), 'plus.png', onAdd)}
-                {button('editTag', message('tags.edit'), 'edit.png', onEdit)}
-                {button('removeTag', message('tags.remove'), 'minus.png', onRemove)}
-            </>}
-        </div>
-    );
 }

@@ -1,0 +1,68 @@
+.diagram {
+    height: 100%;
+}
+
+.react-flow__node.whatNodeBox {
+    cursor: default;
+}
+
+.line-target {
+    stroke: transparent;
+    stroke-width: 14px;
+    pointer-events: stroke;
+    cursor: pointer;
+}
+
+.causeNameList {
+    margin: 0 0 0 20px;
+    overflow-wrap: anywhere;
+}
+
+#configurationButton button {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+#configurationArea {
+    z-index: 5;
+    width: 190px;
+    padding: 10px;
+    border-width: 1px;
+    background: #fff;
+}
+
+#configurationArea fieldset {
+    margin: 0 0 12px;
+    padding: 0;
+}
+
+#configurationArea legend,
+#configurationArea div > label {
+    padding: 0;
+    color: inherit;
+    font-size: 13px;
+    font-style: italic;
+    line-height: 18px;
+}
+
+#configurationArea label {
+    float: none;
+    display: block;
+    width: auto;
+    padding: 0;
+    font-weight: bold;
+    text-align: left;
+}
+
+#configurationArea div > label {
+    display: inline;
+    font-weight: normal;
+}
+
+#configurationArea input[type=range] {
+    width: 100%;
+    margin: 4px 0 10px;
+    padding: 0;
+}

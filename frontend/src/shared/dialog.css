@@ -1,0 +1,115 @@
+/* Messages */
+
+.alert-message {
+    left: 50%;
+    width: min(300px, calc(100vw - 20px));
+    margin-left: 0;
+    padding: 8px;
+    opacity: .95;
+    text-align: center;
+    transform: translateX(-50%);
+}
+
+.alert-message .close {
+    padding: 4px 8px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.alert-message .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Also when it is inside a dialog, which may scroll */
+#change-failed-message {
+    position: fixed;
+}
+
+/* Dialogs */
+
+.form-dialog {
+    box-sizing: border-box;
+    width: min(560px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid rgba(0, 0, 0, .3);
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 3px 7px rgba(0, 0, 0, .3);
+    text-align: left;
+}
+
+.form-dialog::backdrop {
+    background: rgba(0, 0, 0, .6);
+}
+
+.form-dialog form {
+    margin: 0;
+}
+
+.form-dialog .modal-header .close {
+    margin-top: 2px;
+    padding: 8px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.form-dialog .clearfix {
+    margin-bottom: 10px;
+}
+
+.form-dialog label {
+    float: none;
+    display: block;
+    width: auto;
+    padding: 0 0 4px;
+    text-align: left;
+}
+
+.form-dialog .input {
+    margin-left: 0;
+}
+
+.form-dialog input,
+.form-dialog select,
+.form-dialog textarea {
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    min-height: 32px;
+}
+
+.form-dialog .modal-footer {
+    display: flex;
+    flex-flow: row-reverse wrap;
+    justify-content: flex-start;
+    gap: 6px;
+}
+
+.form-dialog .modal-footer::before,
+.form-dialog .modal-footer::after {
+    content: none;
+}
+
+.corrective-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.corrective-action dl {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+}

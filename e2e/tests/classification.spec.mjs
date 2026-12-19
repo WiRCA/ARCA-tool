@@ -39,7 +39,7 @@ test('the table and the diagram summarize the classified causes', async ({ owner
     await expect(row('Total').last()).toHaveText('100 %');
 
     await page.click('#dimensionButton a');
-    await expect(page.locator('#graph-label div.node')).toHaveText(['Late release', 'Testing', 'Deployment']);
+    await expect(page.locator('.react-flow__node')).toHaveText(['Late release', 'Testing', 'Deployment']);
 });
 
 test('the owner edits and removes classifications', async ({ owner, guest }) => {
@@ -102,20 +102,67 @@ test('a connection in the diagram opens into cause classes and lists its causes'
     await graph.prepareCause('Late release', 'Late planning');
     await graph.prepareClassified('Late planning', await graph.prepareClassification('Planning', 'PROCESS_AREA'), methods);
     await page.goto(`${casePath}/dimensions`);
-    const causeClasses = page.locator('#graph-label div.whatNodeBox');
+    const causeClasses = page.locator('.react-flow__node.whatNodeBox');
 
     await graph.clickConnection(testing, deployment);
     await graph.menuItem('showRelatedCauseNames').click();
     await expect(page.locator('#causeNameList li')).toHaveCount(2);
     await expect(page.locator('#causeNameList')).toContainText('Manual deployment');
-    await page.click('#btn_secondary');
+    await page.getByRole('button', { name: 'Ok' }).click();
     await expect(page.locator('#showCauses-modal')).toBeHidden();
 
     await graph.clickConnection(testing, deployment);
     await graph.menuItem('openEdge').click();
     await expect(causeClasses).toHaveText(['Me', 'To']);
+    await page.reload();
+    await expect(causeClasses).toHaveText(['Me', 'To']);
 
     await graph.clickConnection(`${testing}:${methods}`, `${deployment}:${tools}`);
     await graph.menuItem('closeEdge').click();
     await expect(causeClasses).toHaveCount(0);
+});
+
+test('the configuration of the diagram changes and hides its relations', async ({ owner }) => {
+    const { page } = owner;
+    const casePath = await owner.createCase('Late release');
+    const graph = await Graph.open(owner, casePath);
+    await graph.prepareCause('Late release', 'Slow testing');
+    await graph.prepareCause('Slow testing', 'Manual deployment');
+    const testing = await graph.prepareClassification('Testing', 'PROCESS_AREA');
+    const deployment = await graph.prepareClassification('Deployment', 'PROCESS_AREA');
+    const methods = await graph.prepareClassification('Methods', 'CAUSE_CLASS');
+    await graph.prepareClassified('Slow testing', testing, methods);
+    await graph.prepareClassified('Manual deployment', deployment, methods);
+    await graph.send('PUT', `/causes/${await graph.causeId('Slow testing')}/like`);
+    await page.goto(`${casePath}/dimensions`);
+    const relation = graph.connection(testing, deployment);
+    await expect(relation).toHaveAttribute('stroke', '#6666FF');
+
+    await page.click('#configurationButton button');
+    await page.locator('input[name=groupProposed]').last().check();
+    await expect(relation).toHaveAttribute('stroke', '#0000aa');
+
+    await page.locator('#slider-weighting').fill('100');
+    await expect(relation).toHaveCount(0);
+    await page.locator('#slider-simplicity').fill('100');
+    await expect(graph.node('Testing')).toHaveCount(0);
+    await expect(graph.node('Late release')).toBeVisible();
+});
+
+test('a relation of the diagram can be opened with the keyboard', async ({ owner }) => {
+    const { page } = owner;
+    const casePath = await owner.createCase('Late release');
+    const graph = await Graph.open(owner, casePath);
+    await graph.prepareCause('Late release', 'Slow testing');
+    await graph.prepareClassified('Slow testing', await graph.prepareClassification('Testing', 'PROCESS_AREA'), await graph.prepareClassification('Methods', 'CAUSE_CLASS'));
+    await page.goto(`${casePath}/dimensions`);
+
+    const dot = page.getByRole('button', { name: 'Testing – Late release' });
+    await dot.focus();
+    await page.keyboard.press('Enter');
+    await expect(graph.menuItem('showRelatedCauseNames')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#causeNameList li')).toHaveText(['Slow testing']);
+    await page.keyboard.press('Escape');
+    await expect(dot).toBeFocused();
 });

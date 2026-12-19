@@ -19,7 +19,7 @@ class CauseGraphPageTest : FullApplicationTest() {
 
         val page = visitor.get("/cases/${case.hash}")
             .andExpect(status().isOk)
-            .andExpect(content().string(containsString("id=\"case-graph\"")))
+            .andExpect(content().string(containsString("window.arca")))
             .andExpect(content().string(not(containsString("Late </script> release"))))
             .andReturn().response.contentAsString
 

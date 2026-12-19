@@ -87,7 +87,7 @@ test('a relation can be added between causes', async () => {
     await theirs.settled();
     expect(await theirs.connected(from, to)).toBe(true);
     // The arrow points at the consequence
-    const head = await theirs.page.locator(`[data-connection="${[from, to].sort((a, b) => a - b).join('-')}"] polygon`).boundingBox();
+    const head = await theirs.connection(from, to).locator('polygon').boundingBox();
     const distance = async name => {
         const box = await theirs.node(name).boundingBox();
         return Math.hypot(box.x + box.width / 2 - head.x, box.y + box.height / 2 - head.y);

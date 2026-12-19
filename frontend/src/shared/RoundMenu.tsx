@@ -33,10 +33,11 @@ export function RoundMenu({ center, radius, items, focus }: Props) {
     const middle = { x: center.x * zoom + left, y: center.y * zoom + top };
 
     useEffect(() => {
-        // Moves the graph if some of the buttons would be outside the screen
+        // Moves the graph if some of the buttons would be outside it
+        const { clientWidth: width, clientHeight: height } = menu.current!.closest('.react-flow')!;
         const reach = distance + BUTTON / 2 + 4;
-        const x = Math.max(reach, Math.min(window.innerWidth - reach, middle.x));
-        const y = Math.max(TOP_BAR + reach, Math.min(window.innerHeight - reach, middle.y));
+        const x = Math.max(reach, Math.min(width - reach, middle.x));
+        const y = Math.max(TOP_BAR + reach, Math.min(height - reach, middle.y));
         if (x !== middle.x || y !== middle.y) void flow.setViewport({ x: left + x - middle.x, y: top + y - middle.y, zoom }, { duration: 200 });
         if (focus) menu.current?.querySelector('button')?.focus();
         // Only when the menu opens
@@ -66,12 +67,12 @@ interface DotButtonsProps {
     onChoose: (key: string) => void;
 }
 
-/** The dots of the relations of the chosen cause, for the keyboard. They come after the menu. */
+/** The dots of relations, for the keyboard. */
 export function DotButtons({ dots, onChoose }: DotButtonsProps) {
     const { x: left, y: top, zoom } = useViewport();
     return dots.map(({ key, place, label }) => (
         <button
-            key={key} type="button" className="dot-button" aria-label={label} onClick={() => onChoose(key)}
+            key={key} type="button" className="dot-button" data-dot={key} aria-label={label} onClick={() => onChoose(key)}
             style={{ left: place.x * zoom + left, top: place.y * zoom + top }}
         />
     ));

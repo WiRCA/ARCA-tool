@@ -1,5 +1,5 @@
 import type { ClassificationDimension } from '../api/models';
-import type { MessageKey } from '../shared/messages';
+import type { CaseUrls } from '../shared/PageLinks';
 
 /** What the server puts in `window.arca`: RcaCaseGraphBootstrapService.kt and show.html. */
 export interface PageData {
@@ -11,8 +11,7 @@ export interface PageData {
     graphJson: PageCause[];
     classifications: Record<string, Classification>;
     canEdit: boolean;
-    urls: { api: string; classifications: string; events: string; dimensions: string; table: string; images: string };
-    messages: Record<MessageKey, string>;
+    urls: CaseUrls & { api: string; classifications: string; events: string };
 }
 
 export interface PageCause {

@@ -1,0 +1,219 @@
+/* The boxes and the places of the controls are styled in arcaeditor.css. */
+
+#app.full-screen {
+    position: fixed;
+    inset: 0;
+    text-align: left;
+}
+
+#app.full-screen button:focus-visible,
+#app.full-screen .react-flow__node:focus-visible,
+.dot-button:focus-visible {
+    outline: 3px solid #0064cd;
+    outline-offset: 2px;
+}
+
+.react-flow__node {
+    box-sizing: content-box;
+    text-align: center;
+}
+
+.react-flow__node {
+    cursor: pointer;
+}
+
+.react-flow:not(.relation-mode) .react-flow__node.draggable {
+    cursor: move;
+}
+
+.likeBoxWrapper {
+    pointer-events: none;
+}
+
+/* Lines */
+
+.connections {
+    position: absolute;
+    top: 0;
+    left: 0;
+    /* Under the causes */
+    z-index: -1;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    fill: #23a4ff;
+    /* A layer of its own. Otherwise Chrome paints the shadows of all causes again when one line moves. */
+    will-change: transform;
+}
+
+.connection line {
+    stroke: #23a4ff;
+    stroke-width: 2;
+}
+
+.connection.highlighted {
+    fill: #4cc417;
+}
+
+.connection.highlighted line {
+    stroke: #4cc417;
+    stroke-width: 5;
+}
+
+/* Larger than the dot, for fingers */
+.dot-target {
+    fill: transparent;
+    pointer-events: all;
+    cursor: pointer;
+}
+
+.dot-button {
+    position: absolute;
+    z-index: 5;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    /* A mouse uses the dot under it */
+    pointer-events: none;
+}
+
+/* Menu around a cause or a dot */
+
+.round-menu {
+    position: absolute;
+    z-index: 6;
+    width: 0;
+    height: 0;
+}
+
+.round-menu button {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #def;
+    cursor: pointer;
+    animation: appear .2s;
+}
+
+.round-menu button:hover {
+    background: #bde;
+}
+
+.round-menu img {
+    display: block;
+    max-width: 32px;
+    max-height: 32px;
+    margin: auto;
+}
+
+.round-menu .tooltip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    z-index: 1;
+    display: none;
+    width: max-content;
+    max-width: 200px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: #000;
+    color: #fff;
+    font-size: 11px;
+    line-height: 1.4;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.round-menu button:focus-visible .tooltip {
+    display: block;
+}
+
+/* After a tap the pointer stays "over" the button, where the text would only be in the way */
+@media (hover: hover) {
+    .round-menu button:hover .tooltip {
+        display: block;
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .round-menu button {
+        animation: none;
+    }
+}
+
+/* Controls */
+
+#zoomSlider {
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#zoomSlider button,
+#tagArea button {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+#zoomSlider button img,
+#tagArea button img {
+    display: block;
+    margin: 0;
+}
+
+#slider-vertical {
+    left: auto;
+    width: 16px;
+    height: 200px;
+    margin: 6px 0;
+    writing-mode: vertical-lr;
+    direction: rtl;
+}
+
+#RCAgraphButton, #dimensionButton, #tableButton {
+    z-index: 5;
+}
+
+#tagArea {
+    z-index: 5;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    background: #fff;
+}
+
+/* The navigation bar is 940 pixels wide. In a narrower window it can be scrolled. */
+@media (max-width: 940px) {
+    .topbar .container {
+        display: flex;
+        width: auto;
+        padding: 0 20px;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    .topbar .container > * {
+        flex: none;
+    }
+
+    .topbar .nav {
+        display: flex;
+    }
+}

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { CaseChange } from '../api/models';
-import type { Point, Size } from './arrow';
+import type { Point, Size } from '../shared/arrow';
 import { update, type Action, type CaseGraph } from './graph';
 
 export interface PageState {

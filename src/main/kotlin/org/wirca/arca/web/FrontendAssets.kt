@@ -48,7 +48,13 @@ class FrontendAssets(private val jsonMapper: JsonMapper) {
         check(entry.isObject) { "The frontend build has no page $name" }
         return FrontendEntry(
             script = "/app/" + entry.path("file").asString(),
-            stylesheets = entry.path("css").toList().map { "/app/${it.asString()}" },
+            stylesheets = stylesheets("src/$name/main.tsx").map { "/app/$it" },
         )
+    }
+
+    /** Also those of the parts that the page shares with others, which come first. */
+    private fun stylesheets(file: String): List<String> {
+        val chunk = manifest.path(file)
+        return (chunk.path("imports").toList().flatMap { stylesheets(it.asString()) } + chunk.path("css").toList().map { it.asString() }).distinct()
     }
 }

@@ -1,0 +1,49 @@
+<!--
+  ~ Copyright (C) 2011 - 2013 by Eero Laukkanen, Risto Virtanen, Jussi Patana,
+  ~ Juha Viljanen, Joona Koistinen, Pekka Rihtniemi, Mika Kekäle, Roope Hovi,
+  ~ Mikko Valjus, Timo Lehtinen, Jaakko Harjuhahto, Jonne Viitanen, Jari Jaanto,
+  ~ Toni Sevenius, Anssi Matti Helin, Jerome Saarinen, Markus Kere
+  ~
+  ~ Permission is hereby granted, free of charge, to any person obtaining a copy
+  ~ of this software and associated documentation files (the "Software"), to deal
+  ~ in the Software without restriction, including without limitation the rights
+  ~ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  ~ copies of the Software, and to permit persons to whom the Software is
+  ~ furnished to do so, subject to the following conditions:
+  ~
+  ~ The above copyright notice and this permission notice shall be included in
+  ~ all copies or substantial portions of the Software.
+  ~
+  ~ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  ~ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  ~ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  ~ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  ~ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  ~ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  ~ THE SOFTWARE.
+  -->
+
+<!DOCTYPE html>
+
+<!-- Full-screen layout of the pages of a case. `page` is the directory in frontend/src, which draws it from `data`. -->
+<html th:fragment="case_page(title, page, data)" th:with="frontend=${@frontendAssets.entry(page)}">
+    <head>
+        <title th:text="${title}">ARCA-tool</title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" th:content="${_csrf?.token}">
+        <meta name="csrf-header" th:content="${_csrf?.headerName}">
+        <link rel="stylesheet" th:href="@{/stylesheets/main.css}">
+        <link rel="stylesheet" th:href="@{/stylesheets/base.css}">
+        <link rel="stylesheet" th:href="@{/stylesheets/bootstrap.min.css}">
+        <link rel="stylesheet" th:href="@{/stylesheets/arcaeditor.css}">
+        <link rel="stylesheet" th:each="stylesheet : ${frontend.stylesheets}" th:href="@{${stylesheet}}">
+        <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+        <th:block th:replace="${data}"></th:block>
+        <script type="module" th:src="@{${frontend.script}}"></script>
+    </head>
+    <body>
+        <div th:replace="~{ navigation :: .topbar }"></div>
+        <div id="app" class="full-screen"></div>
+    </body>
+</html>

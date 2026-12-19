@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { arrowHead, dotPlace, meetBox, type Point, type Size } from './arrow';
+import { arrowHead, dotPlace, meetBox, type Point, type Size } from '../shared/arrow';
 import type { Relation } from './graph';
 
 interface Props {

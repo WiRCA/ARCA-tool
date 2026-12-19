@@ -6,10 +6,12 @@ interface Props {
     id: string;
     title: string;
     /** The buttons that send the form. The first one is also for the Enter key. */
-    buttons: ReactNode;
+    buttons?: ReactNode;
     children: ReactNode;
     /** `button` is the id of the button that was used. */
-    onSubmit: (button: string | undefined) => void;
+    onSubmit?: (button: string | undefined) => void;
+    /** On the button that closes the dialog without sending it. */
+    closeLabel?: string;
     onClose: () => void;
 }
 
@@ -17,7 +19,7 @@ interface Props {
  * A dialog that is open as long as it is rendered. The element with `data-autofocus` gets the focus. The browser keeps
  * the focus inside and closes it with Escape.
  */
-export function FormDialog({ id, title, buttons, children, onSubmit, onClose }: Props) {
+export function FormDialog({ id, title, buttons, children, onSubmit, closeLabel = message('dialog.cancel'), onClose }: Props) {
     const dialog = useRef<HTMLDialogElement>(null);
     const { clearFailure } = useChanges();
     useLayoutEffect(() => {
@@ -45,7 +47,7 @@ export function FormDialog({ id, title, buttons, children, onSubmit, onClose }: 
                 onSubmit={event => {
                     event.preventDefault();
                     clearFailure();
-                    onSubmit((event.nativeEvent as SubmitEvent).submitter?.id);
+                    onSubmit?.((event.nativeEvent as SubmitEvent).submitter?.id);
                 }}
             >
                 <div className="modal-header">
@@ -55,7 +57,7 @@ export function FormDialog({ id, title, buttons, children, onSubmit, onClose }: 
                 <div className="modal-body">{children}</div>
                 <div className="modal-footer">
                     {buttons}
-                    <button type="button" className="btn secondary" onClick={onClose}>{message('dialog.cancel')}</button>
+                    <button type="button" className="btn secondary" onClick={onClose}>{closeLabel}</button>
                 </div>
             </form>
             <ChangeFailed />

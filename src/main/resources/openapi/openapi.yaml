@@ -887,48 +887,81 @@ components:
       type: object
       required: [map, classifications]
       properties:
-        map:
-          type: object
-          properties:
-            simpleRelations:
-              type: object
-              description: Relation counts from a classification (key) to another (inner key).
-              additionalProperties:
-                type: object
-                additionalProperties: { $ref: '#/components/schemas/RelationData' }
-            pairRelations:
-              type: array
-              items:
-                type: object
-                additionalProperties:
-                  type: object
-                  additionalProperties: { $ref: '#/components/schemas/RelationData' }
-            rootRelations:
-              type: object
-              additionalProperties: { $ref: '#/components/schemas/RelationData' }
+        map: { $ref: '#/components/schemas/RelationMap' }
         classifications:
           type: object
           description: The classifications by id.
+          additionalProperties: { $ref: '#/components/schemas/DiagramClassification' }
+
+    RelationMap:
+      type: object
+      required: [simpleRelations, pairRelations, rootRelations]
+      properties:
+        simpleRelations:
+          type: object
+          description: Relations from a process area (key) to another (inner key). Each is present once, under the smaller id.
           additionalProperties:
             type: object
-            properties:
-              id: { type: integer, format: int64 }
-              title: { type: string }
-              dimension: { $ref: '#/components/schemas/ClassificationDimension' }
-              abbreviation: { type: string }
-              explanation: { type: string }
-              relevance: { type: integer }
-              causeNames:
-                type: object
-                additionalProperties: true
+            additionalProperties: { $ref: '#/components/schemas/RelationData' }
+        pairRelations:
+          type: array
+          description: The same between pairs of a process area and a cause class, whose key is both ids with a colon between.
+          items:
+            type: object
+            additionalProperties:
+              type: object
+              additionalProperties: { $ref: '#/components/schemas/RelationData' }
+        rootRelations:
+          type: object
+          description: Relations from a process area (key) to the problem of the case.
+          additionalProperties: { $ref: '#/components/schemas/RelationData' }
 
     RelationData:
       type: object
+      required: [strength, likes, corrections, name]
       properties:
-        strength: { type: integer }
+        strength:
+          type: integer
+          description: The number of relations between causes.
         likes: { type: integer }
         corrections: { type: integer }
         name: { type: string }
+
+    DiagramClassification:
+      type: object
+      required: [id, title, dimension, abbreviation, explanation, relevance, causeNames]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        dimension: { $ref: '#/components/schemas/ClassificationDimension' }
+        abbreviation: { type: string }
+        explanation: { type: string }
+        relevance:
+          type: integer
+          description: The number of relations and likes of the causes in this process area.
+        causeNames:
+          type: object
+          description: The causes in this process area by id.
+          additionalProperties: { $ref: '#/components/schemas/DiagramCause' }
+
+    DiagramCause:
+      type: object
+      required: [name, neighbourCauseIds]
+      properties:
+        name: { type: string }
+        neighbourCauseIds:
+          type: object
+          description: The related causes by id.
+          additionalProperties: { $ref: '#/components/schemas/DiagramNeighbour' }
+
+    DiagramNeighbour:
+      type: object
+      required: [name, isProblem]
+      properties:
+        name: { type: string }
+        isProblem:
+          type: boolean
+          description: Whether it is the problem of the case.
 
     ClassificationTableData:
       description: |

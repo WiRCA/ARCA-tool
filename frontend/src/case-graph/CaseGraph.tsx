@@ -1,21 +1,23 @@
 import { ReactFlow, ViewportPortal, type OnNodesChange } from '@xyflow/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { CaseChange, LikeState } from '../api/models';
-import { apiRequest } from '../shared/api';
 import { ChangeFailed, useChanges } from '../shared/Changes';
+import { PageLinks } from '../shared/PageLinks';
+import { DotButtons, RoundMenu, type MenuItem } from '../shared/RoundMenu';
+import { KeepCentered, MAX_ZOOM, MIN_ZOOM, ZoomControl } from '../shared/ZoomControl';
+import { apiRequest } from '../shared/api';
+import { dotPlace, meetBox, type Point } from '../shared/arrow';
 import { message } from '../shared/messages';
-import { dotPlace, meetBox, type Point } from './arrow';
 import { AddCauseDialog, CorrectionsDialog, RenameCauseDialog } from './CauseDialogs';
 import { CauseNode, NodeMaker, type CauseFlowNode } from './CauseNode';
 import { AddClassificationDialog, EditClassificationDialog, RemoveClassificationDialog } from './ClassificationDialogs';
 import { ClassifyDialog } from './ClassifyDialog';
 import { Connections } from './Connections';
-import { ClassificationButtons, KeepCentered, MAX_ZOOM, MIN_ZOOM, PageLinks, ZoomControl } from './Controls';
+import { ClassificationButtons } from './ClassificationButtons';
 import { branch, readGraph, type Cause, type Relation } from './graph';
 import { useLiveUpdates } from './liveUpdates';
 import { NoticeMessage, RelationModeMessage, type Notice } from './Notices';
 import type { PageData } from './page';
-import { DotButtons, RoundMenu, type MenuItem } from './RoundMenu';
 import { PageStore, usePageState } from './store';
 
 /** What has the round menu around it. */
@@ -278,7 +280,7 @@ export function CaseGraph({ page }: { page: PageData }) {
                 )}
             </ReactFlow>
 
-            <PageLinks urls={urls} />
+            <PageLinks urls={urls} current="graph" />
             {isOwner && (
                 <ClassificationButtons
                     images={urls.images}

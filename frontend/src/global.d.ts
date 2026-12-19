@@ -1,7 +1,4 @@
-import type { PageData } from './case-graph/page';
-
-declare global {
-    interface Window {
-        arca: PageData;
-    }
+interface Window {
+    /** Each page has its own data, besides the texts. See page.ts. */
+    arca: { messages: Record<string, string> };
 }
