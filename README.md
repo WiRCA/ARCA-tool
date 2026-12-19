@@ -79,4 +79,4 @@ docker compose up -d --wait
 ./gradlew bootRun
 ```
 
-`./gradlew check` runs the JVM tests. `ACCEPTANCE_TESTING.md` describes the browser tests.
+`./gradlew check` runs the JVM tests. `ACCEPTANCE_TESTING.md` describes the browser tests and `load/README.md` the load tests.
