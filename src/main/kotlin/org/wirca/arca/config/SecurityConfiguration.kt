@@ -70,7 +70,6 @@ class SecurityConfiguration {
                     "/help",
                     "/app/**",
                     "/stylesheets/**",
-                    "/javascripts/**",
                     "/images/**",
                     "/documents/**",
                     "/public/**",

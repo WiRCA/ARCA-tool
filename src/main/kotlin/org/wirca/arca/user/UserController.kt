@@ -26,17 +26,22 @@
 package org.wirca.arca.user
 
 import jakarta.servlet.http.HttpServletRequest
+import org.springframework.context.MessageSource
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.core.userdetails.User as SpringUser
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.wirca.arca.rcacase.RcaCaseRepository
+import org.wirca.arca.rcacase.owns
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Controller
 class UserController(
     private val userRepository: UserRepository,
     private val rcaCaseRepository: RcaCaseRepository,
+    private val messages: MessageSource,
 ) {
 
     @GetMapping("/cases")
@@ -44,6 +49,7 @@ class UserController(
         @AuthenticationPrincipal principal: SpringUser,
         model: Model,
         request: HttpServletRequest,
+        locale: Locale,
     ): String {
         request.getSession(false)?.setAttribute("activePage", "index")
 
@@ -53,8 +59,35 @@ class UserController(
         val ownerNames = userRepository.findAllById(cases.map { it.ownerId }.distinct()).associate { it.id to it.name }
 
         model.addAttribute("user", account)
-        model.addAttribute("cases", cases)
-        model.addAttribute("ownerNames", ownerNames)
+        val dateFormat = DateTimeFormatter.ofPattern(messages.getMessage("date.format", null, locale), locale)
+        model.addAttribute("cases", cases.map {
+            val created = it.created ?: it.updated
+            ListedCase(
+                id = requireNotNull(it.id),
+                urlHash = it.URLHash,
+                name = it.caseName,
+                description = it.description,
+                ownerName = ownerNames[it.ownerId].orEmpty(),
+                mine = account.owns(it),
+                updated = ListedDate(it.updated.toString(), it.updated.format(dateFormat)),
+                created = ListedDate(created.toString(), created.format(dateFormat)),
+            )
+        })
         return "UserController/index"
     }
 }
+
+/** A row of the page. */
+data class ListedCase(
+    val id: Long,
+    val urlHash: String,
+    val name: String,
+    val description: String,
+    val ownerName: String,
+    val mine: Boolean,
+    val updated: ListedDate,
+    val created: ListedDate,
+)
+
+/** [iso] is for sorting and [text] for showing. */
+data class ListedDate(val iso: String, val text: String)
