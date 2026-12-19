@@ -127,7 +127,17 @@ class CauseRepository(
             childId,
             parentCauseId,
         )
+        touchCaseOf(childId, updated)
         return childId
+    }
+
+    /** The case list shows and sorts by the time when the case or one of its causes was last changed. */
+    private fun touchCaseOf(causeId: Long, updated: LocalDateTime) {
+        jdbcTemplate.update(
+            "UPDATE rcacase SET updated = ? WHERE id = (SELECT rcaCaseId FROM cause WHERE id = ?)",
+            updated,
+            causeId,
+        )
     }
 
     @Transactional(transactionManager = "mainDbTransactionManager")
@@ -207,10 +217,12 @@ class CauseRepository(
             causeId,
         ).firstOrNull()
 
-    fun rename(causeId: Long, name: String, userId: Long): Int =
-        jdbcTemplate.update(
+    @Transactional(transactionManager = "mainDbTransactionManager")
+    fun rename(causeId: Long, name: String, userId: Long): Int {
+        val updated = now()
+        val renamed = jdbcTemplate.update(
             """
-                UPDATE cause SET name = ?
+                UPDATE cause SET name = ?, updated = ?
                 WHERE id = ?
                   AND id <> COALESCE(
                       (SELECT problemId FROM rcacase WHERE id = (SELECT rcaCaseId FROM cause WHERE id = ?)),
@@ -222,19 +234,29 @@ class CauseRepository(
                   )
             """.trimIndent(),
             name,
+            updated,
             causeId,
             causeId,
             userId,
             userId,
         )
+        if (renamed > 0) touchCaseOf(causeId, updated)
+        return renamed
+    }
 
-    fun updateCoordinates(causeId: Long, x: Int, y: Int): Int =
-        jdbcTemplate.update(
-            "UPDATE cause SET xCoordinate = ?, yCoordinate = ? WHERE id = ?",
+    @Transactional(transactionManager = "mainDbTransactionManager")
+    fun updateCoordinates(causeId: Long, x: Int, y: Int): Int {
+        val updated = now()
+        val moved = jdbcTemplate.update(
+            "UPDATE cause SET xCoordinate = ?, yCoordinate = ?, updated = ? WHERE id = ?",
             x,
             y,
+            updated,
             causeId,
         )
+        if (moved > 0) touchCaseOf(causeId, updated)
+        return moved
+    }
 
     fun addLike(causeId: Long, userId: Long, allowDuplicate: Boolean = false): Int =
         jdbcTemplate.update(

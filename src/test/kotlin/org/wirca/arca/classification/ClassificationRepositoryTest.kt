@@ -91,8 +91,41 @@ class ClassificationRepositoryTest {
     fun `classification delete surfaces the in-use constraint`() {
         db.case(1L, ownerId = 7L)
         db.classification(1010L, 1L, "Used", 1)
-        db.pair(1011L, 1010L, 1010L)
+        db.classify(db.cause(1012L, 1L), db.pair(1011L, 1010L, 1010L))
 
         assertThrows<DataIntegrityViolationException> { repository.delete(1L, 1010L) }
+    }
+
+    @Test
+    fun `a classification can be deleted when causes no longer use it`() {
+        db.case(1L, ownerId = 7L)
+        db.case(2L, ownerId = 7L)
+        val cause = db.cause(1012L, 1L)
+        db.classification(1010L, 1L, "Area", 2)
+        db.classification(1011L, 1L, "Class", 1)
+        val pairs = ClassificationPairRepository(db.jdbc, repository)
+        pairs.replaceForCause(cause, listOf(1010L to 1011L))
+        pairs.replaceForCause(cause, emptyList())
+
+        assertEquals(0, repository.delete(2L, 1010L))
+        assertEquals(1, db.count("classificationpair"))
+        assertEquals(1, repository.delete(1L, 1010L))
+        assertEquals(1, repository.delete(1L, 1011L))
+    }
+
+    @Test
+    fun `changing classifications updates the modification time of the case`() {
+        db.case(1L, ownerId = 7L)
+        fun touched(change: () -> Unit): Boolean {
+            db.jdbc.update("UPDATE rcacase SET updated = TIMESTAMP '2020-01-01 00:00:00'")
+            change()
+            return db.value("SELECT updated FROM rcacase WHERE id = 1", LocalDateTime::class.java)!!.year > 2020
+        }
+        var id = 0L
+
+        assertEquals(true, touched { id = repository.create(1L, 7L, 2, "Location", "LOC", "")!! })
+        assertEquals(true, touched { repository.update(1L, id, 2, "Place", "PL", "") })
+        assertEquals(false, touched { repository.update(2L, id, 2, "Wrong case", "", "") })
+        assertEquals(true, touched { repository.delete(1L, id) })
     }
 }

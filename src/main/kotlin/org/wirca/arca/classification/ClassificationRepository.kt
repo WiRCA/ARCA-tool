@@ -34,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.wirca.arca.cause.Cause
 import org.wirca.arca.rcacase.RcaCase
 import java.sql.ResultSet
+import java.time.LocalDateTime
 
 @Repository
 class ClassificationRepository(
@@ -68,7 +69,14 @@ class ClassificationRepository(
                 setLong(7, caseId)
             }
         }, keyHolder)
-        return if (inserted == 1) keyHolder.key?.toLong() else null
+        if (inserted != 1) return null
+        touchCase(caseId)
+        return keyHolder.key?.toLong()
+    }
+
+    /** The case list shows and sorts by the time when the case or something in it was last changed. */
+    private fun touchCase(caseId: Long) {
+        jdbcTemplate.update("UPDATE rcacase SET updated = ? WHERE id = ?", LocalDateTime.now(), caseId)
     }
 
     @Transactional(transactionManager = "mainDbTransactionManager")
@@ -79,8 +87,8 @@ class ClassificationRepository(
         name: String,
         abbreviation: String,
         explanation: String,
-    ): Int =
-        jdbcTemplate.update(
+    ): Int {
+        val changed = jdbcTemplate.update(
             """
                 UPDATE classification
                 SET classificationDimension = ?, name = ?, abbreviation = ?, explanation = ?,
@@ -94,14 +102,38 @@ class ClassificationRepository(
             classificationId,
             caseId,
         )
+        if (changed > 0) touchCase(caseId)
+        return changed
+    }
 
+    /**
+     * Fails with a constraint violation if a cause still uses the classification. The pairs that causes have used
+     * earlier stay in the database, so the unused ones are removed first.
+     */
     @Transactional(transactionManager = "mainDbTransactionManager")
-    fun delete(caseId: Long, classificationId: Long): Int =
+    fun delete(caseId: Long, classificationId: Long): Int {
         jdbcTemplate.update(
+            """
+                DELETE FROM classificationpair
+                WHERE (parent_id = ? OR child_id = ?)
+                  AND EXISTS (SELECT 1 FROM classification WHERE id = ? AND rcaCaseId = ?)
+                  AND NOT EXISTS (
+                      SELECT 1 FROM cause_classificationpair WHERE classifications_id = classificationpair.id
+                  )
+            """.trimIndent(),
+            classificationId,
+            classificationId,
+            classificationId,
+            caseId,
+        )
+        val deleted = jdbcTemplate.update(
             "DELETE FROM classification WHERE id = ? AND rcaCaseId = ?",
             classificationId,
             caseId,
         )
+        if (deleted > 0) touchCase(caseId)
+        return deleted
+    }
 
     fun findById(id: Long): Classification? =
         jdbcTemplate.query(

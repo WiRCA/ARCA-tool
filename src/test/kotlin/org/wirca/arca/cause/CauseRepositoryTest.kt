@@ -86,6 +86,20 @@ class CauseRepositoryTest {
     }
 
     @Test
+    fun `changing causes updates the modification time of the case`() {
+        fun touched(change: () -> Unit): Boolean {
+            db.jdbc.update("UPDATE rcacase SET updated = TIMESTAMP '2020-01-01 00:00:00'")
+            change()
+            return db.value("SELECT updated FROM rcacase WHERE id = ?", java.time.LocalDateTime::class.java, case)!!.year > 2020
+        }
+
+        assertEquals(true, touched { repository.createChild(root, "Child", 7L) })
+        assertEquals(true, touched { repository.rename(cause, "Renamed", 7L) })
+        assertEquals(true, touched { repository.updateCoordinates(cause, 1, 2) })
+        assertEquals(false, touched { repository.rename(cause, "Unauthorized", 8L) })
+    }
+
+    @Test
     fun `cause likes preserve owner duplicates and remove only one like at a time`() {
         assertEquals(1, repository.addLike(cause, 7L))
         assertEquals(0, repository.addLike(cause, 7L))
