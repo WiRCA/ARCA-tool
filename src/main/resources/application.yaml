@@ -32,6 +32,11 @@ spring:
           timeout: 10000
           writetimeout: 10000
 
+# The scripts of the cause graph shrink to a third.
+server:
+  compression:
+    enabled: true
+
 arca:
   # Flyway migrations, run at startup. The databases themselves have to exist.
   migrations:
