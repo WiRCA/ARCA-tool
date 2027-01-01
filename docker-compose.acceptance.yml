@@ -1,6 +1,6 @@
 services:
   postgres-acceptance:
-    image: postgres:18
+    image: postgres:19
     environment:
       POSTGRES_USER: arca_acceptance
       POSTGRES_PASSWORD: ${ARCA_DB_PASSWORD:-arca-acceptance-only}
